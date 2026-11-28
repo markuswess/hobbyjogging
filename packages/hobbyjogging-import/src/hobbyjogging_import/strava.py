@@ -24,7 +24,13 @@ STRAVA_URL = "https://www.strava.com/activities/{external_id}"
 
 _ACTIVITY_ID = ("Activity ID", "Aktivitäts-ID", "Aktivitaets-ID")
 _ACTIVITY_DATE = ("Activity Date", "Aktivitätsdatum", "Aktivitaetsdatum")
-_ACTIVITY_NAME = ("Activity Name", "Aktivitätsname", "Aktivitaetsname")
+_ACTIVITY_NAME = (
+    "Activity Name",
+    "Name der Aktivität",
+    "Name der Aktivitaet",
+    "Aktivitätsname",
+    "Aktivitaetsname",
+)
 _ACTIVITY_TYPE = ("Activity Type", "Aktivitätstyp", "Aktivitaetstyp")
 _ACTIVITY_DESCRIPTION = (
     "Activity Description",

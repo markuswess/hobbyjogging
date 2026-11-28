@@ -128,6 +128,28 @@ class StravaExportTests(unittest.TestCase):
         self.assertEqual("Pegasus", export.gear[0].name)
         self.assertEqual("Nike", export.gear[0].brand)
 
+    def test_reads_german_activity_title_header(self):
+        header = (
+            "Aktivitäts-ID,Aktivitätsdatum,Name der Aktivität,Aktivitätsart,"
+            "Aktivitätsbeschreibung,Verstrichene Zeit,Distanz\n"
+        )
+        row = (
+            '123,"01.10.2026, 08:05:00",Bakery run,Run,'
+            '"Race you to the bakery",3600,10.0\n'
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "activities.csv").write_text(
+                header + row,
+                encoding="utf-8",
+            )
+
+            export = read_export(root)
+
+        activity = export.activities[0]
+        self.assertEqual("Bakery run", activity.name)
+        self.assertEqual("Race you to the bakery", activity.description)
+
     def test_reads_a_zip(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "export.zip"
