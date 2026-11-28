@@ -341,23 +341,23 @@ Phase 3 is current (since 2026-11-24). **45** (readability baseline), **34**
 **48** (field provenance), **57** (corrections export) and **22** (release
 0.3.0) are done, the first brush bug block **67/68/75** is done, the gear
 block **66/69/70** is done, the classification block **71/72** is done,
-comment evidence **74** is done, and Open-Meteo ambient weather **76** is
-done; place tags **73** are back in planning. The CLI brush ran on 2026-11-27:
-every pass in [DATA_BRUSH.md](DATA_BRUSH.md) is workable through the CLI, and
-the gaps it exposed are queued as **73, 77** (handover below). Phase 3
-closes when those land and the pass-9 close (overlay export, rebuild proof,
-baseline, tag 0.3.1) is recorded. The localhost browser moved to phase 4
-(item 65).
+comment evidence **74** is done, Open-Meteo ambient weather **76** is done,
+and Leistungstests **78** is done. Place tags **73** are parked for the lab
+and the bike mapping **77** waits for the browser editor (item 65); neither
+blocks phase 3. The CLI brush ran on 2026-11-27: every pass in
+[DATA_BRUSH.md](DATA_BRUSH.md) is workable through the CLI, and the pass-9
+close (overlay export, rebuild proof, baseline, tag 0.3.1) remains. The
+athlete-2 bug reports **82–85** are the next cross-package work (82/83 first).
+The localhost browser moved to phase 4 (item 65).
 
 Order: **45** (readability baseline, done) → **34** (manual overlay + rebuild
 proof, the safety gate, done) → **37** audit and evidence (done) → the CLI
 write surface (done) → **38/35** (session metrics, done; charts are item 62) →
 **21** sheet leftovers (done) → **43** tag lexicon (done) → **42** duplicates
 (done) → the CLI brush (run 2026-11-27). The remaining brush follow-ups are
-**73, 77**;
-the handover block below gives their grouping, dependencies and the manual
-work that stays with the athlete. The metric charts **62** and the pace/HR
-calibration follow-up **64** slot alongside.
+**73** (parked: lab) and **77** (deferred: browser); the athlete-2 bugs
+**82–85** are separate, with 82/83 first. The metric charts **62** and the
+pace/HR calibration follow-up **64** slot alongside.
 
 **Data brush handover (2026-11-27).** The brush baseline is recorded, the
 coverage/weather/gear/illness decisions are accepted in the private curation
@@ -369,19 +369,27 @@ takes these root items:
    **75** watch temperature.
 2. **Gear (done)**: **66** secondary link, **69** Thule from tags, **70**
    usage counts every link; 66 and 68 unblock the manual Bob/bike pass in
-   **77**.
+   **77**, which waits for the browser editor (item 65).
 3. **Classification (done)**: **72** drills first, then **71** (accept the
    tag-specific refinements, close the rest by policy, and stop the task
    reopening them).
-4. **Tags and comments**: **73** place tags → routes (needs a plan first),
-   then **74** Strava comment evidence (done).
+4. **Tags and comments**: **73** place tags → routes is parked for the lab
+   (route identity and value); **74** Strava comment evidence is done.
 5. **Sources (done)**: **76** ambient weather, **78** Leistungstests.
 
-Manual work stays with the athlete: the bike period mapping for 77, the
-pre-2019 threshold snapshots (`threshold add`), the 41 trail and 7 illness
-decisions, and item 739.
+Manual work stays with the athlete: the bike period mapping for 77 (after the
+browser), the pre-2019 threshold snapshots (`threshold add`), the 41 trail
+and 7 illness decisions, and item 739.
 Close the brush with session 5: `export-manual`, `rebuild --source DB`,
 `verify_canonical`, the new baseline, tag 0.3.1.
+
+**Athlete-2 bug reports (2026-11-28).** The second athlete's database exposed
+four cross-package bugs; the coding session takes them in this order: **82**
+Runalyze transient timeouts and **83** recompute-canonical NULL required
+fields first (both stop the pipeline), then **84** subT derived-rep grouping
+and **85** Strava text ownership. Item 85 needs the `import_rules` authority
+in code; setting `title`/`description` in `sources.toml` alone cannot displace
+the Garmin owner.
 
 ### Phase 4: durable and more reach
 
@@ -611,14 +619,17 @@ reports item; 28 is the recurring cleanup.
     - **Not first**: a generic activity form, charts, planning, or write-back
       to platforms.
 
-73. **Place tags become routes** (core + import + maintenance; needs a plan).
+73. **Place tags become routes** (parked: lab; no active code).
+    **Deferred 2026-11-27**: route identity is unresolved and the only
+    consumer is the session line; the lab may test whether a route-use view
+    adds value. Promote only through the METRICS gate; otherwise close.
     393 active activities (2021–2026) carry one of 30 geographic tags —
     `Wienerberg` 44, `kanal` 43, `hauptallee` 34, `Arsenal` 30, `Prater` 27,
     `donaukanal` 27, … — and **none links a route**; `activity_routes` is
     sheet-only and stops in 2019 (384 links, 36 routes). Runalyze
     `recurring_route` is not a substitute: 2,777 payloads carry 2,504
     mostly-singleton ids.
-    - **Why it is back in planning**: a tag can name a *place*, a *route*, a
+    - **Why it is parked**: a tag can name a *place*, a *route*, a
       *surface* or an *event*; `kanal`/`donaukanal` and
       `Wienerberg`/`Wienerbergteich` may or may not be the same loop. Decide
       the identity (place vs route), who curates aliases, whether a route may
@@ -636,21 +647,25 @@ reports item; 28 is the recurring cleanup.
       shows the place; the sheet routes are untouched; a re-run is a no-op.
 
 77. **Manual bike assignment for rides without one** (import + maintenance;
-    small, ready now). 236 active rides have no bike link: 2013 3, 2019 23,
-    2020 61, 2021 11, 2022 15, 2023 53, 2024 60, 2025 5, 2026 5. Two carried
-    only the Lunge Fis shoe (item 68 removed it). The sheet ends 2021, the
-    Strava gear field is empty for 2022–2023, and Runalyze has no 2023 links,
-    so the usual bike is the athlete's knowledge, not a payload.
-    - **Command**: `equipment assign <bike> --from <date> --to <date>
-      [--sport ride|mtb_ride|…] [--dry-run]`, plus an explicit id list. It
-      links the bike as primary and manual only where the activity has no
-      bike; an existing bike or manual link is untouched; a shoe-only ride is
-      left for item 68.
+    deferred until item 65, the browser editor). **Deferred 2026-11-27**: the
+    period mapping is a batch edit and belongs in the browser's batch actions,
+    not a CLI; the 236 rides are a known, accepted gap until then. 236 active
+    rides have no bike link: 2013 3, 2019 23, 2020 61, 2021 11, 2022 15,
+    2023 53, 2024 60, 2025 5, 2026 5. Two carried only the Lunge Fis shoe
+    (item 68 removed it). The sheet ends 2021, the Strava gear field is empty
+    for 2022–2023, and Runalyze has no 2023 links, so the usual bike is the
+    athlete's knowledge, not a payload.
+    - **Shape**: a browser batch action "assign bike to a date range / selected
+      rides" calling the same writer; the CLI `equipment assign` is optional
+      and not built now. It links the bike as primary and manual only where
+      the activity has no bike; an existing bike or manual link is untouched;
+      a shoe-only ride is left for item 68.
     - **Mapping**: filled per period in the private curation list (e.g.
-      2023-05-05..2023-11-24 → Mery); the command prints the affected rides
+      2023-05-05..2023-11-24 → Mery); the action prints the affected rides
       and skips the rest.
-    - **Acceptance**: a dry run lists the rides per period; only gaps change;
-      `is_manual=1`; a re-run is a no-op; a trailer ride keeps Bob secondary.
+    - **Acceptance**: the browser lists the rides per period; only gaps
+      change; `is_manual=1`; a re-run is a no-op; a trailer ride keeps Bob
+      secondary.
 
 81. **Gear subcategories and target mileage** (core + import + reports;
     schema migration, not small). `equipment.type` is only shoe/bike/other, and
@@ -671,6 +686,58 @@ reports item; 28 is the recurring cleanup.
     - **Acceptance**: a race shoe with the race default shows that target; an
       explicit target wins; a reimport keeps a manual category; the Gear tab
       groups by subcategory; existing totals do not change.
+
+82. **Runalyze transient timeouts** (import; bug, P1). `runalyze enrich`
+    aborts on athlete 2 with `requests.exceptions.ReadTimeout` after some
+    successful windows: `RunalyzeClient.get` uses one 20 s timeout and no
+    retry, and the enrich loop only handles 429. Retry `Timeout` and
+    `ConnectionError` (3 attempts, exponential backoff, default timeout
+    30–60 s) in the client; when the retries are exhausted, stop the window as
+    `partial` with the remaining details pending instead of raising, so a
+    rerun or `--wait` resumes. Add tests with a fake session that times out
+    once and one that always times out.
+    - **Acceptance**: a transient timeout does not abort; a persistent one
+      reports the pending count and exits cleanly; the
+      `--refresh-before … --wait` sweep resumes; 429 stays unchanged.
+
+83. **Recompute canonical must not write NULL required fields**
+    (maintenance + core; bug, P1). On athlete 2 `recompute_canonical` fails
+    with `NOT NULL constraint failed: activities.sport`: the owner payload
+    has no derivable sport, `canonical.expected()` returns `(None, "ok")` and
+    the task writes NULL. Treat a missing value for a NOT NULL activity
+    column as `unmapped`/`dangling` — keep the stored value, note it and
+    continue — and add a regression test with a payload that lacks `sport`.
+    The create/import path falls back to `other` for an empty sport and
+    raises a quality/review item, so the source gap is visible.
+    - **Acceptance**: the athlete-2 recompute completes; the bad activity is
+      reported and its stored sport unchanged; no NOT NULL abort; a re-run is
+      a no-op.
+
+84. **SubT report groups derived reps by set** (reports; bug, P2). Athlete 2
+    sees `1x5:00, 1x5:00, …` instead of `6x5:00`: derived intervals carry no
+    `group_id`, so `subt_work_points` falls back to `interval-{index}` and
+    every rep is its own group. Group consecutive work reps with the same
+    duration and target when `group_id` is absent; an explicit group id stays
+    authoritative, and a duration change (or a long recovery, where the
+    original intervals are available) ends the set. Test six identical
+    derived reps and two separate identical sets.
+    - **Acceptance**: the 6x5:00 session renders `6x5:00`; two sets stay
+      separate; measured/Intervals groups are unchanged; the chart uses the
+      same points.
+
+85. **Strava titles/descriptions as canonical text** (core + import; small,
+    P2). Athlete 2 wants the Strava title/description in `activities.name`/
+    `description`. `sources.toml` can already target `name`/`description`,
+    but a later Strava import cannot displace the Garmin owner because
+    `FIELD_RULES["name"]`/`["description"]` are owner-based (manual only).
+    **This needs code, not only config**: add `authority=("strava",)` to both
+    rules; the per-athlete target (`title = "name"`, `description =
+    "description"`) remains the opt-in, so the first athlete's social-only
+    behavior is unchanged. Re-run the Strava export for the affected athlete.
+    - **Acceptance**: with the target set, Strava's non-empty text replaces a
+      Garmin-owned name/description, the social row stays, a manual value
+      still wins, and an athlete with `title/description = social` is
+      unchanged.
 
 23. **Portability for a second user** (core + import + reports + CI; phase 2 —
     the acceptance checklist for the phase-2 exit test). The model is portable
