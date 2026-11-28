@@ -820,7 +820,10 @@ stored (`fartlek` always stays out). That keeps a nameless Runalyze-only log
 working. A row is one work block: all same-category reps in a session are
 merged. A session with work in several categories therefore appears in each
 relevant group; blocks whose reps were inferred from device laps are marked
-`(derived)`. LT1 sessions always go to the LT1 group, and sessions without
+`(derived)`. A derived set without a group id is inferred from consecutive
+work reps with the same duration and pace target; a duration or target change,
+or a recovery over ten minutes, starts a new set. An explicit group id always
+wins. LT1 sessions always go to the LT1 group, and sessions without
 usable work reps are omitted.
 
 ## subT EWMA report

@@ -9,6 +9,15 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md), metric cards in
 [METRICS.md](METRICS.md), and each package's own list in
 `packages/*/NEXT_UP.md`.
 
+- **Athlete-2 report/text fixes (2026-11-28).** Derived subT reps without a
+  `group_id` now group into sets: consecutive work reps with the same duration
+  and pace target form one point, while a duration or target change, or a
+  recovery over 10 minutes, starts a new set; an explicit group id stays
+  authoritative. Six 5:00 reps render `6x5:00`, and two separated sets stay
+  two points. `name`/`description` gain `authority=("strava",)`, so an athlete
+  who sets the Strava text target gets Strava's text over a Garmin owner; the
+  default social-only target and direct social rows are unchanged, and a
+  manual value still wins.
 - **Athlete-2 P1 fixes (2026-11-28).** `RunalyzeClient` retries a timeout or
   connection error three times with exponential backoff (45 s default); when
   the retries are exhausted, enrich stops the window as `partial` with the
@@ -354,8 +363,8 @@ and Leistungstests **78** is done. Place tags **73** are parked for the lab
 and the bike mapping **77** waits for the browser editor (item 65); neither
 blocks phase 3. The CLI brush ran on 2026-11-27: every pass in
 [DATA_BRUSH.md](DATA_BRUSH.md) is workable through the CLI, and the pass-9
-close (overlay export, rebuild proof, baseline, tag 0.3.1) remains. The
-athlete-2 bug reports **84–85** remain.
+close (overlay export, rebuild proof, baseline, tag 0.3.1) remains. All four
+athlete-2 bug reports (82–85) are fixed.
 The localhost browser moved to phase 4 (item 65).
 
 Order: **45** (readability baseline, done) → **34** (manual overlay + rebuild
@@ -364,7 +373,7 @@ write surface (done) → **38/35** (session metrics, done; charts are item 62) �
 **21** sheet leftovers (done) → **43** tag lexicon (done) → **42** duplicates
 (done) → the CLI brush (run 2026-11-27). The remaining brush follow-ups are
 **73** (parked: lab) and **77** (deferred: browser); the athlete-2 bugs
-**84–85** are separate. The metric charts **62** and the
+**82–85** are fixed. The metric charts **62** and the
 pace/HR calibration follow-up **64** slot alongside.
 
 **Data brush handover (2026-11-27).** The brush baseline is recorded, the
@@ -392,11 +401,11 @@ Close the brush with session 5: `export-manual`, `rebuild --source DB`,
 `verify_canonical`, the new baseline, tag 0.3.1.
 
 **Athlete-2 bug reports (2026-11-28).** The second athlete's database exposed
-four cross-package bugs. **82** (Runalyze transient timeouts) and **83**
-(recompute-canonical NULL required fields) are fixed and tested; **84** (subT
-derived-rep grouping) and **85** (Strava text ownership) remain. Item 85 needs
-the `import_rules` authority in code; setting `title`/`description` in
-`sources.toml` alone cannot displace the Garmin owner.
+four cross-package bugs. **82** (Runalyze transient timeouts), **83**
+(recompute-canonical NULL required fields), **84** (subT derived-rep grouping)
+and **85** (Strava text ownership) are fixed and tested. Item 85 needed the
+`import_rules` authority in code; setting `title`/`description` in
+`sources.toml` alone could not displace the Garmin owner.
 
 ### Phase 4: durable and more reach
 
@@ -693,32 +702,6 @@ reports item; 28 is the recurring cleanup.
     - **Acceptance**: a race shoe with the race default shows that target; an
       explicit target wins; a reimport keeps a manual category; the Gear tab
       groups by subcategory; existing totals do not change.
-
-84. **SubT report groups derived reps by set** (reports; bug, P2). Athlete 2
-    sees `1x5:00, 1x5:00, …` instead of `6x5:00`: derived intervals carry no
-    `group_id`, so `subt_work_points` falls back to `interval-{index}` and
-    every rep is its own group. Group consecutive work reps with the same
-    duration and target when `group_id` is absent; an explicit group id stays
-    authoritative, and a duration change (or a long recovery, where the
-    original intervals are available) ends the set. Test six identical
-    derived reps and two separate identical sets.
-    - **Acceptance**: the 6x5:00 session renders `6x5:00`; two sets stay
-      separate; measured/Intervals groups are unchanged; the chart uses the
-      same points.
-
-85. **Strava titles/descriptions as canonical text** (core + import; small,
-    P2). Athlete 2 wants the Strava title/description in `activities.name`/
-    `description`. `sources.toml` can already target `name`/`description`,
-    but a later Strava import cannot displace the Garmin owner because
-    `FIELD_RULES["name"]`/`["description"]` are owner-based (manual only).
-    **This needs code, not only config**: add `authority=("strava",)` to both
-    rules; the per-athlete target (`title = "name"`, `description =
-    "description"`) remains the opt-in, so the first athlete's social-only
-    behavior is unchanged. Re-run the Strava export for the affected athlete.
-    - **Acceptance**: with the target set, Strava's non-empty text replaces a
-      Garmin-owned name/description, the social row stays, a manual value
-      still wins, and an athlete with `title/description = social` is
-      unchanged.
 
 23. **Portability for a second user** (core + import + reports + CI; phase 2 —
     the acceptance checklist for the phase-2 exit test). The model is portable

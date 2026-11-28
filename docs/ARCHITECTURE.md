@@ -590,7 +590,10 @@ Text fields have fixed roles:
   map into it). A source refreshes only its own row and a manual row survives
   imports. The default target keeps it social; a per-source target
   (`sources.toml`) may promote a title to `name` or a description to
-  `description`, and a promoted title feeds `classify()`.
+  `description`, and a promoted title feeds `classify()`. When the target
+  writes the canonical field, Strava has the ranked authority, so a later
+  Garmin, Intervals or Runalyze import cannot displace it; a manual value still
+  wins.
 
 There is one training-notes text per activity, not a list; a notes table is
 added only if per-note timestamps ever become a need.

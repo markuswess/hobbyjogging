@@ -51,6 +51,7 @@ from hobbyjogging_core.model import (
     Device,
     Event,
     EventZoneTime,
+    Interval,
     RaceResult as OfficialRaceResult,
     WellnessDay,
 )
@@ -175,6 +176,90 @@ class WorkIntervalsTests(unittest.TestCase):
 
         self.assertIsNotNone(point)
         self.assertEqual("lt1", point.category)
+
+
+class SubtGroupingTests(unittest.TestCase):
+
+    def _work(self, duration=300, distance=1300, group_id=None):
+        return Interval(
+            type="WORK",
+            group_id=group_id,
+            duration_s=duration,
+            distance_m=distance,
+            source="derived",
+        )
+
+    def _recovery(self, duration):
+        return Interval(
+            type="RECOVERY",
+            duration_s=duration,
+            distance_m=200,
+            source="derived",
+        )
+
+    def _activity(self):
+        return Activity(id="a", date=D, name="6x5' subT")
+
+    def test_six_identical_derived_reps_form_one_set(self):
+        intervals = []
+        for _ in range(6):
+            intervals.append(self._work())
+            intervals.append(self._recovery(120))
+
+        points = subt_work_points(self._activity(), intervals)
+
+        self.assertEqual(1, len(points))
+        self.assertEqual(6, points[0].count)
+        self.assertAlmostEqual(300, points[0].avg_rep_s)
+
+    def test_a_long_recovery_splits_two_identical_sets(self):
+        intervals = []
+        for _ in range(3):
+            intervals.append(self._work())
+            intervals.append(self._recovery(120))
+        intervals.append(self._recovery(900))
+        for _ in range(3):
+            intervals.append(self._work())
+            intervals.append(self._recovery(120))
+
+        points = subt_work_points(self._activity(), intervals)
+
+        self.assertEqual([3, 3], [point.count for point in points])
+
+    def test_a_duration_change_splits_the_set(self):
+        intervals = [
+            self._work(300, 1300),
+            self._recovery(120),
+            self._work(180, 780),
+            self._recovery(120),
+        ]
+
+        points = subt_work_points(self._activity(), intervals)
+
+        self.assertEqual([1, 1], [point.count for point in points])
+
+    def test_a_target_change_splits_the_set(self):
+        intervals = [
+            self._work(300, 1300),
+            self._recovery(120),
+            self._work(300, 1000),
+        ]
+
+        points = subt_work_points(self._activity(), intervals)
+
+        self.assertEqual([1, 1], [point.count for point in points])
+
+    def test_an_explicit_group_id_wins_over_duration_and_gap(self):
+        intervals = [
+            self._work(300, 1300, group_id="g"),
+            self._recovery(900),
+            self._work(180, 780, group_id="g"),
+        ]
+
+        points = subt_work_points(self._activity(), intervals)
+
+        self.assertEqual(1, len(points))
+        self.assertEqual(2, points[0].count)
 
 
 class ActivityNameTests(unittest.TestCase):

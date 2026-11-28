@@ -44,6 +44,18 @@ Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
   `verify_canonical` reports the same gap. The create/import path keeps its
   `other` fallback and quality item.
 
+### Athlete-2 report and text fixes
+
+- `subt_work_points` groups consecutive derived reps without a `group_id` into
+  one set while their duration and pace target match. A duration or target
+  change, or a recovery over ten minutes, starts a new set; an explicit group
+  id stays authoritative. Six 5:00 reps render `6x5:00`, and two separated
+  identical sets stay two points.
+- `name` and `description` declare `authority=("strava",)`. An athlete who
+  sets the Strava text target now gets Strava's text over a Garmin owner; the
+  default social-only target is unchanged, the social row stays, and a manual
+  value still wins.
+
 ### Brush bug fixes
 
 - Duplicate detection requires starts within ±15 min when both rows carry

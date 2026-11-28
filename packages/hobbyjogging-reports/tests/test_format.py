@@ -111,7 +111,6 @@ class MetricsLineTests(unittest.TestCase):
 
 
 class TestSplitsTests(unittest.TestCase):
-
     def test_test_splits_replace_device_laps_and_show_a_total(self):
         splits = [
             Lap(index=1, duration_s=270, distance_m=1000, avg_hr=150),
@@ -132,6 +131,38 @@ class TestSplitsTests(unittest.TestCase):
         self.assertIn(
             "| **Total** | **2.00 km** | **9:00** | **4:30/km** | |",
             text,
+        )
+
+
+class DerivedRepSetTests(unittest.TestCase):
+
+    def test_six_derived_reps_render_as_one_set(self):
+        intervals = []
+        for _ in range(6):
+            intervals.append(
+                Interval(
+                    type="WORK",
+                    duration_s=300,
+                    distance_m=1300,
+                    source="derived",
+                )
+            )
+            intervals.append(
+                Interval(
+                    type="RECOVERY",
+                    duration_s=120,
+                    distance_m=200,
+                    source="derived",
+                )
+            )
+
+        lines = format_session_activity(
+            activity(name="6x5' subT"),
+            intervals,
+        )
+
+        self.assertTrue(
+            any(line.startswith("- 6x5:00 subT-medium:") for line in lines)
         )
 
 

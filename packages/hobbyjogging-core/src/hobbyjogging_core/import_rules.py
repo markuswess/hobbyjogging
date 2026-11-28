@@ -10,7 +10,8 @@ Two exceptions are worth declaring rather than hard-coding in the writer:
 
 * a field may have a ranked authority, where a named source is a better
   measurement than the current owner (``moving_s`` and ``elapsed_s`` from
-  Intervals, ``device_id`` and ``vo2max_garmin`` from FIT);
+  Intervals, ``device_id`` and ``vo2max_garmin`` from FIT, and Strava text
+  when an athlete sets the canonical text target);
 * a field may treat a placeholder value as unfilled (``sport``: ``other``
   yields to a specific sport).
 
@@ -114,8 +115,11 @@ FIELD_RULES: dict[str, FieldRule] = {
     "vo2max_garmin": FieldRule(authority=("fit",), manual=True),
     "vo2max_runalyze": FieldRule(manual=True),
     # Subjective fields: never a cross-source conflict, but editable by hand.
-    "name": FieldRule(manual=True),
-    "description": FieldRule(manual=True),
+    # A per-athlete text target may make Strava the canonical text source; the
+    # authority only applies when the importer writes the field (the default
+    # target is social only).
+    "name": FieldRule(authority=("strava",), manual=True),
+    "description": FieldRule(authority=("strava",), manual=True),
     "sub_sport": FieldRule(manual=True),
     "rpe": FieldRule(manual=True),
     "feel": FieldRule(manual=True),

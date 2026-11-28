@@ -182,7 +182,10 @@ Cross-package changes must leave all four suites green.
 - Social text is per source in `activity_social`: a source refreshes its own
   row and a manual row survives imports. A per-source target may promote it to
   `activities.name`/`description` (default: social only), because a promoted
-  title feeds `classify()`; a description does not.
+  title feeds `classify()`; a description does not. Once the target promotes
+  Strava text, Strava owns the canonical field (`authority=("strava",)`), so a
+  later Garmin, Intervals or Runalyze import cannot displace it; a manual value
+  still wins.
 - Every source that yields activity rows may create. The per-source
   `create | review | ignore` policy in `sources.toml` decides what an unmatched
   row does; FIT, Intervals and the sheet always create and use `enabled`.

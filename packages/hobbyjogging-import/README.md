@@ -582,7 +582,10 @@ disagreements) and 1 ambiguous. Gear: 5 bikes, 0 shoes, 3 new equipment rows,
 
 Social text goes to `activity_social(source='strava')`; the default target is
 social only, and a per-source setting may promote it to `name`/`description`.
-Gear is matched by exact normalized name; an existing
+With that target set, Strava owns the canonical text
+(`authority=("strava",)`) and a later Garmin, Intervals or Runalyze import
+cannot displace it; a manual value still wins. Gear is matched by exact
+normalized name; an existing
 equipment row is only linked, never rewritten, and an unknown name creates
 `strava:gear:<slug>` with the CSV brand/model. A re-run refreshes the same
 rows instead of duplicating them.

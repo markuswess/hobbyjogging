@@ -18,6 +18,13 @@ from .common import (
 from .efficiency import excess_beats
 from ..model import SubtBlock, SubtPoint, SubtSummary
 
+# A derived set has no group id. Consecutive work reps stay in one set while
+# their duration and pace target match; a long recovery or a duration change
+# starts a new set. An explicit group id always wins over these heuristics.
+DERIVED_DURATION_TOLERANCE_S = 3.0
+DERIVED_TARGET_TOLERANCE = 0.10
+LONG_RECOVERY_S = 600.0
+
 
 def _subt_point(
     activity: Activity,
@@ -115,18 +122,15 @@ def subt_work_points(
     intervals: list[Interval],
     resting_hr: float | None = None,
 ) -> list[SubtPoint]:
-    """One point per WORK interval group (set of reps) in an activity."""
-    work = _paced_work(intervals)
+    """One point per WORK interval set in an activity.
 
-    groups: dict[str, list[Interval]] = {}
-
-    for index, interval in enumerate(work):
-        key = interval.group_id or f"interval-{index}"
-        groups.setdefault(key, []).append(interval)
-
+    An explicit ``group_id`` is authoritative. Without one, consecutive work
+    reps with the same duration and pace target form a set; a duration change,
+    a target change or a long recovery ends it.
+    """
     points = []
 
-    for group in groups.values():
+    for group in _work_groups(intervals):
         point = _subt_point(
             activity,
             group,
@@ -136,6 +140,86 @@ def subt_work_points(
             points.append(point)
 
     return points
+
+
+def _work_groups(intervals: list[Interval]) -> list[list[Interval]]:
+    """Split work reps into explicit or inferred sets, in first-seen order."""
+    explicit: dict[str, list[Interval]] = {}
+    groups: list[list[Interval]] = []
+    current: list[Interval] | None = None
+    last_position: int | None = None
+
+    for position, interval in _work_positions(intervals):
+        if interval.group_id:
+            current = None
+            group = explicit.get(interval.group_id)
+            if group is None:
+                group = []
+                explicit[interval.group_id] = group
+                groups.append(group)
+            group.append(interval)
+            last_position = position
+            continue
+
+        if (
+            current is not None
+            and last_position is not None
+            and _continues_set(
+                current,
+                interval,
+                intervals,
+                last_position,
+                position,
+            )
+        ):
+            current.append(interval)
+        else:
+            current = [interval]
+            groups.append(current)
+        last_position = position
+
+    return groups
+
+
+def _work_positions(
+    intervals: list[Interval],
+) -> list[tuple[int, Interval]]:
+    """The paced work reps with their position in the full interval list."""
+    work = {id(interval) for interval in _paced_work(intervals)}
+    return [
+        (position, interval)
+        for position, interval in enumerate(intervals)
+        if id(interval) in work
+    ]
+
+
+def _continues_set(
+    current: list[Interval],
+    interval: Interval,
+    intervals: list[Interval],
+    last_position: int,
+    position: int,
+) -> bool:
+    """Whether one work rep continues the current inferred set."""
+    first = current[0]
+    if (
+        abs(first.duration_s - interval.duration_s)
+        > DERIVED_DURATION_TOLERANCE_S
+    ):
+        return False
+
+    first_pace = pace_s_per_km(first.duration_s, first.distance_m)
+    rep_pace = pace_s_per_km(interval.duration_s, interval.distance_m)
+    if first_pace is None or rep_pace is None:
+        return False
+    if abs(rep_pace - first_pace) / first_pace > DERIVED_TARGET_TOLERANCE:
+        return False
+
+    gap = sum(
+        between.duration_s
+        for between in intervals[last_position + 1:position]
+    )
+    return gap <= LONG_RECOVERY_S
 
 
 def subt_session_point(

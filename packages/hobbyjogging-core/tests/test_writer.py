@@ -24,6 +24,21 @@ class TrainingWriterTests(unittest.TestCase):
             payload_json="{}",
         )
 
+    def _source_for(
+        self,
+        source: str,
+        external_id: str,
+        checksum: str,
+    ) -> int:
+        return self.writer.upsert_source_record(
+            source=source,
+            record_type="activity",
+            external_id=external_id,
+            checksum=checksum,
+            import_run_id=self.run_id,
+            payload_json="{}",
+        )
+
     def test_source_record_upsert_is_idempotent(self):
         again = self._source("a1", "checksum-2")
 
@@ -936,6 +951,86 @@ class TrainingWriterTests(unittest.TestCase):
             )
         }
         self.assertEqual({"w", "time trial"}, tags)
+
+    def test_strava_text_authority_replaces_a_garmin_owner(self):
+        fit_id = self._source_for("fit", "f1", "c-fit")
+        strava_id = self._source_for("strava", "s1", "c-strava")
+        self.writer.upsert_activity(
+            "a1",
+            {
+                "local_date": "2026-10-01",
+                "sport": "run",
+                "name": "Morning run",
+                "description": "Easy",
+            },
+            source="fit",
+            source_record_id=fit_id,
+        )
+
+        self.writer.upsert_activity(
+            "a1",
+            {
+                "name": "Bakery run",
+                "description": "Race you to the bakery",
+            },
+            source="strava",
+            source_record_id=strava_id,
+        )
+
+        row = self.conn.execute(
+            "SELECT name, description FROM activities WHERE id = 'a1'"
+        ).fetchone()
+        self.assertEqual("Bakery run", row["name"])
+        self.assertEqual("Race you to the bakery", row["description"])
+        owners = {
+            source_row["field_name"]: source_row["source"]
+            for source_row in self.conn.execute(
+                "SELECT field_name, source FROM activity_field_sources "
+                "WHERE activity_id = 'a1'"
+            )
+        }
+        self.assertEqual("strava", owners["name"])
+        self.assertEqual("strava", owners["description"])
+
+        # The authority is one-way: a later Garmin import cannot displace it.
+        self.writer.upsert_activity(
+            "a1",
+            {"name": "Garmin again", "description": "Garmin again"},
+            source="fit",
+            source_record_id=fit_id,
+        )
+        row = self.conn.execute(
+            "SELECT name, description FROM activities WHERE id = 'a1'"
+        ).fetchone()
+        self.assertEqual("Bakery run", row["name"])
+        self.assertEqual("Race you to the bakery", row["description"])
+
+    def test_a_manual_strava_text_value_still_wins(self):
+        fit_id = self._source_for("fit", "f1", "c-fit")
+        strava_id = self._source_for("strava", "s1", "c-strava")
+        self.writer.upsert_activity(
+            "a1",
+            {
+                "local_date": "2026-10-01",
+                "sport": "run",
+                "name": "Morning run",
+            },
+            source="fit",
+            source_record_id=fit_id,
+        )
+        self.writer.set_manual_field("a1", "name", "Manual title")
+
+        self.writer.upsert_activity(
+            "a1",
+            {"name": "Strava title"},
+            source="strava",
+            source_record_id=strava_id,
+        )
+
+        row = self.conn.execute(
+            "SELECT name FROM activities WHERE id = 'a1'"
+        ).fetchone()
+        self.assertEqual("Manual title", row["name"])
 
     def test_wellness_and_event_upserts(self):
         self.writer.upsert_wellness(

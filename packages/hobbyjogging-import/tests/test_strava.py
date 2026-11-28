@@ -404,6 +404,41 @@ class StravaImportTests(unittest.TestCase):
         self.assertEqual("Bakery run", row["name"])
         self.assertEqual("Race you to the bakery", row["description"])
 
+    def test_text_targets_replace_a_garmin_owner(self):
+        self.conn.execute(
+            """
+            INSERT INTO activity_field_sources (
+                activity_id, field_name, source, value_json
+            ) VALUES
+                ('a1', 'name', 'fit', '"Morning run"'),
+                ('a1', 'description', 'fit', '"Easy"')
+            """
+        )
+        self.conn.commit()
+
+        summary = StravaCsvImporter(
+            self.conn,
+            title="name",
+            description="description",
+        ).import_export(self._export())
+
+        row = self.conn.execute(
+            "SELECT name, description FROM activities WHERE id = 'a1'"
+        ).fetchone()
+        self.assertEqual("Bakery run", row["name"])
+        self.assertEqual("Race you to the bakery", row["description"])
+        owners = {
+            source_row["field_name"]: source_row["source"]
+            for source_row in self.conn.execute(
+                "SELECT field_name, source FROM activity_field_sources "
+                "WHERE activity_id = 'a1'"
+            )
+        }
+        self.assertEqual("strava", owners["name"])
+        self.assertEqual("strava", owners["description"])
+        self.assertEqual(1, summary.social_written)
+        self.assertEqual(1, len(self._social()))
+
     def test_date_range_filter(self):
         summary = StravaCsvImporter(self.conn).import_export(
             self._export(),

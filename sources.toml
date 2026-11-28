@@ -11,8 +11,8 @@
 # Keys per source:
 #   enabled      true | false
 #   create       create | review | ignore   (Strava and Runalyze)
-#   title        social | name              (where a title goes)
-#   description  social | description       (where a description goes)
+#   title        social | name              (name = Strava owns canonical text)
+#   description  social | description       (description = Strava owns it)
 #   <capability> true | false               (Runalyze/Garmin, default true)
 #
 # Capability keys:
