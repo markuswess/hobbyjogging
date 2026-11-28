@@ -130,6 +130,31 @@ class RecomputeCanonicalTests(unittest.TestCase):
         self.assertGreaterEqual(result.counts["dangling"], 1)
         self.assertEqual(9999.0, self._field())
 
+    def test_a_missing_required_sport_is_left_alone(self):
+        payload = dict(PAYLOAD)
+        payload.pop("type")
+        record_id = self._record("intervals", "i-missing-sport", payload)
+        self.conn.execute(
+            "INSERT INTO activities (id, local_date, sport) "
+            "VALUES ('a2', '2026-10-02', 'other')"
+        )
+        self.conn.execute(
+            "INSERT INTO activity_field_sources "
+            "(activity_id, field_name, source, source_record_id) "
+            "VALUES ('a2', 'sport', 'intervals', ?)",
+            (record_id,),
+        )
+        self.conn.commit()
+
+        result = self._run()
+
+        self.assertEqual("ok", result.status)
+        self.assertGreaterEqual(result.counts["unmapped"], 1)
+        self.assertEqual("other", self._field("sport", activity_id="a2"))
+        self.assertTrue(
+            any("sport: unmapped" in note for note in result.notes)
+        )
+
     def test_a_dry_run_writes_nothing(self):
         self._tamper()
 

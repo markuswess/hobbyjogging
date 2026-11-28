@@ -10,6 +10,7 @@ from hobbyjogging_import.cli import build_parser, run_runalyze
 from hobbyjogging_import.runalyze import (
     RunalyzeRateLimitError,
     RunalyzeResponse,
+    RunalyzeTransientError,
 )
 from hobbyjogging_import.runalyze_import import (
     RunalyzeEnricher,
@@ -25,15 +26,28 @@ def _fixture(name):
 
 
 class FakeRunalyze:
-    def __init__(self, activities, details, rate_limited=()):
+    def __init__(
+        self,
+        activities,
+        details,
+        rate_limited=(),
+        transient=(),
+        persistent_transient=False,
+        activities_error=None,
+    ):
         self.activities_payload = activities
         self.details = details
         self.rate_limited = set(rate_limited)
+        self.transient = set(transient)
+        self.persistent_transient = persistent_transient
+        self.activities_error = activities_error
         self.detail_calls = []
         self.activity_calls = 0
 
     def activities(self, start, end, *, per_page=100):
         self.activity_calls += 1
+        if self.activities_error is not None:
+            raise self.activities_error
         return list(self.activities_payload)
 
     def get(self, path, params=None):
@@ -45,6 +59,14 @@ class FakeRunalyze:
             raise RunalyzeRateLimitError(
                 retry_after_s=1,
                 limit=240,
+            )
+        if external_id in self.transient or self.persistent_transient:
+            if not self.persistent_transient:
+                self.transient.discard(external_id)
+            raise RunalyzeTransientError(
+                path,
+                3,
+                RuntimeError("read timed out"),
             )
         payload = self.details.get(external_id)
         if payload is None:
@@ -604,6 +626,94 @@ class RunalyzeEnrichTests(unittest.TestCase):
             self._tags("a2"),
         )
 
+    def test_a_transient_timeout_stops_the_window_as_partial(self):
+        client = FakeRunalyze(
+            _fixture("enrich_collection.json"),
+            {"201": self.details["201"]},
+            transient={"202"},
+        )
+        enricher = RunalyzeEnricher(self.conn, client=client)
+
+        summary = enricher.enrich()
+
+        self.assertEqual("transient", summary.stopped_kind)
+        self.assertTrue(summary.stopped_reason)
+        self.assertEqual(1, summary.matched)
+        self.assertEqual(2, summary.not_processed)
+        self.assertEqual("Runalyze comment", self._row("a1")["description"])
+        self.assertEqual("Intervals note", self._row("a2")["description"])
+        status = self.conn.execute(
+            "SELECT status FROM import_runs ORDER BY id DESC LIMIT 1"
+        ).fetchone()["status"]
+        self.assertEqual("partial", status)
+
+    def test_a_later_run_resumes_after_a_transient_timeout(self):
+        first_client = FakeRunalyze(
+            _fixture("enrich_collection.json"),
+            {"201": self.details["201"]},
+            transient={"202"},
+        )
+        first = RunalyzeEnricher(self.conn, client=first_client).enrich()
+        self.assertEqual("transient", first.stopped_kind)
+        self.assertEqual(2, first.not_processed)
+
+        second_client = FakeRunalyze(
+            _fixture("enrich_collection.json"),
+            self.details,
+        )
+        second = RunalyzeEnricher(self.conn, client=second_client).enrich()
+
+        self.assertEqual("", second.stopped_reason)
+        self.assertEqual(0, second.not_processed)
+        self.assertEqual(["202", "203", "204"], second_client.detail_calls)
+        self.assertEqual(
+            {("Easy", "runalyze", 0)},
+            self._tags("a2"),
+        )
+
+    def test_wait_exits_cleanly_on_a_transient_stop(self):
+        client = FakeRunalyze(
+            _fixture("enrich_collection.json"),
+            {"201": self.details["201"]},
+            persistent_transient=True,
+        )
+        enricher = RunalyzeEnricher(self.conn, client=client)
+
+        with patch(
+            "hobbyjogging_import.runalyze_import.time.sleep"
+        ) as sleep:
+            summary = enricher.enrich(wait=True)
+
+        sleep.assert_not_called()
+        self.assertEqual(1, client.activity_calls)
+        self.assertEqual("transient", summary.stopped_kind)
+        self.assertEqual(3, summary.not_processed)
+        self.assertTrue(summary.stopped_reason)
+
+    def test_a_transient_collection_error_returns_partial(self):
+        client = FakeRunalyze(
+            [],
+            {},
+            activities_error=RunalyzeTransientError(
+                "activity",
+                3,
+                RuntimeError("read timed out"),
+            ),
+        )
+        enricher = RunalyzeEnricher(self.conn, client=client)
+
+        summary = enricher.enrich()
+
+        self.assertEqual("transient", summary.stopped_kind)
+        self.assertEqual(0, summary.activities_seen)
+        self.assertTrue(summary.stopped_reason)
+        self.assertEqual(
+            "partial",
+            self.conn.execute(
+                "SELECT status FROM import_runs ORDER BY id DESC LIMIT 1"
+            ).fetchone()["status"],
+        )
+
     def test_refresh_re_fetches_current_details(self):
         self.enricher.enrich()
 
@@ -728,6 +838,46 @@ class RunalyzeEnrichTests(unittest.TestCase):
             self._tags("a2"),
         )
 
+    def test_refresh_before_wait_resumes_after_a_transient_stop(self):
+        self.enricher.enrich()
+        for external_id in ("201", "202", "203", "204"):
+            self._backdate(external_id)
+
+        client = FakeRunalyze(
+            _fixture("enrich_collection.json"),
+            self.details,
+            transient={"201"},
+        )
+        enricher = RunalyzeEnricher(self.conn, client=client)
+
+        with patch(
+            "hobbyjogging_import.runalyze_import.time.sleep"
+        ) as sleep:
+            first = enricher.enrich(
+                wait=True,
+                refresh_before="2025-01-01T00:00:00Z",
+            )
+
+        sleep.assert_not_called()
+        self.assertEqual("transient", first.stopped_kind)
+        self.assertEqual(0, first.refreshed)
+
+        resumed_client = FakeRunalyze(
+            _fixture("enrich_collection.json"),
+            self.details,
+        )
+        second = RunalyzeEnricher(
+            self.conn,
+            client=resumed_client,
+        ).enrich(
+            wait=True,
+            refresh_before="2025-01-01T00:00:00Z",
+        )
+
+        self.assertEqual("", second.stopped_reason)
+        self.assertEqual(4, second.refreshed)
+        self.assertEqual(0, second.not_processed)
+
     def test_wait_rejects_dry_run_and_refresh(self):
         with self.assertRaises(ValueError):
             self.enricher.enrich(wait=True, dry_run=True)
@@ -756,6 +906,27 @@ class RunalyzeEnrichTests(unittest.TestCase):
         self.assertEqual(1, summary.matched)
         self.assertEqual("Runalyze comment", self._row("a1")["description"])
         self.assertEqual(2, len(self._tags("a1")))
+
+    def test_ids_stop_cleanly_on_a_transient_timeout(self):
+        client = FakeRunalyze(
+            _fixture("enrich_collection.json"),
+            self.details,
+            transient={"201"},
+        )
+
+        summary = RunalyzeEnricher(self.conn, client=client).enrich(
+            ids=["201"]
+        )
+
+        self.assertEqual(["201"], client.detail_calls)
+        self.assertEqual("transient", summary.stopped_kind)
+        self.assertTrue(summary.stopped_reason)
+        self.assertEqual(
+            "partial",
+            self.conn.execute(
+                "SELECT status FROM import_runs ORDER BY id DESC LIMIT 1"
+            ).fetchone()["status"],
+        )
 
     def test_ids_refresh_re_applies_a_stored_row(self):
         self.enricher.enrich(ids=["201"])

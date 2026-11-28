@@ -147,7 +147,9 @@ The personal API is read-only for the current token. The base is
 **240 requests per window** (roughly an hour); `Retry-After` and
 `X-RateLimit-Reset` give the exact reset, and the client stops cleanly on a
 429. One activity detail is one request, so a full history of 2,841 activities
-needs about 12 windows.
+needs about 12 windows. A timeout or connection error is retried three times
+with exponential backoff (45 s default); exhausted retries stop the enrichment
+window as `partial` and a rerun resumes. A 429 is never retried.
 
 - The activity collection is **`/api/v1/activity` (singular)** with `page` and
   `itemsPerPage`. Its `time[...]` filters are ignored, so read every page and

@@ -93,6 +93,34 @@ class VerifyCanonicalTests(unittest.TestCase):
 
         self.assertEqual(0, result.counts["drift"])
 
+    def test_a_missing_required_sport_is_unmapped_not_drift(self):
+        payload = dict(PAYLOAD)
+        payload.pop("type")
+        record_id = self._record("intervals", "i-missing-sport", payload)
+        self.conn.execute(
+            "INSERT INTO activities (id, local_date, sport) "
+            "VALUES ('a2', '2026-10-02', 'other')"
+        )
+        self.conn.execute(
+            "INSERT INTO activity_field_sources "
+            "(activity_id, field_name, source, source_record_id) "
+            "VALUES ('a2', 'sport', 'intervals', ?)",
+            (record_id,),
+        )
+        self.conn.commit()
+
+        result = self._run()
+
+        self.assertGreaterEqual(result.counts["unmapped"], 1)
+        self.assertEqual(0, result.counts["drift"])
+        sport = self.conn.execute(
+            "SELECT sport FROM activities WHERE id = 'a2'"
+        ).fetchone()[0]
+        self.assertEqual("other", sport)
+        self.assertTrue(
+            any("sport: unmapped" in note for note in result.notes)
+        )
+
     def test_a_missing_record_is_dangling(self):
         self.conn.execute(
             "UPDATE activity_field_sources SET source_record_id = NULL "

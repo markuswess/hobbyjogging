@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
+from hobbyjogging_core.db.writer import ACTIVITY_REQUIRED_COLUMNS
 from hobbyjogging_core.sports import NO_DISTANCE_SPORTS
 from hobbyjogging_import.derive import Unmapped, derive_value
 from hobbyjogging_import.devices import claimed_fit_device
@@ -117,9 +118,10 @@ def expected(
     entry = manual.get(field)
     if entry is not None and entry["value_json"] is not None:
         try:
-            return json.loads(entry["value_json"]), "ok"
+            value = json.loads(entry["value_json"])
         except (TypeError, ValueError):
             return None, "error"
+        return _required_value(field, value)
 
     if source == "manual":
         return None, "dangling"
@@ -164,6 +166,13 @@ def expected(
     # The writer zeroes distance for sports where it is not meaningful.
     if field == "distance_m" and activity["sport"] in NO_DISTANCE_SPORTS:
         value = 0.0
+    return _required_value(field, value)
+
+
+def _required_value(field: str, value: object) -> tuple[object, str]:
+    """A required column with no derived value is a gap, not a write."""
+    if field in ACTIVITY_REQUIRED_COLUMNS and value is None:
+        return None, "unmapped"
     return value, "ok"
 
 

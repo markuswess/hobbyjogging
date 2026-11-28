@@ -31,6 +31,19 @@ Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
   2019), 447 split rows and 9 reported unmatched blocks; the 2019+ Runalyze
   results were kept.
 
+### Athlete-2 P1 fixes
+
+- `RunalyzeClient` retries a request timeout or connection error three times
+  with exponential backoff and a 45 s default timeout. When the retries are
+  exhausted, enrichment stops the window as `partial` with the pending count
+  instead of aborting; `--wait` exits cleanly on the transient stop and a
+  rerun or later window resumes. A 429 is not retried.
+- `recompute_canonical` no longer writes NULL into a NOT NULL activity column.
+  A derivation that yields no value for `sport` (or another required field) is
+  reported as `unmapped`, the stored value is kept and the run completes;
+  `verify_canonical` reports the same gap. The create/import path keeps its
+  `other` fallback and quality item.
+
 ### Brush bug fixes
 
 - Duplicate detection requires starts within ±15 min when both rows carry

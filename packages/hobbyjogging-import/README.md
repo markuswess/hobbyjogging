@@ -376,6 +376,11 @@ window. Enrichment is
 idempotent and resumable: each detail is stored in `source_records`, and a
 re-run skips any activity whose stored detail is already linked to the same
 canonical row. After a mid-run 429, the next run continues with the remainder.
+A request timeout or connection error is retried three times with exponential
+backoff (45 s default); when the retries are exhausted the window stops as
+`partial` with the remaining details pending, and a rerun resumes. `--wait`
+sleeps only on a 429, not on a transient stop, so a persistent network failure
+exits cleanly instead of looping.
 `--refresh` re-fetches the stored details (use it to pick up edits made on the
 Runalyze side); a fully current run reports `already enriched: N` and
 `activities tagged: 0`. The 240-request window means a full history needs

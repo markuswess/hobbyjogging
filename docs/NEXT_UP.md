@@ -1,6 +1,6 @@
 # Status and next steps
 
-Updated 2026-11-27.
+Updated 2026-11-28.
 
 ## Done
 
@@ -9,6 +9,14 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md), metric cards in
 [METRICS.md](METRICS.md), and each package's own list in
 `packages/*/NEXT_UP.md`.
 
+- **Athlete-2 P1 fixes (2026-11-28).** `RunalyzeClient` retries a timeout or
+  connection error three times with exponential backoff (45 s default); when
+  the retries are exhausted, enrich stops the window as `partial` with the
+  pending count, `--wait` exits cleanly instead of sleeping, and a rerun or a
+  later window resumes; 429 handling is unchanged. `recompute_canonical` no
+  longer writes NULL into a NOT NULL activity column: a missing derived
+  `sport` (or any required field) is reported as `unmapped`, the stored value
+  is kept and the run completes; `verify_canonical` reports the same gap.
 - **Leistungstests race history and splits (2026-11-27).** The sheet importer
   stores each `Leistungstests` block as a `sheet` `performance_test` source
   record; `leistungstests_v1` matches it by local date and distance (3 % or
@@ -347,7 +355,7 @@ and the bike mapping **77** waits for the browser editor (item 65); neither
 blocks phase 3. The CLI brush ran on 2026-11-27: every pass in
 [DATA_BRUSH.md](DATA_BRUSH.md) is workable through the CLI, and the pass-9
 close (overlay export, rebuild proof, baseline, tag 0.3.1) remains. The
-athlete-2 bug reports **82–85** are the next cross-package work (82/83 first).
+athlete-2 bug reports **84–85** remain.
 The localhost browser moved to phase 4 (item 65).
 
 Order: **45** (readability baseline, done) → **34** (manual overlay + rebuild
@@ -356,7 +364,7 @@ write surface (done) → **38/35** (session metrics, done; charts are item 62) �
 **21** sheet leftovers (done) → **43** tag lexicon (done) → **42** duplicates
 (done) → the CLI brush (run 2026-11-27). The remaining brush follow-ups are
 **73** (parked: lab) and **77** (deferred: browser); the athlete-2 bugs
-**82–85** are separate, with 82/83 first. The metric charts **62** and the
+**84–85** are separate. The metric charts **62** and the
 pace/HR calibration follow-up **64** slot alongside.
 
 **Data brush handover (2026-11-27).** The brush baseline is recorded, the
@@ -384,12 +392,11 @@ Close the brush with session 5: `export-manual`, `rebuild --source DB`,
 `verify_canonical`, the new baseline, tag 0.3.1.
 
 **Athlete-2 bug reports (2026-11-28).** The second athlete's database exposed
-four cross-package bugs; the coding session takes them in this order: **82**
-Runalyze transient timeouts and **83** recompute-canonical NULL required
-fields first (both stop the pipeline), then **84** subT derived-rep grouping
-and **85** Strava text ownership. Item 85 needs the `import_rules` authority
-in code; setting `title`/`description` in `sources.toml` alone cannot displace
-the Garmin owner.
+four cross-package bugs. **82** (Runalyze transient timeouts) and **83**
+(recompute-canonical NULL required fields) are fixed and tested; **84** (subT
+derived-rep grouping) and **85** (Strava text ownership) remain. Item 85 needs
+the `import_rules` authority in code; setting `title`/`description` in
+`sources.toml` alone cannot displace the Garmin owner.
 
 ### Phase 4: durable and more reach
 
@@ -686,32 +693,6 @@ reports item; 28 is the recurring cleanup.
     - **Acceptance**: a race shoe with the race default shows that target; an
       explicit target wins; a reimport keeps a manual category; the Gear tab
       groups by subcategory; existing totals do not change.
-
-82. **Runalyze transient timeouts** (import; bug, P1). `runalyze enrich`
-    aborts on athlete 2 with `requests.exceptions.ReadTimeout` after some
-    successful windows: `RunalyzeClient.get` uses one 20 s timeout and no
-    retry, and the enrich loop only handles 429. Retry `Timeout` and
-    `ConnectionError` (3 attempts, exponential backoff, default timeout
-    30–60 s) in the client; when the retries are exhausted, stop the window as
-    `partial` with the remaining details pending instead of raising, so a
-    rerun or `--wait` resumes. Add tests with a fake session that times out
-    once and one that always times out.
-    - **Acceptance**: a transient timeout does not abort; a persistent one
-      reports the pending count and exits cleanly; the
-      `--refresh-before … --wait` sweep resumes; 429 stays unchanged.
-
-83. **Recompute canonical must not write NULL required fields**
-    (maintenance + core; bug, P1). On athlete 2 `recompute_canonical` fails
-    with `NOT NULL constraint failed: activities.sport`: the owner payload
-    has no derivable sport, `canonical.expected()` returns `(None, "ok")` and
-    the task writes NULL. Treat a missing value for a NOT NULL activity
-    column as `unmapped`/`dangling` — keep the stored value, note it and
-    continue — and add a regression test with a payload that lacks `sport`.
-    The create/import path falls back to `other` for an empty sport and
-    raises a quality/review item, so the source gap is visible.
-    - **Acceptance**: the athlete-2 recompute completes; the bad activity is
-      reported and its stored sport unchanged; no NOT NULL abort; a re-run is
-      a no-op.
 
 84. **SubT report groups derived reps by set** (reports; bug, P2). Athlete 2
     sees `1x5:00, 1x5:00, …` instead of `6x5:00`: derived intervals carry no

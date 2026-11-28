@@ -5,6 +5,10 @@ from pathlib import Path
 
 from hobbyjogging_core import SCHEMA_VERSION, connect, migrate, open_database
 from hobbyjogging_core.db.schema import INITIAL_SCHEMA_SQL
+from hobbyjogging_core.db.writer import (
+    ACTIVITY_COLUMNS,
+    ACTIVITY_REQUIRED_COLUMNS,
+)
 
 
 EXPECTED_TABLES = {
@@ -157,6 +161,17 @@ class SchemaMigrationTests(unittest.TestCase):
             for row in self.conn.execute("PRAGMA table_info(activity_laps)")
         }
         self.assertIn("source", lap_columns)
+
+    def test_activity_required_columns_match_the_schema(self):
+        migrate(self.conn)
+
+        required = {
+            row["name"]
+            for row in self.conn.execute("PRAGMA table_info(activities)")
+            if row["notnull"] and row["name"] in ACTIVITY_COLUMNS
+        }
+
+        self.assertEqual(ACTIVITY_REQUIRED_COLUMNS, required)
 
     def test_migrates_v30_laps_to_a_sourced_key(self):
         from hobbyjogging_core.db.migrations import MIGRATIONS

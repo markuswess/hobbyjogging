@@ -54,6 +54,20 @@ ACTIVITY_COLUMNS = {
     "device_id",
 }
 
+# The canonical activity columns the schema declares NOT NULL. A derivation
+# that yields None for one is a source gap, not a value to write.
+ACTIVITY_REQUIRED_COLUMNS = frozenset(
+    {
+        "local_date",
+        "sport",
+        "name",
+        "description",
+        "duration_s",
+        "elapsed_s",
+        "distance_m",
+    }
+)
+
 # Field ownership, conflict tolerances and manual-edit permissions live in
 # hobbyjogging_core.import_rules. The writer applies them; it does not own a
 # second copy.

@@ -31,7 +31,12 @@ from .derive import derive_values
 from .matching import MatchPolicy, decide_match
 from .metrics import derive_metrics
 from .quality import AMBIGUOUS_MATCH, review_fingerprint
-from .runalyze import RunalyzeApi, RunalyzeClient, RunalyzeRateLimitError
+from .runalyze import (
+    RunalyzeApi,
+    RunalyzeClient,
+    RunalyzeRateLimitError,
+    RunalyzeTransientError,
+)
 from .runalyze_types import classification_for_payload
 
 SOURCE = "runalyze"
@@ -79,6 +84,7 @@ class RunalyzeEnrichSummary:
     unmatched_rows: list[dict] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     stopped_reason: str = ""
+    stopped_kind: str = ""
     stopped_retry_after_s: int | None = None
 
 
@@ -243,13 +249,21 @@ class RunalyzeEnricher:
         activities: list[dict] = []
         details: dict[str, dict] = {}
         errors: list[str] = []
+        stopped_reason = ""
+        stopped_kind = ""
 
         for external_id in ids:
             key = str(external_id)
             try:
                 response = self.client.get(f"activity/{key}")
-            except RunalyzeRateLimitError as exc:
+            except (RunalyzeRateLimitError, RunalyzeTransientError) as exc:
                 errors.append(str(exc))
+                stopped_reason = str(exc)
+                stopped_kind = (
+                    "rate_limit"
+                    if isinstance(exc, RunalyzeRateLimitError)
+                    else "transient"
+                )
                 break
             if not response.ok or not isinstance(response.payload, dict):
                 errors.append(
@@ -283,6 +297,22 @@ class RunalyzeEnricher:
         )
         summary.detail_fetches += len(details)
         summary.errors[:0] = errors
+        if stopped_reason and not summary.stopped_reason:
+            summary.stopped_reason = stopped_reason
+            summary.stopped_kind = stopped_kind
+            if summary.run_id is not None:
+                self.writer.finish_import_run(
+                    summary.run_id,
+                    "partial",
+                    records_seen=summary.activities_seen,
+                    records_imported=summary.matched,
+                    records_skipped=(
+                        summary.unmatched
+                        + summary.ambiguous
+                        + summary.not_processed
+                    ),
+                    error=stopped_reason,
+                )
         return summary
 
     def _enrich_once(
@@ -316,11 +346,26 @@ class RunalyzeEnricher:
 
         try:
             if activities is None:
-                activities = self.client.activities(
-                    start,
-                    end,
-                    per_page=per_page,
-                )
+                try:
+                    activities = self.client.activities(
+                        start,
+                        end,
+                        per_page=per_page,
+                    )
+                except RunalyzeTransientError as exc:
+                    summary.stopped_reason = str(exc)
+                    summary.stopped_kind = "transient"
+                    summary.errors.append(str(exc))
+                    if summary.run_id is not None:
+                        self.writer.finish_import_run(
+                            summary.run_id,
+                            "partial",
+                            records_seen=0,
+                            records_imported=0,
+                            records_skipped=0,
+                            error=str(exc),
+                        )
+                    return summary
             if limit is not None:
                 activities = activities[:limit]
             summary.activities_seen = len(activities)
@@ -409,6 +454,11 @@ class RunalyzeEnricher:
                     flush=True,
                 )
                 time.sleep(delay)
+            except RunalyzeTransientError as exc:
+                aggregate.stopped_reason = str(exc)
+                aggregate.stopped_kind = "transient"
+                aggregate.errors.append(str(exc))
+                return aggregate
 
         if limit is not None:
             activities = activities[:limit]
@@ -449,9 +499,17 @@ class RunalyzeEnricher:
 
             if not summary.stopped_reason:
                 aggregate.stopped_reason = ""
+                aggregate.stopped_kind = ""
                 aggregate.stopped_retry_after_s = None
                 return aggregate
 
+            if summary.stopped_kind == "transient":
+                aggregate.stopped_reason = summary.stopped_reason
+                aggregate.stopped_kind = "transient"
+                aggregate.stopped_retry_after_s = None
+                return aggregate
+
+            aggregate.stopped_kind = "rate_limit"
             delay = _wait_seconds(summary.stopped_retry_after_s)
             print(
                 f"  window: {summary.detail_fetches} details, "
@@ -511,7 +569,13 @@ class RunalyzeEnricher:
                     detail = self.client.get(f"activity/{external_id}")
                 except RunalyzeRateLimitError as exc:
                     summary.stopped_reason = str(exc)
+                    summary.stopped_kind = "rate_limit"
                     summary.stopped_retry_after_s = exc.retry_after_s
+                    summary.errors.append(str(exc))
+                    break
+                except RunalyzeTransientError as exc:
+                    summary.stopped_reason = str(exc)
+                    summary.stopped_kind = "transient"
                     summary.errors.append(str(exc))
                     break
 

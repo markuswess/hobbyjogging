@@ -10,6 +10,7 @@ that currently answer 403.
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from typing import Protocol
@@ -20,6 +21,16 @@ from .config import runalyze_api_key, runalyze_base_url
 
 # The API budget is 240 requests per window (roughly an hour); the exact reset
 # comes back in Retry-After / X-RateLimit-Reset and the client stops on 429.
+# A transient network error gets three attempts with exponential backoff; a
+# request that keeps timing out stops the caller's window instead of aborting
+# the whole run.
+DEFAULT_TIMEOUT_S = 45
+RETRY_ATTEMPTS = 3
+RETRY_BACKOFF_S = 1.0
+TRANSIENT_EXCEPTIONS = (
+    requests.exceptions.Timeout,
+    requests.exceptions.ConnectionError,
+)
 
 # Endpoint label -> path. The collection is singular (`activity`), matching
 # the API root at /api. The four 403 endpoints stay listed so the inventory
@@ -100,6 +111,19 @@ class RunalyzeRateLimitError(RuntimeError):
         super().__init__("; ".join(parts))
 
 
+class RunalyzeTransientError(RuntimeError):
+    """Raised when a request keeps failing with a transient network error."""
+
+    def __init__(self, path: str, attempts: int, error: Exception):
+        self.path = path
+        self.attempts = attempts
+        self.error = error
+        super().__init__(
+            f"Runalyze request {path} failed after {attempts} attempts: "
+            f"{error}"
+        )
+
+
 class RunalyzeClient:
     """Read-only Runalyze client.
 
@@ -113,7 +137,9 @@ class RunalyzeClient:
         api_key: str | None = None,
         base_url: str | None = None,
         *,
-        timeout: int = 20,
+        timeout: int = DEFAULT_TIMEOUT_S,
+        retry_attempts: int = RETRY_ATTEMPTS,
+        retry_backoff_s: float = RETRY_BACKOFF_S,
         session: object | None = None,
     ):
         key = api_key or runalyze_api_key()
@@ -123,6 +149,8 @@ class RunalyzeClient:
         self.api_key = key
         self.base_url = (base_url or runalyze_base_url()).rstrip("/")
         self.timeout = timeout
+        self.retry_attempts = max(1, retry_attempts)
+        self.retry_backoff_s = max(0.0, retry_backoff_s)
         self.session = session or requests.Session()
 
     def get(
@@ -133,17 +161,33 @@ class RunalyzeClient:
         """Return a response without raising on HTTP errors.
 
         The inventory must report 403s, so the client leaves status handling to
-        the caller.
+        the caller. A timeout or connection error is retried a few times; when
+        the attempts are exhausted a :class:`RunalyzeTransientError` lets the
+        caller stop the window without losing already-processed rows.
         """
-        response = self.session.get(
-            f"{self.base_url}/{path.lstrip('/')}",
-            headers={
-                "token": self.api_key,
-                "Accept": "application/json",
-            },
-            params=params,
-            timeout=self.timeout,
-        )
+        url = f"{self.base_url}/{path.lstrip('/')}"
+        headers = {
+            "token": self.api_key,
+            "Accept": "application/json",
+        }
+        response = None
+        for attempt in range(1, self.retry_attempts + 1):
+            try:
+                response = self.session.get(
+                    url,
+                    headers=headers,
+                    params=params,
+                    timeout=self.timeout,
+                )
+                break
+            except TRANSIENT_EXCEPTIONS as exc:
+                if attempt >= self.retry_attempts:
+                    raise RunalyzeTransientError(
+                        path,
+                        attempt,
+                        exc,
+                    ) from exc
+                time.sleep(self.retry_backoff_s * (2 ** (attempt - 1)))
 
         if response.status_code == 429:
             raise RunalyzeRateLimitError(

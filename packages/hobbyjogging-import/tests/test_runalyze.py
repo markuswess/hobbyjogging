@@ -4,11 +4,14 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
+import requests
+
 from hobbyjogging_import.cli import build_parser, run_runalyze
 from hobbyjogging_import.runalyze import (
     RunalyzeClient,
     RunalyzeRateLimitError,
     RunalyzeResponse,
+    RunalyzeTransientError,
     _year_from_value,
     format_inventory,
     run_inventory,
@@ -197,6 +200,52 @@ class RunalyzeClientTests(unittest.TestCase):
         self.assertEqual(60, caught.exception.retry_after_s)
         self.assertEqual(240, caught.exception.limit)
         self.assertIn("rate limit", str(caught.exception))
+        self.assertEqual(1, len(session.calls))
+
+    def test_a_transient_timeout_is_retried(self):
+        calls = {"count": 0}
+
+        def handler(url, params):
+            calls["count"] += 1
+            if calls["count"] == 1:
+                raise requests.exceptions.ReadTimeout("slow")
+            return FakeResponse(200, {"message": "pong"})
+
+        session = FakeSession(handler)
+        client = RunalyzeClient(
+            api_key="secret",
+            base_url="https://example.test/api/v1",
+            session=session,
+            retry_backoff_s=0,
+        )
+
+        with patch("hobbyjogging_import.runalyze.time.sleep") as sleep:
+            response = client.get("ping")
+
+        self.assertEqual(200, response.status)
+        self.assertEqual(2, len(session.calls))
+        self.assertEqual(1, sleep.call_count)
+
+    def test_a_persistent_transient_error_stops_after_three_attempts(self):
+        def handler(url, params):
+            raise requests.exceptions.ConnectionError("down")
+
+        session = FakeSession(handler)
+        client = RunalyzeClient(
+            api_key="secret",
+            base_url="https://example.test/api/v1",
+            session=session,
+            retry_backoff_s=0,
+        )
+
+        with patch("hobbyjogging_import.runalyze.time.sleep") as sleep:
+            with self.assertRaises(RunalyzeTransientError) as caught:
+                client.get("ping")
+
+        self.assertEqual(3, caught.exception.attempts)
+        self.assertEqual(3, len(session.calls))
+        self.assertEqual(2, sleep.call_count)
+        self.assertIn("failed after 3 attempts", str(caught.exception))
 
     def test_missing_token_raises(self):
         with patch(
