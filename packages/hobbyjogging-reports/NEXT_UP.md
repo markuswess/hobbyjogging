@@ -730,6 +730,16 @@ settled in `AGENTS.md` — social-only unless a source target promotes it).
     layer must stay quiet. The time-axis charts are shaded by the landed
     season/illness bands.
 
+16. **Session links line: title, not description.** The shared session
+    renderer prints the whole social row as `Strava: title — description
+    (link)`. The description can span several lines and already appears in the
+    activity text, so the Links section should carry the title and the link
+    only: `Strava: title (link)`. Keep the generic per-source rendering for a
+    later social source, and fall back to the description when a row has no
+    title. Tests: title + description renders the title and the link only; a
+    description-only row still renders a line; a row with neither text but a
+    URL renders the link.
+
 ## Tests and docs
 
 Covered now:
