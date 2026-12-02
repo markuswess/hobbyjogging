@@ -22,6 +22,7 @@ EXPECTED = {
     "health",
     "corrections",
     "equipment",
+    "elevation",
     "race",
     "races",
     "streaks",
@@ -122,6 +123,15 @@ class MainHelpTests(unittest.TestCase):
 
         self.assertIn("event <id|date>", output.getvalue())
         self.assertIn("reports.sh event 2026-11-10", output.getvalue())
+
+    def test_elevation_help(self):
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            main(["elevation", "--help"])
+
+        self.assertIn("elevation", output.getvalue())
+        self.assertIn("reports.sh elevation", output.getvalue())
 
     def test_event_requires_one_selector(self):
         with self.assertRaises(SystemExit) as caught:

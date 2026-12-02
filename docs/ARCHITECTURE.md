@@ -313,19 +313,20 @@ Analysis, views, and rendering.
 - `sources/` — the `DataSource` implementation: the canonical database. Raw
   payloads stay in `source_records`, so reports need no live API client.
 - `analysis/` (`averages`, `baseline`, `common`, `compare`, `coverage`,
-  `devices`, `efficiency`, `equipment`, `load`, `pace_hr`, `planned`, `races`,
-  `recovery`, `rpe`, `streaks`, `subt`, `subt_ewma`, `thresholds`, `vo2max`,
-  `zones`), `series.py` — pure functions over canonical activities, intervals,
-  and wellness; derived metrics such as load, zone distribution, efficiency,
-  race predictions, and recovery.
+  `devices`, `efficiency`, `elevation`, `equipment`, `load`, `pace_hr`,
+  `planned`, `races`, `recovery`, `rpe`, `streaks`, `subt`, `subt_ewma`,
+  `thresholds`, `vo2max`, `zones`), `series.py` — pure functions over canonical
+  activities, intervals, and wellness; derived metrics such as load, zone
+  distribution, efficiency, race predictions, and recovery.
 - `model.py` — typed view models and analysis result types.
 - `classify.py` — category aggregation for display (`CategoryStat`,
   `category_breakdown`). The heuristic itself lives in
   `hobbyjogging_core.classify`.
 - `daily.py`, `period_report.py`, `subt_report.py`, `subt_ewma_report.py`,
   `overview.py`, `recovery_report.py`, `race_report.py`, `sickness_report.py`,
-  `streak_report.py`, `equipment_report.py`, `health_report.py` — one Markdown
-  report per file; `report_commands.py` dispatches them.
+  `streak_report.py`, `equipment_report.py`, `elevation_report.py`,
+  `health_report.py` — one Markdown report per file; `report_commands.py`
+  dispatches them.
 - `sessions.py`, `recent.py`, `review.py`, `debug.py` — session detail (with
   the field-provenance block), shared lookback search, the review view, and a
   dump of the stored raw payloads.

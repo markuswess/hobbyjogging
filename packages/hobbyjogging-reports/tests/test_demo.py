@@ -580,7 +580,9 @@ class DemoGeneratorTests(unittest.TestCase):
                 today=TODAY,
             )
 
-            self.assertLess(summary.path.stat().st_size, 6 * 1024 * 1024)
+            # Elevation and route provenance add a few hundred kilobytes; the
+            # demo stays a single small, copyable database.
+            self.assertLess(summary.path.stat().st_size, 8 * 1024 * 1024)
 
     def test_existing_file_is_refused_without_force(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -665,6 +667,8 @@ class DemoGeneratorTests(unittest.TestCase):
                     "Analysis",
                     "Pace vs heart rate",
                     "Running streaks",
+                    "Elevation and routes",
+                    "Riverside loop",
                 ),
                 "nsa.html": ("NSA", "subT"),
                 "compare.html": (

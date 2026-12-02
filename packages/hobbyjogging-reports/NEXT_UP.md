@@ -9,6 +9,18 @@ and 14 is an open idea.
 
 ## Done
 
+- **Elevation in the reports.** The activities table (CLI default and the
+  dashboard log) gains a climb-per-km column, and the session elevation line
+  carries it too. When the device stored no GAP, the session report derives a
+  coarse lap-gain GAP (equivalent flat distance `d + 4.5 · gain`, with the
+  grade capped at 30 %). The Analysis tab closes with an elevation card over
+  all history: stored climb coverage, trail suggestions for non-`trail_run`
+  runs at least 40 m/km, and run routes ranked by climb per km (at least three
+  measured sessions). `reports.sh elevation` prints the same three blocks from
+  `climb_summary`, `trail_suggestions` and `route_difficulty`. The demo writes
+  elevation and three routes; its size budget moved to 8 MB because the extra
+  fields add provenance rows.
+
 - **Event pages from the CLI.** `reports.sh event <id|date>` renders a
   planned session through the same `format_event` path as the dashboard's
   `event/<id>.html`: date, sport, planned time/distance/load, methods,
@@ -606,8 +618,9 @@ primary/secondary role, so the item page names the other gear; exposing
 Numbers are stable identifiers and are not reused:
 `docs/ARCHITECTURE.md` and the import queue point at "reports item 15", so a
 finished item leaves its number empty instead of shifting every later
-pointer. Items 1, 6, 13 and 15 are such gaps (6: the social-text policy is
-settled in `AGENTS.md` — social-only unless a source target promotes it).
+pointer. Items 1, 5, 6, 13 and 15 are such gaps (6: the social-text policy
+is settled in `AGENTS.md` — social-only unless a source target promotes
+it).
 
 2. **Route grouping.** Group activities by route so pace, HR and efficiency
    compare like-for-like, with a route page listing its best efforts. The
@@ -625,12 +638,6 @@ settled in `AGENTS.md` — social-only unless a source target promotes it).
    database column exists, but the repository query and `Activity` drop it.
    The threshold trend (LTHR/max-HR/threshold-pace chart, subT comparison and
    official race paces) has landed.
-
-5. **Elevation in the reports.** The model/repository exposure and the
-   session/compact lines landed. Remaining: climb per km in the activities
-   list, a coarse grade-adjusted pace from per-lap gain (the FIT payload has
-   no altitude stream, so this is lap-level), trail suggestions from the
-   ≥40 m/km evidence, and route difficulty on the dashboard.
 
 7. **Metrics tab.** Render the analysis catalogue from root item 24 as a
    dashboard tab next to Docs: grouped by area (load, intensity, efficiency,
@@ -763,6 +770,11 @@ Covered now:
   page renders zones and methods, and a matched event shows the approximate
   plan-vs-actual table; the `event` CLI report renders the same page by id or
   date, prints every session on a date and skips untyped notes;
+- elevation: climb per km in the activities table and session line, the
+  lap-gain GAP (and its absence when a stored GAP exists or no lap
+  measured climb), trail suggestions including the inclusive threshold,
+  route difficulty with measured-session counts and non-run exclusion, and
+  the CLI report's summary, tables and empty states;
 - streaks: gaps split, a ride does not extend, the minimum duration, two runs
   on one day, the current streak with and without today, the distance
   tie-break, the limit, and the report's shape;

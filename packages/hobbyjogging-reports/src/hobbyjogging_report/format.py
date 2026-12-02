@@ -28,9 +28,11 @@ from .analysis import (
     RUN_TYPES,
     STEADY_BAND_LABEL,
     activity_efficiency,
+    climb_per_km,
     device_label,
     is_lt1_activity,
     is_subt_activity,
+    lap_gap_pace,
     pace_s_per_km,
     subt_work_points,
 )
@@ -546,13 +548,18 @@ def _sub_sport_label(activity: Activity) -> str:
 
 
 def _elevation_line(activity: Activity) -> str | None:
-    """Elevation gain and loss in metres, when either is stored."""
+    """Elevation gain, loss and climb per km, when any is stored."""
     parts = []
 
     if activity.elevation_gain_m is not None:
         parts.append(f"{activity.elevation_gain_m:.0f} m up")
     if activity.elevation_loss_m is not None:
         parts.append(f"{activity.elevation_loss_m:.0f} m down")
+
+    climb = climb_per_km(activity)
+
+    if climb is not None:
+        parts.append(f"{climb:.0f} m/km")
 
     return f"- Elevation: {', '.join(parts)}" if parts else None
 
@@ -1171,6 +1178,17 @@ def format_session_activity(
             resting_hr_estimated=resting_hr_estimated,
         )
     )
+
+    if (
+        activity.type in RUN_TYPES
+        and (metrics is None or metrics.gap_mps is None)
+    ):
+        gap = lap_gap_pace(laps or [])
+
+        if gap is not None:
+            result_lines.append(
+                f"- GAP (laps): {format_pace(gap)}/km (coarse)"
+            )
 
     link_lines = []
 

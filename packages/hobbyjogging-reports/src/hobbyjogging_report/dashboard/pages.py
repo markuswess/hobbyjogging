@@ -6,7 +6,7 @@ from datetime import date
 
 from hobbyjogging_core.model import Activity, Event, ReviewItem
 
-from ..analysis import RUN_TYPES, YearCoverage
+from ..analysis import RUN_TYPES, YearCoverage, climb_per_km
 from ..format import (
     activity_display_name,
     fmt_clock,
@@ -44,6 +44,11 @@ def _km_cell(distance_m: float) -> str:
 
 def _pace_cell(activity: Activity) -> str:
     return pace(activity) if activity.type in RUN_TYPES else "-"
+
+
+def _climb_cell(activity: Activity) -> str:
+    climb = climb_per_km(activity)
+    return "-" if climb is None else f"{climb:.0f}"
 
 
 def _hr(value: float | None) -> str:
@@ -152,6 +157,7 @@ def activities_page(
                 esc(format_targets(activity)),
                 esc(fmt_clock(activity.duration_s)),
                 esc(_km_cell(activity.distance_m)),
+                esc(_climb_cell(activity)),
                 esc(_pace_cell(activity)),
                 esc(_hr(activity.avg_hr)),
                 esc(_event_load(activity)),
@@ -180,6 +186,7 @@ def activities_page(
                 esc(_km_cell(event.distance_m)),
                 "-",
                 "-",
+                "-",
                 esc(_event_load(event)),
                 "-",
             ],
@@ -189,9 +196,9 @@ def activities_page(
 
     body = table(
         ["Date", "Status", "Sport", "Name", "Methods", "Targets", "Time",
-         "Distance", "Pace", "Avg HR", "Load", "Feel"],
+         "Distance", "Climb", "Pace", "Avg HR", "Load", "Feel"],
         [row for _day, row in rows],
-        numeric=(6, 7, 8, 9, 10),
+        numeric=(6, 7, 8, 9, 10, 11),
         empty="No activities found.",
         collapse="activities",
     )
@@ -452,6 +459,7 @@ def analysis_page(
         + card("Training load and session RPE", section.load_html)
         + card("Pace vs heart rate", section.pace_hr_html)
         + card("Running streaks", section.streaks_html)
+        + card("Elevation and routes", section.elevation_html)
     )
 
     return page(

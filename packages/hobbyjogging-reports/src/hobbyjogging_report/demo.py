@@ -146,6 +146,7 @@ def _write_demo(
 ) -> dict[str, int]:
     equipment = _write_equipment(writer, start, today)
     _write_devices(writer, start, today)
+    _write_routes(writer)
     activities = _write_activities(writer, rng, start, today)
     _write_wellness(writer, activities, start, today, rng)
     events = _write_events(writer, activities, today)
@@ -206,6 +207,24 @@ def _write_devices(writer, start: date, today: date) -> None:
             **shape,
             acquired_on=acquired,
             retired_on=retired,
+        )
+
+
+_DEMO_ROUTES = (
+    ("demo-route-riverside", "Riverside loop", 10000.0),
+    ("demo-route-hill", "Hill loop", 12000.0),
+    ("demo-route-trail", "Forest trail", 14000.0),
+)
+
+
+def _write_routes(writer) -> None:
+    """Write the loops the demo sessions use, so route difficulty has data."""
+    for route_id, name, distance_m in _DEMO_ROUTES:
+        writer.upsert_route(
+            route_id,
+            name=name,
+            source=DEMO_SOURCE,
+            distance_m=distance_m,
         )
 
 
@@ -690,6 +709,8 @@ def _make_race(
             "elapsed_s": duration_s,
             "moving_s": duration_s,
             "distance_m": distance_m,
+            "elevation_gain_m": round(distance_m / 1000.0 * 4.0, 1),
+            "elevation_loss_m": round(distance_m / 1000.0 * 3.9, 1),
             "avg_hr": 176,
             "max_hr": 188,
             "training_load": load,
@@ -938,6 +959,13 @@ def _make_session(
         tzinfo=timezone(timedelta(minutes=60)),
     ).astimezone(timezone.utc)
     equipment_id = _shoe_for(day, sport, shoe_periods)
+    elevation_gain, elevation_loss = _elevation(
+        kind,
+        sport,
+        distance_m,
+        rng,
+    )
+    route_id = _route_for(kind, sport)
 
     description = _description(kind, phase)
     return {
@@ -956,6 +984,8 @@ def _make_session(
             "elapsed_s": duration + rng.choice((0, 20, 45)),
             "moving_s": duration,
             "distance_m": round(distance_m, 1),
+            "elevation_gain_m": elevation_gain,
+            "elevation_loss_m": elevation_loss,
             "avg_hr": avg_hr,
             "max_hr": min(
                 _ATHLETE_MAX_HR,
@@ -976,6 +1006,7 @@ def _make_session(
         "intervals": intervals,
         "zone_times": _zone_times(duration, zone_shares),
         "equipment_id": equipment_id,
+        "route_ids": [route_id] if route_id else [],
         "kind": "quality" if kind in ("tempo", "intervals", "subthreshold") else kind,
         "load": load,
     }
@@ -1152,6 +1183,51 @@ def _shoe_for(
     return periods[-1][2]
 
 
+_ELEVATION_M_PER_KM = {
+    "long": 16.0,
+    "tempo": 6.0,
+    "intervals": 5.0,
+    "subthreshold": 6.0,
+    "fartlek": 6.0,
+    "recovery": 4.0,
+    "cross": 8.0,
+    "race": 4.0,
+}
+
+
+def _elevation(
+    kind: str,
+    sport: str,
+    distance_m: float,
+    rng: random.Random,
+):
+    """Gain and loss for one demo session, in metres."""
+    if distance_m <= 0:
+        return None, None
+
+    m_per_km = (
+        45.0
+        if sport == "trail_run"
+        else _ELEVATION_M_PER_KM.get(kind, 8.0)
+    )
+    gain = distance_m / 1000.0 * m_per_km * rng.uniform(0.85, 1.15)
+    loss = gain * rng.uniform(0.9, 1.05)
+
+    return round(gain, 1), round(loss, 1)
+
+
+def _route_for(kind: str, sport: str) -> str | None:
+    """The loop a demo session uses, if it has one."""
+    if sport == "ride":
+        return None
+    if sport == "trail_run":
+        return "demo-route-trail"
+    if kind == "long":
+        return "demo-route-hill"
+
+    return "demo-route-riverside"
+
+
 _MONTH_TEMPERATURE_C = (4, 5, 9, 13, 18, 22, 24, 23, 19, 13, 8, 5)
 
 
@@ -1211,6 +1287,13 @@ def _write_activity(writer: TrainingWriter, activity: dict) -> None:
         writer.link_activity_equipment(
             activity["id"],
             activity["equipment_id"],
+            source=DEMO_SOURCE,
+        )
+
+    if activity.get("route_ids"):
+        writer.replace_activity_routes(
+            activity["id"],
+            activity["route_ids"],
             source=DEMO_SOURCE,
         )
 

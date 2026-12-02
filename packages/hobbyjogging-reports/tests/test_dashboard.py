@@ -16,6 +16,7 @@ from hobbyjogging_core.model import (
     Lap,
     EventZoneTime,
     ReviewItem,
+    Route,
     WellnessDay,
 )
 from hobbyjogging_report.dashboard import build_dashboard, resolve_output_dir
@@ -44,6 +45,12 @@ def _source(*, weight=78.0, retired=False):
         target_distance_m=100000,
     )
     equipment = [shoe]
+    riverside = Route(
+        id="route-riverside",
+        name="Riverside loop",
+        distance_m=10000,
+    )
+    hill = Route(id="route-hill", name="Hill loop", distance_m=8000)
 
     if retired:
         equipment.append(
@@ -92,6 +99,8 @@ def _source(*, weight=78.0, retired=False):
                 workout_methods=["continuous"],
                 workout_targets=["base"],
                 equipment=[shoe],
+                elevation_gain_m=120,
+                routes=[riverside],
             ),
             activity(
                 id="run2",
@@ -105,6 +114,8 @@ def _source(*, weight=78.0, retired=False):
                 feel=2,
                 rpe=5,
                 equipment=[shoe],
+                elevation_gain_m=60,
+                routes=[riverside],
             ),
             activity(
                 id="ride1",
@@ -133,6 +144,8 @@ def _source(*, weight=78.0, retired=False):
                 pace_zone_times=[0, 0, 300, 900],
                 workout_methods=["race"],
                 workout_targets=["speed"],
+                elevation_gain_m=40,
+                routes=[riverside],
             ),
             activity(
                 id="old",
@@ -143,6 +156,8 @@ def _source(*, weight=78.0, retired=False):
                 avg_hr=145,
                 training_load=40,
                 pace_zone_times=[1200, 600, 300, 0],
+                elevation_gain_m=400,
+                routes=[hill],
             ),
         ],
         intervals={
@@ -468,6 +483,7 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("Old run", activities)
             self.assertIn("Methods", activities)
             self.assertIn("Status", activities)
+            self.assertIn("Climb", activities)
             self.assertIn("planned", activities)
             self.assertIn("missed", activities)
             self.assertIn("Missed tempo", activities)
@@ -521,6 +537,12 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("RPE 182d", analysis)
             self.assertIn("Pace vs heart rate", analysis)
             self.assertIn("Running streaks", analysis)
+            self.assertIn("Elevation and routes", analysis)
+            self.assertIn("Trail suggestions", analysis)
+            self.assertIn("Route difficulty", analysis)
+            self.assertIn("Old run", analysis)
+            self.assertIn("Riverside loop", analysis)
+            self.assertIn("220 m", analysis)
             self.assertIn("across all history", analysis)
             self.assertIn("weather on 1 of", analysis)
             # The next 14 days' plan appears on the volume, time and load

@@ -6,21 +6,27 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from hobbyjogging_core.datasource import DataSource
+from hobbyjogging_core.model import Activity
 
 from ..analysis import (
     MIN_STREAK_RUN_S,
     RESTING_HR_WINDOW_DAYS,
+    ROUTE_MIN_SESSIONS,
     RUN_TYPES,
+    TRAIL_M_PER_KM,
     average_warmup_days,
+    climb_summary,
     daily_planned_load_split,
     distance_averages,
     load_metrics,
     pace_hr_points,
     resting_hr_baselines,
+    route_difficulty,
     rpe_metrics,
     streak_summary,
     streak_table_rows,
     time_averages,
+    trail_suggestions,
     week_bounds,
     weekly_planned_distance,
     weekly_planned_time,
@@ -31,7 +37,7 @@ from ..analysis import (
 )
 from ..charts import plot_load, plot_pace_hr, plot_time, plot_volume
 from ..command_support import activity_start
-from ..format import fmt_time
+from ..format import activity_display_name, fmt_time, sport_label
 from ..html import esc, table
 from ..model import AverageWindows
 from ..review import exclude_review
@@ -55,6 +61,7 @@ class AnalysisSection:
     load_html: str
     pace_hr_html: str
     streaks_html: str
+    elevation_html: str
 
 
 def build_analysis_section(
@@ -256,7 +263,91 @@ def build_analysis_section(
         load_html=load_html,
         pace_hr_html=pace_hr_html,
         streaks_html=_streaks_card(streaks),
+        elevation_html=_elevation_card(all_activities),
     )
+
+
+def _elevation_card(activities: list[Activity]) -> str:
+    """Climb coverage, trail evidence and route difficulty, all history."""
+    summary = climb_summary(activities)
+    parts = []
+
+    if summary.measured:
+        climb = summary.m_per_km or 0.0
+        parts.append(
+            f"<p><strong>{summary.measured}</strong> of {summary.runs} runs "
+            f"have stored climb: {summary.gain_m:,.0f} m over "
+            f"{summary.distance_m / 1000:,.0f} km ({climb:.1f} m/km). "
+            "Across all history.</p>"
+        )
+    else:
+        parts.append(
+            '<p class="muted">No stored climb on these runs.</p>'
+        )
+
+    suggestions = trail_suggestions(activities)
+    parts.append(
+        "<p><strong>Trail suggestions</strong> — runs that are not "
+        f"<code>trail_run</code> but climb at least {TRAIL_M_PER_KM:.0f} "
+        "m/km, newest first.</p>"
+    )
+    parts.append(
+        table(
+            ["Date", "Sport", "Name", "km", "m/km"],
+            [
+                [
+                    esc(str(suggestion.activity.date)),
+                    esc(sport_label(suggestion.activity)),
+                    esc(activity_display_name(suggestion.activity)),
+                    f"{suggestion.activity.distance_m / 1000:.1f}",
+                    f"{suggestion.m_per_km:.0f}",
+                ]
+                for suggestion in suggestions
+            ],
+            numeric=(3, 4),
+            empty="No trail suggestions.",
+        )
+    )
+
+    routes = route_difficulty(activities)
+    parts.append(
+        "<p><strong>Route difficulty</strong> — run routes with at least "
+        f"{ROUTE_MIN_SESSIONS} sessions that stored climb, highest first.</p>"
+    )
+    route_rows = []
+
+    for route in routes:
+        sessions = (
+            str(route.measured_sessions)
+            if route.measured_sessions == route.sessions
+            else f"{route.measured_sessions}/{route.sessions}"
+        )
+        route_rows.append(
+            [
+                esc(route.name),
+                sessions,
+                f"{route.avg_km:.1f}",
+                f"{route.gain_m:.0f} m",
+                f"{route.m_per_km:.0f}",
+            ]
+        )
+
+    parts.append(
+        table(
+            ["Route", "Sessions", "Avg km", "Climb", "m/km"],
+            route_rows,
+            numeric=(1, 2, 3, 4),
+            empty=(
+                f"No run route has {ROUTE_MIN_SESSIONS} measured sessions."
+            ),
+        )
+    )
+    parts.append(
+        '<p class="muted">Climb uses the stored activity gain; the route '
+        "averages leave out sessions without it.</p>"
+    )
+
+    return "".join(parts)
 
 
 def _streak_row(

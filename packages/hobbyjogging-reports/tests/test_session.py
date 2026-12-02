@@ -79,7 +79,10 @@ class SessionDetailTests(unittest.TestCase):
 
         self.assertIn("- Moving: 39:00", report)
         self.assertIn("- Elapsed: 41:40", report)
-        self.assertIn("- Elevation: 320 m up, 315 m down", report)
+        self.assertIn(
+            "- Elevation: 320 m up, 315 m down, 40 m/km",
+            report,
+        )
         self.assertIn("- Max HR: 178 bpm", report)
         self.assertIn("- Sub-sport: Treadmill", report)
         self.assertIn("- Device: dev-1", report)
@@ -186,6 +189,48 @@ class SessionDetailTests(unittest.TestCase):
         self.assertIn("GCT 239 ms", report)
         self.assertIn("Balance 48.2 %", report)
         self.assertIn("Resp 34 /min", report)
+
+    def test_derived_gap_uses_lap_gain_when_stored_gap_is_missing(self):
+        source = FakeSource(
+            [activity(id="a", date=D1, distance_m=10000)],
+            laps={
+                "a": [
+                    Lap(
+                        index=1,
+                        duration_s=1800,
+                        distance_m=5000,
+                        elevation_gain_m=25,
+                    ),
+                    Lap(index=2, duration_s=1800, distance_m=5000),
+                ]
+            },
+        )
+
+        report = session_report("a", source)
+
+        self.assertIn("- GAP (laps): 5:56/km (coarse)", report)
+
+    def test_stored_gap_is_not_replaced_by_the_lap_estimate(self):
+        source = FakeSource(
+            [activity(id="a", date=D1, distance_m=10000)],
+            metrics={"a": ActivityMetrics(gap_mps=3.78)},
+            laps={
+                "a": [
+                    Lap(
+                        index=1,
+                        duration_s=1800,
+                        distance_m=5000,
+                        elevation_gain_m=25,
+                    ),
+                    Lap(index=2, duration_s=1800, distance_m=5000),
+                ]
+            },
+        )
+
+        report = session_report("a", source)
+
+        self.assertIn("GAP 3.78 m/s", report)
+        self.assertNotIn("GAP (laps)", report)
 
 
 class SegmentTableRuleTests(unittest.TestCase):

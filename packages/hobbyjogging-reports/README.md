@@ -48,7 +48,8 @@ Pages:
   every planned event in the shown range and the next 14 days that has no
   matching activity. The Status column reads `done`, `planned` or `missed`
   (past date, no activity); planned rows show the target time, distance and
-  load, and link to their event page.
+  load, and link to their event page. The Climb column is the stored gain
+  per km.
   Long log tables — activities, race results, PBs, the review queue and gear —
   collapse past 20 rows behind a native checkbox toggle: the first 20 stay
   visible, the label says "Show all N rows", and every row remains in the
@@ -81,7 +82,10 @@ Pages:
   read over the bars. The tab ends with a running-streaks card: the current
   streak (always a bold table row with `?` as its open end, after an ellipsis
   when it is below the top five), the run-day and streak totals, and the five
-  longest, numbered from the best, across all history.
+  longest, numbered from the best, across all history. An elevation card
+  closes the tab: stored climb coverage, trail suggestions for runs at
+  least 40 m/km that are not `trail_run`, and run routes ranked by climb
+  per km (at least three measured sessions), across all history.
 - `nsa.html` (NSA) — the subT EWMA report (7/42/182-day pace, heart-rate,
   and efficiency EWMAs per category), the subT/LT1 chart, and the
   `subT Report` over the last year. The report's long per-category tables
@@ -361,6 +365,13 @@ stay compact (`1h02`).
   `equipment <item>` (an id or a name substring, ambiguity refused) prints one
   item's page as Markdown: the same totals, a monthly/cumulative mileage
   table, its activities and the co-used gear.
+- **elevation** — Stored climb coverage over every run, trail suggestions
+  (runs at least 40 m/km that are not `trail_run`, newest first) and run
+  routes ranked by climb per km (at least three measured sessions), all
+  history. The dashboard Analysis tab renders the same three blocks; the
+  card and the report share `climb_summary`, `trail_suggestions` and
+  `route_difficulty`. A missing stored gain produces no evidence, and a
+  route average leaves those sessions out.
 - **health** — The Data Health tab's numbers as Markdown: activity count,
   open review items, hidden/flagged activities, missing load/pace and HR
   zones/HR/distance, the review queue (with candidate names when the item has
@@ -569,6 +580,7 @@ and tables for the terminal:
     ./reports.sh planned
     ./reports.sh planned --days 56
     ./reports.sh event 2026-11-10
+    ./reports.sh elevation
     ./reports.sh session 2026-10-22
     ./reports.sh session 7a2bf884-2b25-585f-8430-530749f80afa
     ./reports.sh session last
@@ -783,9 +795,11 @@ stay actual-only.
     ./reports.sh session <activity-id>   # one exact activity
 
 The report includes the activity id and date, category, review status,
-duration/moving/elapsed time, distance, elevation and pace, average/max HR,
+duration/moving/elapsed time, distance, elevation (up, down and climb per
+km) and pace, average/max HR,
 stored session metrics (cadence, stride, power, calories, training effect,
-GAP and altitude) and running dynamics (vertical oscillation, stance time and
+GAP and altitude), a coarse lap-gain GAP when the device stored none, and
+running dynamics (vertical oscillation, stance time and
 balance, vertical ratio, respiration), sub-sport when it is meaningful,
 load/RPE/feel/intensity, efficiency, tags, VO2max, equipment, device and
 route when known, social lines such as

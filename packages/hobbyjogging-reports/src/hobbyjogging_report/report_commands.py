@@ -10,6 +10,7 @@ from .command_support import reviewed_range
 from .compare import compare_report
 from .corrections import corrections_report
 from .daily import daily
+from .elevation_report import elevation_report
 from .equipment_report import equipment_report, gear_report
 from .health_report import health_report
 from .dashboard import build_dashboard
@@ -248,6 +249,10 @@ def run_equipment_command(parsed, source, include_review):
         )
 
     return equipment_report(source, include_review=include_review)
+
+
+def run_elevation_command(parsed, source, include_review):
+    return elevation_report(source, include_review=include_review)
 
 
 def run_recovery_report_command(parsed, source, include_review):

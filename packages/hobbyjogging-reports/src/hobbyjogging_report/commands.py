@@ -62,6 +62,7 @@ from .report_commands import (
     run_compare_command,
     run_corrections_command,
     run_daily_command,
+    run_elevation_command,
     run_equipment_command,
     run_event_command,
     run_health_command,
@@ -294,6 +295,13 @@ COMMANDS = {
         ),
         parse=parse_equipment_args,
         run=run_equipment_command,
+    ),
+    "elevation": Command(
+        "elevation",
+        "Climb, trail suggestions, and route difficulty",
+        "elevation",
+        ("reports.sh elevation",),
+        run=run_elevation_command,
     ),
     "health": Command(
         "health",

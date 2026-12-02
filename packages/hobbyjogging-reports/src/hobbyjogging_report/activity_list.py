@@ -12,6 +12,7 @@ from hobbyjogging_core.model import Activity
 from .analysis import (
     activity_efficiency,
     activity_sort_key,
+    climb_per_km,
     is_lt1_activity,
     is_subt_activity,
 )
@@ -70,6 +71,11 @@ COLUMNS = {
     "duration": _plain("duration", lambda a: fmt_clock(a.duration_s), True),
     "elapsed": _plain("elapsed", lambda a: fmt_clock(a.elapsed_s), True),
     "distance": _plain("distance", _distance, True),
+    "climb": _plain(
+        "climb (m/km)",
+        lambda a: _optional(climb_per_km(a), lambda v: f"{v:.0f}"),
+        True,
+    ),
     "pace": _plain("pace", pace, True),
     "avg_hr": _plain(
         "avg HR",
@@ -108,6 +114,7 @@ DEFAULT_COLUMNS = (
     "name",
     "duration",
     "distance",
+    "climb",
     "pace",
     "avg_hr",
     "load",

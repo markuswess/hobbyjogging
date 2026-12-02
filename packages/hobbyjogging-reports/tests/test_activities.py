@@ -175,6 +175,36 @@ class ActivitiesReportTests(unittest.TestCase):
 
         self.assertEqual(5, len(data_rows(report)))
 
+    def test_climb_per_km_is_a_default_column(self):
+        self.assertIn("climb", DEFAULT_COLUMNS)
+
+        source = FakeSource([
+            make_activity(
+                distance_m=10000,
+                elevation_gain_m=250,
+            )
+        ])
+
+        report = activities_report(
+            source,
+            ActivityQuery(columns=("distance", "climb")),
+            today=TODAY,
+        )
+
+        self.assertIn("climb (m/km)", report)
+        self.assertIn("| 10.00 km | 25 |", report)
+
+    def test_missing_climb_is_a_dash(self):
+        source = FakeSource([make_activity(distance_m=10000)])
+
+        report = activities_report(
+            source,
+            ActivityQuery(columns=("distance", "climb")),
+            today=TODAY,
+        )
+
+        self.assertIn("| 10.00 km | - |", report)
+
     def test_default_columns_omit_id(self):
         source = FakeSource([make_activity(id="abc-123", name="Easy")])
 
