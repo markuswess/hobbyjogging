@@ -5,7 +5,7 @@ Updated 2026-12-02.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line CI budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-and 14 is an open idea.
+14 is an open idea, and 16/17 are small follow-ups.
 
 ## Done
 
@@ -746,6 +746,38 @@ it).
     title. Tests: title + description renders the title and the link only; a
     description-only row still renders a line; a row with neither text but a
     URL renders the link.
+
+17. **Platform-actions checklist for the corrections report.** The corrections
+    export only lists open conflicts; the platform edits the athlete still has
+    to make (2019–2022 thresholds/zones in Intervals, illness periods, sheet
+    race blocks) live in a private list and are invisible to the report.
+    - **Input**: a private TOML next to the DB
+      (`<db-stem>.platform-actions.toml`, `HOBBYJOGGING_PLATFORM_ACTIONS`
+      override, `--platform-actions PATH`). No file → today's output; the demo
+      build must not read it. TOML, not JSONL: it is hand-edited.
+    - **Row**: `id` (required, unique), `platform`
+      (`intervals|runalyze|garmin|strava|sheet`), `action`
+      (`threshold|zone|illness_period|sport|gear|text|race|activity`), optional
+      `from`/`to`, `field`, `value`, `reason`, `activity_id`, `url`, `note`,
+      and `status` (`open|done|ignored`), `done_on`. Status is a human
+      decision; no auto-detection.
+    - **Render**: a `## Platform actions` section before the conflicts,
+      grouped by platform then date, with `[ ]`/`[x]`/`[-]`; `--all` shows the
+      done and ignored rows. No `--from/--to` filtering. CSV/JSON reuse the
+      flat `CorrectionRow` with `kind="platform_action"` (source=platform,
+      source_value=status, cause=action, action=reason).
+    - **Validation**: malformed TOML, a duplicate `id`, or an unknown
+      platform/action/status fails with the path and reason; a missing file is
+      not an error.
+    - **Code**: `corrections.py` (reader + section), `commands.py`/`cli.py`
+      (`--platform-actions`, `--all`); no dashboard change until item 65, which
+      calls the same function.
+    - **Tests**: open row before conflicts; missing file unchanged; done and
+      ignored hidden then shown; CSV/JSON mapping; duplicate/unknown/malformed
+      errors; activity link; the range does not filter.
+    - **Docs**: `DATA_BRUSH.md` source loop and the `corrections.py` line in
+      `ARCHITECTURE.md`; the private TODO points at the file instead of keeping
+      a second list.
 
 ## Tests and docs
 
