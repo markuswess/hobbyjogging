@@ -37,6 +37,13 @@ Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
   sport, `Distanz` → distance (both copies), `Max. Herzfrequenz` → max HR and
   `Höhenzunahme` → elevation. A German export now carries the same fields as
   the English one instead of matching on date and duration only.
+- The German activity nouns now map to the canonical sports: `Lauf` → run,
+  `Radfahrt` → ride, `Virtueller Lauf` → virtual_run, `Spaziergang` → walk,
+  `Gewichtstraining`/`Crossfit` → training, `Rudern` → row, `Fußball` → soccer,
+  `Kajak fahren` → kayaking, `Ski Alpin` → alpine_skiing, `Skilanglaufen` →
+  cross_country_skiing, `Stand-up-Paddeln` → sup, `Surfen` → surfing and
+  `Snowboarden` → snowboarding, so a German export created or reviewed through
+  Strava no longer writes `lauf`/`radfahrt` outside the run/ride groups.
 - The German gear column `Aktivitätsausrüstung` (the gear name) now wins over
   the numeric `Ausrüstung` id. On the real export 1,730 rows resolve to the 39
   gear names instead of numeric ids, so the gear links can match shoes and

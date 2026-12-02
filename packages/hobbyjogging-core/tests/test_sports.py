@@ -96,6 +96,26 @@ class CanonicalSportTests(unittest.TestCase):
         self.assertEqual("einrad", canonical_sport("Einrad"))
         self.assertEqual("sail", canonical_sport("Sail"))
 
+    def test_german_strava_activity_nouns(self):
+        self.assertEqual("run", canonical_sport("Lauf"))
+        self.assertEqual("ride", canonical_sport("Radfahrt"))
+        self.assertEqual("virtual_run", canonical_sport("Virtueller Lauf"))
+        self.assertEqual("walk", canonical_sport("Spaziergang"))
+        self.assertEqual("training", canonical_sport("Gewichtstraining"))
+        self.assertEqual("training", canonical_sport("Crossfit"))
+        self.assertEqual("snowboarding", canonical_sport("Snowboarden"))
+        self.assertEqual("row", canonical_sport("Rudern"))
+        self.assertEqual("soccer", canonical_sport("Fußball"))
+        self.assertEqual("soccer", canonical_sport("Fussball"))
+        self.assertEqual("kayaking", canonical_sport("Kajak fahren"))
+        self.assertEqual("alpine_skiing", canonical_sport("Ski Alpin"))
+        self.assertEqual(
+            "cross_country_skiing",
+            canonical_sport("Skilanglaufen"),
+        )
+        self.assertEqual("sup", canonical_sport("Stand-up-Paddeln"))
+        self.assertEqual("surfing", canonical_sport("Surfen"))
+
     def test_generic_becomes_other(self):
         self.assertEqual("other", canonical_sport("generic"))
         self.assertEqual("other", canonical_sport("generic", "generic"))

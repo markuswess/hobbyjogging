@@ -136,6 +136,22 @@ SPORT_ALIASES = {
     "laufband": "treadmill_run",
     "kraft": "training",
     "tischtennis": "racket",
+    # German Strava activity nouns (separate from the sheet verbs above)
+    "lauf": "run",
+    "radfahrt": "ride",
+    "virtueller_lauf": "virtual_run",
+    "spaziergang": "walk",
+    "gewichtstraining": "training",
+    "crossfit": "training",
+    "snowboarden": "snowboarding",
+    "rudern": "row",
+    "fußball": "soccer",
+    "fussball": "soccer",
+    "kajak_fahren": "kayaking",
+    "ski_alpin": "alpine_skiing",
+    "skilanglaufen": "cross_country_skiing",
+    "stand_up_paddeln": "sup",
+    "surfen": "surfing",
 }
 
 # FIT records both a sport and a sub-sport; the pair carries the specificity
