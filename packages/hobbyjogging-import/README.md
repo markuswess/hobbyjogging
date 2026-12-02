@@ -567,6 +567,14 @@ for swims); gear lives in `Activity Gear`, not `Gear`. The parser reads by
 column index and prefers the metres column, so `--distance-unit` only applies
 to a single-column export.
 
+Headers follow the account language. The German export uses `Aktivitäts-ID`,
+`Aktivitätsdatum`, `Name der Aktivität`, `Aktivitätsart`,
+`Aktivitätsbeschreibung`, `Verstrichene Zeit`, `Bewegungszeit`, `Distanz`,
+`Max. Herzfrequenz` and `Höhenzunahme`; these are aliases of the English
+columns. `read_export` warns when a known column (id, date, title, sport or
+distance) has no matching alias, so a new export language cannot silently
+import a blank field.
+
 `Activity Date` carries the account's timezone, not necessarily the activity's
 local time; this account is UTC. `--date-zone auto` matches each export under
 both readings and uses the one that matches more activities (the choice is

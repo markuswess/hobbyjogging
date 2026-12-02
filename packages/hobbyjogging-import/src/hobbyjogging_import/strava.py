@@ -5,8 +5,8 @@ gear files are read: the activity files duplicate the FIT archive, and the
 social layer is the point of this source.
 
 Column names are not stable across export versions or account languages, so
-the reader looks headers up through aliases and fails with a useful message
-when a required column is missing.
+the reader looks headers up through aliases and warns when a column the import
+needs (id, date, title, sport, distance) has no matching alias.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import csv
 import io
 import json
 import re
+import warnings
 import zipfile
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -31,7 +32,13 @@ _ACTIVITY_NAME = (
     "Aktivitätsname",
     "Aktivitaetsname",
 )
-_ACTIVITY_TYPE = ("Activity Type", "Aktivitätstyp", "Aktivitaetstyp")
+_ACTIVITY_TYPE = (
+    "Activity Type",
+    "Aktivitätstyp",
+    "Aktivitaetstyp",
+    "Aktivitätsart",
+    "Aktivitaetsart",
+)
 _ACTIVITY_DESCRIPTION = (
     "Activity Description",
     "Aktivitätsbeschreibung",
@@ -39,13 +46,33 @@ _ACTIVITY_DESCRIPTION = (
 )
 _ELAPSED = ("Elapsed Time", "Verstrichene Zeit")
 _MOVING = ("Moving Time", "Bewegungszeit")
+_DISTANCE = ("Distance", "Distanz")
 _AVG_HR = ("Average Heart Rate", "Durchschnittliche Herzfrequenz")
-_MAX_HR = ("Max Heart Rate", "Maximale Herzfrequenz")
-_ELEVATION = ("Elevation Gain", "Höhenmeter")
+_MAX_HR = (
+    "Max Heart Rate",
+    "Maximale Herzfrequenz",
+    "Max. Herzfrequenz",
+)
+_ELEVATION = (
+    "Elevation Gain",
+    "Höhenmeter",
+    "Höhenzunahme",
+    "Hoehenzunahme",
+)
 _GEAR = ("Activity Gear", "Gear", "Ausrüstung")
 _FILENAME = ("Filename", "Dateiname")
 _PRIVATE = ("Private", "Privat")
 _COMMUTE = ("Commute", "Pendeln")
+
+# A column the importer cannot do without. A missing alias here silently
+# empties a field, so the reader warns instead of importing a blank column.
+_IMPORTANT_COLUMNS = (
+    ("activity id", _ACTIVITY_ID),
+    ("date", _ACTIVITY_DATE),
+    ("title", _ACTIVITY_NAME),
+    ("sport", _ACTIVITY_TYPE),
+    ("distance", _DISTANCE),
+)
 
 _BIKE_NAME = ("Bike Name", "Fahrradname")
 _BIKE_BRAND = ("Bike Brand", "Fahrradmarke")
@@ -148,11 +175,13 @@ def read_export(path: str | Path, *, distance_unit: str = "km") -> StravaExport:
 
 def _parse_activities(text: str, *, distance_unit: str) -> list[StravaActivity]:
     header, values_list = _csv(text)
+    _warn_missing_columns(header)
     first = _first_index(header)
+    distance_names = {_header(alias) for alias in _DISTANCE}
     distance_columns = [
         index
         for index, name in enumerate(header)
-        if _header(name) == _header("Distance")
+        if _header(name) in distance_names
     ]
 
     rows = []
@@ -257,6 +286,25 @@ def _first_index(header: list[str]) -> dict[str, int]:
     return first
 
 
+def _warn_missing_columns(header: list[str]) -> None:
+    """Warn when a column the import needs has no matching alias.
+
+    A new export language or version renames headers. Without this check a
+    renamed title, date or distance column imports as empty and the run looks
+    successful.
+    """
+    present = {_header(name) for name in header}
+    for label, aliases in _IMPORTANT_COLUMNS:
+        if any(_header(alias) in present for alias in aliases):
+            continue
+        warnings.warn(
+            f"Strava activities.csv has no {label} column "
+            f"(tried: {', '.join(aliases)}); a new export language or "
+            "version may need another alias",
+            stacklevel=3,
+        )
+
+
 def _row_map(values: list[str], first: dict[str, int]) -> dict[str, str]:
     return {
         name: values[index] if index < len(values) else ""
@@ -278,9 +326,10 @@ def _distance_m_from_columns(
 ) -> float | None:
     """Read the distance, preferring the wide export's metres column.
 
-    The 2026 export repeats ``Distance``: the first copy is the display unit
-    (km for runs and rides, metres for swims and rowing) and the second is
-    always metres. A single-column export uses ``--distance-unit``.
+    The 2026 export repeats the distance column (``Distance`` / ``Distanz``):
+    the first copy is the display unit (km for runs and rides, metres for
+    swims and rowing) and the second is always metres. A single-column export
+    uses ``--distance-unit``.
     """
     if len(columns) > 1:
         index = columns[1]

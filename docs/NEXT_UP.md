@@ -1,6 +1,6 @@
 # Status and next steps
 
-Updated 2026-11-28.
+Updated 2026-12-02.
 
 ## Done
 
@@ -9,6 +9,12 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md), metric cards in
 [METRICS.md](METRICS.md), and each package's own list in
 `packages/*/NEXT_UP.md`.
 
+- **Strava German export aliases (2026-12-02).** The German `activities.csv`
+  headers map now: `Aktivitätsart` → sport, `Distanz` → distance (both
+  copies), `Max. Herzfrequenz` → max HR and `Höhenzunahme` → elevation. The
+  reader warns when a known column (id, date, title, sport, distance) has no
+  matching alias, so the next export language cannot silently import a blank
+  column.
 - **Athlete-2 report/text fixes (2026-11-28).** Derived subT reps without a
   `group_id` now group into sets: consecutive work reps with the same duration
   and pace target form one point, while a duration or target change, or a
@@ -261,15 +267,7 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md), metric cards in
 
 ## Bugs
 
-- **86 Strava German export aliases** (import; small). The German
-  `activities.csv` names its columns differently from the aliases in
-  `strava.py`: `Aktivitätsart` (sport), `Distanz` (distance, both copies),
-  `Max. Herzfrequenz` (max HR) and `Höhenzunahme` (elevation). Only
-  `Name der Aktivität` was added in `261451e`, so the rest still import empty
-  and a German export matches on date and duration only. Add the aliases and a
-  parser test over the real header, and make `read_export` warn when a known
-  column (title, date, distance) is missing so the next language variant
-  cannot pass silently.
+_None._
 
 ## Next
 

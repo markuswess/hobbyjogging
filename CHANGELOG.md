@@ -31,6 +31,16 @@ Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
   2019), 447 split rows and 9 reported unmatched blocks; the 2019+ Runalyze
   results were kept.
 
+### Strava export
+
+- The reader maps the German `activities.csv` headers: `Aktivitätsart` →
+  sport, `Distanz` → distance (both copies), `Max. Herzfrequenz` → max HR and
+  `Höhenzunahme` → elevation. A German export now carries the same fields as
+  the English one instead of matching on date and duration only.
+- `read_export` warns when a known column (activity id, date, title, sport,
+  distance) has no matching alias, so a new export language cannot silently
+  import a blank column.
+
 ### Athlete-2 P1 fixes
 
 - `RunalyzeClient` retries a request timeout or connection error three times

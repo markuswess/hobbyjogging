@@ -188,12 +188,18 @@ no API app, OAuth token or Strava subscription.
 - `activities.csv` is the manifest: activity id, date/time, name, type,
   description, elapsed and moving time, distance, gear, filename, privacy and
   commute flags. Headers vary by export version and account language, so the
-  reader uses aliases; fields containing commas are quoted by Strava.
+  reader uses aliases; fields containing commas are quoted by Strava. The
+  German export names the same columns `Aktivitäts-ID`, `Aktivitätsdatum`,
+  `Name der Aktivität`, `Aktivitätsart`, `Aktivitätsbeschreibung`,
+  `Verstrichene Zeit`, `Bewegungszeit`, `Distanz`, `Max. Herzfrequenz` and
+  `Höhenzunahme`. A missing alias for id, date, title, sport or distance
+  produces a warning instead of an empty column.
 - The 2026 export is **wide**: `Distance` and `Elapsed Time` appear twice, and
-  the second `Distance` is always metres (the first is km for runs and rides,
-  metres for swims and rowing). Gear lives in `Activity Gear`, while `Gear`
-  stays empty. The reader parses by column index and prefers the metres
-  column; `--distance-unit` only applies to a single-column export.
+  the second `Distance` (German `Distanz`) is always metres (the first is km
+  for runs and rides, metres for swims and rowing). Gear lives in
+  `Activity Gear`, while `Gear` stays empty. The reader parses by column index
+  and prefers the metres column; `--distance-unit` only applies to a
+  single-column export.
 - `bikes.csv` and `shoes.csv` carry gear name, brand and model, but no gear
   id, distance or retirement date. `activities.csv` names the gear.
 - `activities/` holds the original FIT/TCX/GPX files. It is ignored: the FIT

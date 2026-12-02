@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+import warnings
 import zipfile
 from datetime import date
 from pathlib import Path
@@ -128,14 +129,16 @@ class StravaExportTests(unittest.TestCase):
         self.assertEqual("Pegasus", export.gear[0].name)
         self.assertEqual("Nike", export.gear[0].brand)
 
-    def test_reads_german_activity_title_header(self):
+    def test_reads_german_activity_headers(self):
         header = (
             "Aktivitäts-ID,Aktivitätsdatum,Name der Aktivität,Aktivitätsart,"
-            "Aktivitätsbeschreibung,Verstrichene Zeit,Distanz\n"
+            "Aktivitätsbeschreibung,Verstrichene Zeit,Bewegungszeit,Distanz,"
+            "Distanz,Max. Herzfrequenz,Höhenzunahme,Ausrüstung,Privat,Pendeln\n"
         )
         row = (
             '123,"01.10.2026, 08:05:00",Bakery run,Run,'
-            '"Race you to the bakery",3600,10.0\n'
+            '"Race you to the bakery",3600,3500,10.0,10000.0,182,120.5,'
+            "Pegasus,0,0\n"
         )
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -144,11 +147,61 @@ class StravaExportTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            export = read_export(root)
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                export = read_export(root)
 
+        self.assertEqual([], [str(item.message) for item in caught])
         activity = export.activities[0]
         self.assertEqual("Bakery run", activity.name)
         self.assertEqual("Race you to the bakery", activity.description)
+        self.assertEqual("Run", activity.sport)
+        self.assertEqual("2026-10-01", activity.local_date)
+        self.assertEqual(3600, activity.elapsed_s)
+        self.assertEqual(3500, activity.moving_s)
+        self.assertEqual(10000, activity.distance_m)
+        self.assertEqual(182, activity.max_hr)
+        self.assertEqual(120.5, activity.elevation_gain_m)
+        self.assertEqual("Pegasus", activity.gear)
+
+    def test_warns_when_a_known_column_has_no_alias(self):
+        header = (
+            "Aktivitäts-ID,Aktivitätsdatum,Aktivitätsart,Verstrichene Zeit,"
+            "Distanz\n"
+        )
+        row = '123,"01.10.2026, 08:05:00",Run,3600,10.0\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "activities.csv").write_text(
+                header + row,
+                encoding="utf-8",
+            )
+
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                read_export(root)
+
+        messages = [str(item.message) for item in caught]
+        self.assertTrue(any("no title column" in text for text in messages))
+
+    def test_warns_for_every_missing_known_column(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "activities.csv").write_text(
+                "Aktivitäts-ID\n123\n",
+                encoding="utf-8",
+            )
+
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                read_export(root)
+
+        messages = [str(item.message) for item in caught]
+        for label in ("date", "title", "sport", "distance"):
+            self.assertTrue(
+                any(f"no {label} column" in text for text in messages),
+                f"missing warning for {label}: {messages}",
+            )
 
     def test_reads_a_zip(self):
         with tempfile.TemporaryDirectory() as tmp:
