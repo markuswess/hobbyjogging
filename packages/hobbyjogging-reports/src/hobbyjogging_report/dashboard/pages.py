@@ -20,6 +20,7 @@ from ..format import (
 from ..charts import plot_overview, plot_recovery, plot_weight
 from ..html import card, chart, esc, link, page, stat_grid, table
 from ..model import RecoveryPoint, Vo2maxPoint, WeightPoint
+from ..planned import match_planned_events
 from .paths import (
     activity_filename,
     activity_href,
@@ -119,31 +120,6 @@ def overview_page(
         active="overview",
         plotly=True,
     )
-
-
-def match_planned_events(
-    activities: list[Activity],
-    events: list[Event],
-) -> dict[str, Activity]:
-    """Match events to activities by date and sport, one activity per event.
-
-    Exact links wait on ``event_activity_links``; the tab and the event pages
-    share this rule so a row and its page never disagree.
-    """
-    pools: dict[tuple[date, str], list[Activity]] = {}
-
-    for activity in activities:
-        pools.setdefault((activity.date, activity.type), []).append(activity)
-
-    matches: dict[str, Activity] = {}
-
-    for event in events:
-        pool = pools.get((event.date, event.type))
-
-        if pool:
-            matches[event.id] = pool.pop(0)
-
-    return matches
 
 
 def activities_page(

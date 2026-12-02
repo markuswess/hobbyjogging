@@ -63,6 +63,7 @@ from .report_commands import (
     run_corrections_command,
     run_daily_command,
     run_equipment_command,
+    run_event_command,
     run_health_command,
     run_marathon_builds_command,
     run_race_command,
@@ -118,6 +119,14 @@ def _parse_session(argv: list[str]):
             "[YYYY-MM-DD|ACTIVITY_ID|last]"
         )
     return argv[0] if argv else None
+
+
+def _parse_event(argv: list[str]):
+    if len(argv) != 1:
+        raise ValueError(
+            "usage: python -m hobbyjogging_report event <id|date>"
+        )
+    return argv[0]
 
 
 def _parse_debug(argv: list[str]):
@@ -330,6 +339,17 @@ COMMANDS = {
         ),
         parse=parse_planned_args,
         run=run_planned_command,
+    ),
+    "event": Command(
+        "event",
+        "One planned event with zones, methods and plan vs actual",
+        "event <id|date>",
+        (
+            "reports.sh event 2026-11-10",
+            "reports.sh event <event-id>",
+        ),
+        parse=_parse_event,
+        run=run_event_command,
     ),
     "session": Command(
         "session",

@@ -17,7 +17,7 @@ from .debug import debug
 from .format import activity_display_name
 from .overview import overview_report
 from .period_report import period_report, summary
-from .planned import planned_report
+from .planned import event_report, planned_report
 from .race_report import race_report, races_report
 from .recovery_report import recovery_report
 from .sickness_report import DEFAULT_SICKNESS_DAYS, sickness_report
@@ -261,6 +261,14 @@ def run_subt_ewma_report_command(parsed, source, include_review):
 def run_planned_command(parsed, source, include_review):
     start, end = parsed
     return planned_report(start, end, source)
+
+
+def run_event_command(parsed, source, include_review):
+    return event_report(
+        parsed,
+        source,
+        include_review=include_review,
+    )
 
 
 def run_classify_command(parsed, source, include_review):

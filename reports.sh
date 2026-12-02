@@ -7,7 +7,7 @@ cd "$ROOT"
 usage() {
     cat <<'EOF'
 Usage:
-  ./reports.sh [daily|overview|recovery-report|equipment|races|race|streaks|subt-ewma-report|weekly|monthly|yearly|all|report|compare|subt-report|planned|session|classify|activities|health|corrections|settings] [args...]
+  ./reports.sh [daily|overview|recovery-report|equipment|races|race|streaks|subt-ewma-report|weekly|monthly|yearly|all|report|compare|subt-report|planned|event|session|classify|activities|health|corrections|settings] [args...]
   ./reports.sh --source database|intervals [mode] [args...]
 
 With no mode, builds the daily report. The generated Markdown is copied to
@@ -35,6 +35,8 @@ Examples:
   ./reports.sh subt-report --days 90
   ./reports.sh planned
   ./reports.sh planned --days 56
+  ./reports.sh event 2026-11-10
+  ./reports.sh event <event-id>
   ./reports.sh activities
   ./reports.sh activities --limit 50 --add id,category
   ./reports.sh session

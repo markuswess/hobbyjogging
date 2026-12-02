@@ -1,13 +1,46 @@
-"""Upcoming planned workouts report."""
+"""Planned workouts: the forward table and one event's page report."""
 
 from __future__ import annotations
 
 from datetime import date, timedelta
 
 from hobbyjogging_core.datasource import DataSource
+from hobbyjogging_core.model import Activity, Event
 
 from .analysis import event_zone_time
-from .format import fmt_clock, fmt_time, sport_label, table_text
+from .format import (
+    fmt_clock,
+    fmt_time,
+    format_event,
+    sport_label,
+    table_text,
+)
+from .review import exclude_review
+
+
+def match_planned_events(
+    activities: list[Activity],
+    events: list[Event],
+) -> dict[str, Activity]:
+    """Match events to activities by date and sport, one activity per event.
+
+    Reports do not read ``event_activity_links`` yet, so the dashboard and the
+    ``event`` report share this rule; exact links would supersede it.
+    """
+    pools: dict[tuple[date, str], list[Activity]] = {}
+
+    for activity in activities:
+        pools.setdefault((activity.date, activity.type), []).append(activity)
+
+    matches: dict[str, Activity] = {}
+
+    for event in events:
+        pool = pools.get((event.date, event.type))
+
+        if pool:
+            matches[event.id] = pool.pop(0)
+
+    return matches
 
 
 def _distance_cell(distance_m: float | None) -> str:
@@ -87,6 +120,70 @@ def planned_report(
         ])
 
     lines.extend(_summary_lines(events, start, end))
+
+    return "\n".join(lines)
+
+
+def _no_event_report(message: str) -> str:
+    return "\n".join(["# Planned Workout", "", f"- {message}."])
+
+
+def event_report(
+    selector: str,
+    source: DataSource,
+    *,
+    include_review: bool = False,
+) -> str:
+    """Render one planned event, or a day's events, as the event page does.
+
+    The selector is an event id or a ``YYYY-MM-DD`` date. A date may carry
+    several planned sessions, so all of that day's typed events are rendered;
+    untyped notes (travel, illness) are skipped as in ``planned_report``.
+    """
+    text = str(selector).strip()
+
+    try:
+        day = date.fromisoformat(text)
+    except ValueError:
+        day = None
+
+    if day is not None:
+        events = [
+            event
+            for event in source.events(day, day)
+            if event.type
+        ]
+    else:
+        events = [
+            event
+            for event in source.events(date.min, date.max)
+            if event.type and event.id == text
+        ]
+        if not events:
+            return _no_event_report(
+                f"No planned workout matches `{text}`"
+            )
+        day = events[0].date
+
+    if not events:
+        return _no_event_report(f"No planned workout on {day}")
+
+    events.sort(key=lambda event: (event.date, event.name))
+    activities, _ = exclude_review(
+        source.activities(day, day),
+        include_review=include_review,
+    )
+    matches = match_planned_events(activities, events)
+    title = "Planned Workout" if len(events) == 1 else "Planned Workouts"
+    lines = [f"# {title} {day}"]
+
+    for event in events:
+        lines.extend(
+            format_event(
+                event,
+                matched=matches.get(event.id),
+            )
+        )
 
     return "\n".join(lines)
 

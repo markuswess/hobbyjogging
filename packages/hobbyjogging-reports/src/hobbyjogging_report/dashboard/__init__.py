@@ -27,6 +27,7 @@ from ..format import format_event
 from ..html import collapse_tables, markdown_to_html
 from ..model import AverageWindows
 from ..overview import overview_report
+from ..planned import match_planned_events
 from ..race_report import race_report
 from ..recovery_report import WINDOWS as RECOVERY_WINDOWS, recovery_report
 from ..sickness_report import sickness_report
@@ -48,7 +49,6 @@ from .pages import (
     compare_page,
     health_page,
     nsa_page,
-    match_planned_events,
     performance_page,
     race_page,
     overview_page,

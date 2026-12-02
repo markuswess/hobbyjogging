@@ -1,13 +1,23 @@
 # Next up: reports package
 
-Updated 2026-11-27.
+Updated 2026-12-02.
 
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line CI budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-13 is the last CLI-parity follow-up, and 14 is an open idea.
+and 14 is an open idea.
 
 ## Done
+
+- **Event pages from the CLI.** `reports.sh event <id|date>` renders a
+  planned session through the same `format_event` path as the dashboard's
+  `event/<id>.html`: date, sport, planned time/distance/load, methods,
+  targets, zone distribution, the description block and the plan-vs-actual
+  table. A date may carry several sessions and prints each; untyped notes are
+  skipped and review-excluded activities are not matched unless
+  `--include-review` is given. `match_planned_events` moved from the dashboard
+  to `planned.py`, so the CLI, the activities tab and the event pages share
+  one matching rule.
 
 - **Gear pages.** The Gear table links every item to `gear/<item>.html`:
   totals (sessions, km, km/month, first/last use), target and wear, a monthly
@@ -532,8 +542,7 @@ this list keeps the recent decisions only.
   `compare-pace-hr`, each rendering the same figure as its dashboard card for
   all history. Added `reports.sh health` for the Data Health tab's counts,
   missing-data table, review queue and yearly coverage. The command registry,
-  charts.sh help and tests are updated; event pages remain the last
-  dashboard-only detail.
+  charts.sh help and tests are updated.
 
 - **Device timeline.** The Gear tab and equipment report list every
   recording device with its active period and activity count, plus a
@@ -588,16 +597,16 @@ wellness are reports-only; the only remaining core prerequisite is the
 per-activity zone config ids (item 4). Item 11 has its data
 (`event_activity_links`, schema v21); 12's series needs the lab gate in root
 item 31. Item 10 stays parked on its page-coverage cost, 9 is recurring
-upkeep, 13 is the event-page parity follow-up, and 14 is an open idea. Item
-15 is retired by the effective-VO2max metric. Gear link roles are the one
-open gap from the gear pages: `DataSource` exposes the linked equipment rows
-but not the stored primary/secondary role, so the item page names the other
-gear; exposing `activity_equipment` is a core follow-up.
+upkeep, and 14 is an open idea. Item 15 is retired by the effective-VO2max
+metric. Gear link roles are the one open gap from the gear pages:
+`DataSource` exposes the linked equipment rows but not the stored
+primary/secondary role, so the item page names the other gear; exposing
+`activity_equipment` is a core follow-up.
 
 Numbers are stable identifiers and are not reused:
 `docs/ARCHITECTURE.md` and the import queue point at "reports item 15", so a
 finished item leaves its number empty instead of shifting every later
-pointer. Items 1, 6 and 15 are such gaps (6: the social-text policy is
+pointer. Items 1, 6, 13 and 15 are such gaps (6: the social-text policy is
 settled in `AGENTS.md` — social-only unless a source target promotes it).
 
 2. **Route grouping.** Group activities by route so pace, HR and efficiency
@@ -713,12 +722,6 @@ settled in `AGENTS.md` — social-only unless a source target promotes it).
     - **Tests**: the all-runs line includes a long run and a short easy run;
       the steady line does not; both labels render.
 
-13. **Event pages from the CLI.** The dashboard's `event/<id>.html` shows a
-    planned session's zones, methods and plan-vs-actual table, while the
-    `planned` report has only a compact table. Add `reports.sh event
-    <id|date>` using the same `format_event` path so the last dashboard-only
-    detail has a console form.
-
 14. **Illness on the pace/HR scatter** (idea). That chart plots pace against
     heart rate, so a dated band cannot be shaded behind it. Marking the runs
     inside illness periods is the alternative — a ring, a muted marker or a
@@ -748,7 +751,8 @@ Covered now:
   and labels Trail/Other bests as raw in the tables;
 - planned-event pages: a planned and a missed row link to their page, the
   page renders zones and methods, and a matched event shows the approximate
-  plan-vs-actual table;
+  plan-vs-actual table; the `event` CLI report renders the same page by id or
+  date, prints every session on a date and skips untyped notes;
 - streaks: gaps split, a ride does not extend, the minimum duration, two runs
   on one day, the current streak with and without today, the distance
   tie-break, the limit, and the report's shape;

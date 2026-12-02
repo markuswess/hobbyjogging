@@ -382,8 +382,7 @@ write surface (done) → **38/35** (session metrics, done; charts are item 62) �
 (done) → the CLI brush (run 2026-11-27). The remaining brush follow-ups are
 **73** (parked: lab) and **77** (deferred: browser); the athlete-2 bugs
 **82–85** are fixed. The metric charts **62** and the
-pace/HR calibration follow-up **64** slot alongside; the small
-**reports item 13** (event pages from the CLI) is queued in the reports list.
+pace/HR calibration follow-up **64** slot alongside.
 
 **Data brush handover (2026-11-27).** The brush baseline is recorded, the
 coverage/weather/gear/illness decisions are accepted in the private curation

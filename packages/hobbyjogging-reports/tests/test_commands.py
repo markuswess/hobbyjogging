@@ -28,6 +28,7 @@ EXPECTED = {
     "marathon-builds",
     "sickness",
     "planned",
+    "event",
     "session",
     "classify",
     "volume",
@@ -112,6 +113,21 @@ class MainHelpTests(unittest.TestCase):
             main(["session", "--help"])
 
         self.assertIn("session [YYYY-MM-DD|ACTIVITY_ID|last]", output.getvalue())
+
+    def test_event_help(self):
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            main(["event", "--help"])
+
+        self.assertIn("event <id|date>", output.getvalue())
+        self.assertIn("reports.sh event 2026-11-10", output.getvalue())
+
+    def test_event_requires_one_selector(self):
+        with self.assertRaises(SystemExit) as caught:
+            main(["event"])
+
+        self.assertIn("event <id|date>", str(caught.exception))
 
     def test_unknown_command_exits_with_usage(self):
         output = io.StringIO()

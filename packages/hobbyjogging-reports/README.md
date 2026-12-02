@@ -110,8 +110,9 @@ Pages:
 - `event/<id>.html` — one planned session: date, sport, planned time, distance
   and load, methods and targets, the planned zone distribution, and the
   description. When an activity matches the event by date and sport, the page
-  adds an approximate plan-vs-actual table and links to that activity; exact
-  links wait on `event_activity_links`. Untyped notes have no page.
+  adds an approximate plan-vs-actual table and links to that activity;
+  reports do not read `event_activity_links` yet. Untyped notes have no page.
+  `reports.sh event <id|date>` renders the same report as Markdown.
 - `performance.html` (Performance) — upcoming races, race results with
   separate Session and Race columns (the activity title and the official
   race title), overall and age-group placement (no HR or load columns), and
@@ -377,6 +378,12 @@ stay compact (`1h02`).
   key-facts table (date, weekday, workout, sport, distance, time, planned
   Z3+4 time, load); ends with weekly-average total time and Z3+4 time.
   Next 28 days by default.
+- **event <id|date>** — One planned session as the dashboard's event page:
+  date, sport, planned time, distance and load, methods, targets, the planned
+  zone distribution, the description block and the plan-vs-actual table when
+  a matching activity exists. A date may carry several sessions and prints
+  each; matching is by date and sport, and review-excluded activities are
+  skipped unless `--include-review` is given.
 - **session [date|id|last]** — Detailed report for one session, chosen by
   date, activity id, or `last` (the default): category, workout methods and
   targets, tags, VO2max (qualified with the sport on a non-run, because
@@ -561,6 +568,7 @@ and tables for the terminal:
     ./reports.sh marathon-builds --weeks 12
     ./reports.sh planned
     ./reports.sh planned --days 56
+    ./reports.sh event 2026-11-10
     ./reports.sh session 2026-10-22
     ./reports.sh session 7a2bf884-2b25-585f-8430-530749f80afa
     ./reports.sh session last

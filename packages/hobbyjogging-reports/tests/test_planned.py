@@ -2,8 +2,10 @@ import unittest
 from datetime import date, timedelta
 
 from hobbyjogging_core.model import Event, EventZoneTime
-from hobbyjogging_report.planned import planned_report
-from support import FakeSource
+from hobbyjogging_report.planned import event_report, planned_report
+from support import FakeSource, activity_factory
+
+activity = activity_factory()
 
 D1 = date(2026, 11, 6)
 D2 = date(2026, 11, 8)
@@ -211,6 +213,136 @@ class PlannedReportTests(unittest.TestCase):
         self.assertIn(
             "| 2026-11-06 | Fri | Easy | Run | - | - | 0:00 | - |",
             report,
+        )
+
+
+class EventReportTests(unittest.TestCase):
+
+    def _event(self, **overrides):
+        values = dict(
+            id="e1",
+            date=D1,
+            name="5x5 subT",
+            type="run",
+            duration_s=3000,
+            distance_m=12000,
+            training_load=60,
+            workout_methods=["intervals"],
+            workout_targets=["threshold"],
+            zone_kind="pace",
+            zone_times=[EventZoneTime("Z3", 1500, 3)],
+            description="Hold threshold.",
+        )
+        values.update(overrides)
+        return Event(**values)
+
+    def test_id_shows_the_page_report_and_plan_vs_actual(self):
+        source = FakeSource(
+            activities=[
+                activity(
+                    id="a1",
+                    date=D1,
+                    duration_s=2700,
+                    distance_m=11000,
+                    training_load=55,
+                )
+            ],
+            events=[self._event()],
+        )
+
+        report = event_report("e1", source)
+
+        self.assertIn("# Planned Workout 2026-11-06", report)
+        self.assertIn("## 5x5 subT", report)
+        self.assertIn("- Methods: Intervals", report)
+        self.assertIn("- Targets: Threshold", report)
+        self.assertIn("- Planned pace times: Z3 25:00", report)
+        self.assertIn("Hold threshold.", report)
+        self.assertIn("### Plan vs actual", report)
+        self.assertIn("| Time | 50:00 | 45:00 | -5:00 |", report)
+        self.assertIn(
+            "| Distance | 12.0 km | 11.0 km | -1.0 km |",
+            report,
+        )
+        self.assertIn("| Load | 60 | 55 | -5 |", report)
+
+    def test_date_renders_every_typed_event_and_skips_notes(self):
+        source = FakeSource(
+            events=[
+                self._event(id="e1", name="Easy"),
+                self._event(id="e2", name="Weekly", type="ride"),
+                self._event(
+                    id="e3",
+                    name="Travel",
+                    type="",
+                    description="Away",
+                ),
+                self._event(
+                    id="e4",
+                    date=D2,
+                    name="Long run",
+                ),
+            ]
+        )
+
+        report = event_report(str(D1), source)
+
+        self.assertIn("# Planned Workouts 2026-11-06", report)
+        self.assertIn("## Easy", report)
+        self.assertIn("## Weekly", report)
+        self.assertNotIn("Travel", report)
+        self.assertNotIn("Long run", report)
+
+    def test_same_day_events_each_take_one_activity_of_their_sport(self):
+        source = FakeSource(
+            activities=[
+                activity(id="a1", date=D1, name="First run"),
+                activity(id="a2", date=D1, name="Second run"),
+                activity(id="b1", date=D1, type="ride", name="Ride"),
+            ],
+            events=[
+                self._event(id="e1", name="Easy", type="run"),
+                self._event(id="e2", name="Weekly", type="ride"),
+            ],
+        )
+
+        report = event_report(str(D1), source)
+
+        self.assertIn("First run", report)
+        self.assertNotIn("Second run", report)
+        self.assertIn("Ride", report)
+
+    def test_date_without_a_typed_event_reports_none(self):
+        source = FakeSource(
+            events=[self._event(id="e1", name="Travel", type="")]
+        )
+
+        report = event_report(str(D1), source)
+
+        self.assertIn("- No planned workout on 2026-11-06.", report)
+        self.assertNotIn("Travel", report)
+
+    def test_unknown_id_reports_no_match(self):
+        report = event_report("missing", FakeSource())
+
+        self.assertIn("- No planned workout matches `missing`.", report)
+
+    def test_reviewed_activity_is_not_matched_by_default(self):
+        source = FakeSource(
+            activities=[
+                activity(
+                    id="a1",
+                    date=D1,
+                    needs_review=True,
+                )
+            ],
+            events=[self._event()],
+        )
+
+        self.assertNotIn("Plan vs actual", event_report("e1", source))
+        self.assertIn(
+            "Plan vs actual",
+            event_report("e1", source, include_review=True),
         )
 
 

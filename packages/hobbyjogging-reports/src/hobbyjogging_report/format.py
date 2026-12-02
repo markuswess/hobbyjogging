@@ -973,8 +973,9 @@ def format_event(
         [
             "\n### Plan vs actual",
             f"- Activity: {activity}",
-            "- Matched by date and sport only: exact event links wait on "
-            "`event_activity_links`, so read the comparison as approximate.",
+            "- Matched by date and sport only: reports do not read "
+            "`event_activity_links` yet, so read the comparison as "
+            "approximate.",
             "",
             "| Metric | Planned | Actual | Difference |",
             "|---|---:|---:|---:|",
