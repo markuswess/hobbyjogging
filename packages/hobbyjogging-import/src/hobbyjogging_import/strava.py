@@ -59,7 +59,13 @@ _ELEVATION = (
     "Höhenzunahme",
     "Hoehenzunahme",
 )
-_GEAR = ("Activity Gear", "Gear", "Ausrüstung")
+_GEAR = (
+    "Activity Gear",
+    "Aktivitätsausrüstung",
+    "Aktivitaetsausruestung",
+    "Gear",
+    "Ausrüstung",
+)
 _FILENAME = ("Filename", "Dateiname")
 _PRIVATE = ("Private", "Privat")
 _COMMUTE = ("Commute", "Pendeln")

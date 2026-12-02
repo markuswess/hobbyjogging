@@ -130,15 +130,18 @@ class StravaExportTests(unittest.TestCase):
         self.assertEqual("Nike", export.gear[0].brand)
 
     def test_reads_german_activity_headers(self):
+        # The German export puts the gear *name* in Aktivitätsausrüstung and a
+        # numeric gear id in Ausrüstung; the name column must win.
         header = (
             "Aktivitäts-ID,Aktivitätsdatum,Name der Aktivität,Aktivitätsart,"
-            "Aktivitätsbeschreibung,Verstrichene Zeit,Bewegungszeit,Distanz,"
-            "Distanz,Max. Herzfrequenz,Höhenzunahme,Ausrüstung,Privat,Pendeln\n"
+            "Aktivitätsbeschreibung,Aktivitätsausrüstung,Verstrichene Zeit,"
+            "Bewegungszeit,Distanz,Distanz,Max. Herzfrequenz,Höhenzunahme,"
+            "Ausrüstung,Privat,Pendeln\n"
         )
         row = (
             '123,"01.10.2026, 08:05:00",Bakery run,Run,'
-            '"Race you to the bakery",3600,3500,10.0,10000.0,182,120.5,'
-            "Pegasus,0,0\n"
+            '"Race you to the bakery",Pegasus,3600,3500,10.0,10000.0,182,'
+            "120.5,24852305.0,0,0\n"
         )
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

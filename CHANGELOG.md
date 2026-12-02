@@ -37,6 +37,10 @@ Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
   sport, `Distanz` → distance (both copies), `Max. Herzfrequenz` → max HR and
   `Höhenzunahme` → elevation. A German export now carries the same fields as
   the English one instead of matching on date and duration only.
+- The German gear column `Aktivitätsausrüstung` (the gear name) now wins over
+  the numeric `Ausrüstung` id. On the real export 1,730 rows resolve to the 39
+  gear names instead of numeric ids, so the gear links can match shoes and
+  bikes again.
 - `read_export` warns when a known column (activity id, date, title, sport,
   distance) has no matching alias, so a new export language cannot silently
   import a blank column.
@@ -136,6 +140,16 @@ Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
 - Schema 30 drops the `role = 'primary'` filter from the `equipment_usage`
   view, so a secondary trailer contributes its sessions and km. The gear
   report already reads all activity links; the view now agrees.
+
+### Reports
+
+- `reports.sh event <id|date>` renders a planned session through the same
+  `format_event` path as the dashboard's `event/<id>.html`: date, sport,
+  planned time/distance/load, methods, targets, the zone distribution, the
+  description and the plan-vs-actual table. A date may carry several sessions;
+  untyped notes are skipped and review-excluded activities need
+  `--include-review`. `match_planned_events` is shared with the activities tab
+  and the event pages.
 
 ## 0.3.0 — 2026-11-25 (phase 3: trustworthy data)
 

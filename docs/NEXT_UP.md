@@ -11,10 +11,11 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md), metric cards in
 
 - **Strava German export aliases (2026-12-02).** The German `activities.csv`
   headers map now: `Aktivitätsart` → sport, `Distanz` → distance (both
-  copies), `Max. Herzfrequenz` → max HR and `Höhenzunahme` → elevation. The
-  reader warns when a known column (id, date, title, sport, distance) has no
-  matching alias, so the next export language cannot silently import a blank
-  column.
+  copies), `Max. Herzfrequenz` → max HR, `Höhenzunahme` → elevation and
+  `Aktivitätsausrüstung` → gear (the numeric `Ausrüstung` id no longer
+  wins). The reader warns when a known column (id, date, title, sport,
+  distance) has no matching alias, so the next export language cannot
+  silently import a blank column.
 - **Athlete-2 report/text fixes (2026-11-28).** Derived subT reps without a
   `group_id` now group into sets: consecutive work reps with the same duration
   and pace target form one point, while a duration or target change, or a
