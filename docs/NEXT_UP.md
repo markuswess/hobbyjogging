@@ -261,7 +261,15 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md), metric cards in
 
 ## Bugs
 
-_None._
+- **86 Strava German export aliases** (import; small). The German
+  `activities.csv` names its columns differently from the aliases in
+  `strava.py`: `Aktivitätsart` (sport), `Distanz` (distance, both copies),
+  `Max. Herzfrequenz` (max HR) and `Höhenzunahme` (elevation). Only
+  `Name der Aktivität` was added in `261451e`, so the rest still import empty
+  and a German export matches on date and duration only. Add the aliases and a
+  parser test over the real header, and make `read_export` warn when a known
+  column (title, date, distance) is missing so the next language variant
+  cannot pass silently.
 
 ## Next
 
@@ -374,7 +382,8 @@ write surface (done) → **38/35** (session metrics, done; charts are item 62) �
 (done) → the CLI brush (run 2026-11-27). The remaining brush follow-ups are
 **73** (parked: lab) and **77** (deferred: browser); the athlete-2 bugs
 **82–85** are fixed. The metric charts **62** and the
-pace/HR calibration follow-up **64** slot alongside.
+pace/HR calibration follow-up **64** slot alongside; the small
+**reports item 13** (event pages from the CLI) is queued in the reports list.
 
 **Data brush handover (2026-11-27).** The brush baseline is recorded, the
 coverage/weather/gear/illness decisions are accepted in the private curation
