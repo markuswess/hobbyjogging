@@ -581,7 +581,24 @@ this list keeps the recent decisions only.
 
 ## Bugs
 
-_None._
+- **Trail races feed the performance predictions and the threshold chart.**
+  `fit_riegel` fits every race result, so the trail results skew the exponent
+  and the R²; a `races --bucket Trail` view even prints a Riegel fit whose
+  reference is excluded. `race_pace_points` plots every official result, so
+  trail races appear as threshold race-pace markers.
+  - `fit_riegel` drops `Trail` from the fit; the `races` report, the race
+    chart and the Performance tab then predict from road races only. Keep
+    `Other` races in the fit. A Trail-only filter has no fit, so the report
+    prints no Riegel block.
+  - `race_pace_points` skips an official result whose activity is `trail_run`;
+    pass the reviewed activities (or a trail-id set) from
+    `run_threshold_chart` and `dashboard/compare`.
+  - Label the fit as road-only where it is printed or drawn, and note the
+    exclusion in the `METRICS.md` Riegel row.
+  - Tests: a mixed set fits only the road points; a Trail-only set has no
+    fit/block; `race_pace_points` skips a trail result and keeps a road one.
+  - Trail results stay in the race tables and raw bests; only the fit and the
+    threshold markers change.
 
 ## Handed off: device identity
 
