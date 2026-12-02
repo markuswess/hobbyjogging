@@ -293,11 +293,18 @@ class RiegelFit:
 
 
 def fit_riegel(results: list[RaceResult]) -> RiegelFit | None:
-    """Fit log(time) against log(distance) over the race results."""
+    """Fit log(time) against log(distance) over the road race results.
+
+    Trail races are dropped: their distance/time pairs describe a different
+    effort, so they would skew the exponent and R². Other non-trail races
+    stay in the fit.
+    """
     points = [
         result
         for result in results
-        if result.distance_m and result.time_s
+        if result.bucket != TRAIL_BUCKET
+        and result.distance_m
+        and result.time_s
     ]
 
     if len(points) < 3:

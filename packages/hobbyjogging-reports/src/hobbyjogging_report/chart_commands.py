@@ -553,8 +553,17 @@ def run_threshold_chart(output: str, source: DataSource) -> None:
     from .charts import plot_thresholds
 
     today = date.today()
+    activities = source.activities(activity_start(source, today), today)
+    trail_ids = {
+        activity.id
+        for activity in activities
+        if activity.type == "trail_run"
+    }
     thresholds = running_thresholds(source.athlete_thresholds())
-    races = race_pace_points(source.race_results())
+    races = race_pace_points(
+        source.race_results(),
+        trail_activity_ids=trail_ids,
+    )
     print(plot_thresholds(thresholds, races, output, today=today))
 
 

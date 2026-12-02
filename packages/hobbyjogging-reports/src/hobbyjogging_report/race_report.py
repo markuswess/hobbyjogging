@@ -228,8 +228,9 @@ def races_report(
             "",
             (
                 f"`time = a * distance^{fit.exponent:.2f}` over "
-                f"{fit.points} races (R² = {fit.r2:.2f})."
+                f"{fit.points} road races (R² = {fit.r2:.2f})."
             ),
+            "Trail results are excluded from the fit and the predictions.",
         ])
         reference = riegel_reference(results)
 

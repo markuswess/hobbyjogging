@@ -62,8 +62,14 @@ def build_compare_section(
 ) -> CompareSection:
     """Build the year comparison chart and the two compare reports."""
     start = activity_start(source, today)
+    raw_activities = source.activities(start, today)
+    trail_ids = {
+        activity.id
+        for activity in raw_activities
+        if activity.type == "trail_run"
+    }
     activities, _ = exclude_review(
-        source.activities(start, today),
+        raw_activities,
         include_review=include_review,
     )
 
@@ -83,7 +89,10 @@ def build_compare_section(
     )
     vo2max = vo2max_measurements(activities, start, today)
     thresholds = running_thresholds(source.athlete_thresholds())
-    races = race_pace_points(source.race_results())
+    races = race_pace_points(
+        source.race_results(),
+        trail_activity_ids=trail_ids,
+    )
 
     def chart(metric: str) -> str:
         series = compare_year_ewma(

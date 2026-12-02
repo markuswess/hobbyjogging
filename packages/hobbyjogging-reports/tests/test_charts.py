@@ -1754,6 +1754,7 @@ class RaceChartTests(unittest.TestCase):
 
         html = plot_races(results, fit, "", as_html=True)
         self.assertIn("Riegel", html)
+        self.assertIn("road races", html)
         self.assertIn('"type":"log"', html)
 
     def test_race_chart_draws_the_prediction_line_through_the_reference(self):

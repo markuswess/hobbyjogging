@@ -234,7 +234,9 @@ def build_performance_section(
         equivalent_html = (
             (
                 f"<p>Riegel exponent {fit.exponent:.2f} "
-                f"(R² = {fit.r2:.2f}, n={fit.points}).</p>"
+                f"(R² = {fit.r2:.2f}, n={fit.points} road races). "
+                "Trail results are excluded from the fit and the "
+                "predictions.</p>"
             )
             if fit
             else ""

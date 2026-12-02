@@ -9,6 +9,17 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 
 ## Done
 
+- **Trail races no longer feed the road predictions.** `fit_riegel` drops
+  `Trail` from the log-log fit while keeping `Other` non-trail races, so the
+  `races` report, race chart and Performance tab predict from road races
+  only; a Trail-only filter has no fit and prints no Riegel block.
+  `race_pace_points` takes the trail activity ids and skips their official
+  results, wired through `run_threshold_chart` and `dashboard/compare`, so a
+  trail race is not drawn as a road race-pace marker. The report, Performance
+  tab and race-chart annotation say the fit is road-only, and the
+  `METRICS.md` Riegel row records the exclusion. Trail results stay in the
+  race tables and raw bests.
+
 - **Elevation in the reports.** The activities table (CLI default and the
   dashboard log) gains a climb-per-km column, and the session elevation line
   carries it too. When the device stored no GAP, the session report derives a
@@ -581,24 +592,7 @@ this list keeps the recent decisions only.
 
 ## Bugs
 
-- **Trail races feed the performance predictions and the threshold chart.**
-  `fit_riegel` fits every race result, so the trail results skew the exponent
-  and the R²; a `races --bucket Trail` view even prints a Riegel fit whose
-  reference is excluded. `race_pace_points` plots every official result, so
-  trail races appear as threshold race-pace markers.
-  - `fit_riegel` drops `Trail` from the fit; the `races` report, the race
-    chart and the Performance tab then predict from road races only. Keep
-    `Other` races in the fit. A Trail-only filter has no fit, so the report
-    prints no Riegel block.
-  - `race_pace_points` skips an official result whose activity is `trail_run`;
-    pass the reviewed activities (or a trail-id set) from
-    `run_threshold_chart` and `dashboard/compare`.
-  - Label the fit as road-only where it is printed or drawn, and note the
-    exclusion in the `METRICS.md` Riegel row.
-  - Tests: a mixed set fits only the road points; a Trail-only set has no
-    fit/block; `race_pace_points` skips a trail result and keeps a road one.
-  - Trail results stay in the race tables and raw bests; only the fit and the
-    threshold markers change.
+_None._
 
 ## Handed off: device identity
 
@@ -824,6 +818,9 @@ Covered now:
   measured climb), trail suggestions including the inclusive threshold,
   route difficulty with measured-session counts and non-run exclusion, and
   the CLI report's summary, tables and empty states;
+- Riegel: a mixed set fits only the road points, Other stays in the fit, a
+  Trail-only set has no fit or block, and `race_pace_points` skips a trail
+  official result while keeping a road one;
 - streaks: gaps split, a ride does not extend, the minimum duration, two runs
   on one day, the current streak with and without today, the distance
   tie-break, the limit, and the report's shape;

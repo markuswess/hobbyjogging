@@ -302,7 +302,8 @@ def plot_races(
             )
             figure.add_annotation(
                 text=(
-                    f"time ∝ distance^{fit.exponent:.2f} · n={fit.points}"
+                    f"time ∝ distance^{fit.exponent:.2f} · "
+                    f"n={fit.points} road races"
                     f"<br>through the {reference.bucket} on {race.date}"
                 ),
                 xref="paper",

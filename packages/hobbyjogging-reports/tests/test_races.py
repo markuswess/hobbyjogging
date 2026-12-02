@@ -152,6 +152,65 @@ class RaceAnalysisTests(unittest.TestCase):
             places=4,
         )
 
+    def test_riegel_fit_drops_trail_races(self):
+        results = race_results(
+            [
+                _race(
+                    id=f"road-{distance}",
+                    date=D,
+                    distance_m=distance,
+                    duration_s=60 * (distance / 1000) ** 1.06 * 4,
+                )
+                for distance in (5000, 10000, 21097)
+            ]
+            + [
+                _race(
+                    id="trail",
+                    date=D,
+                    type="trail_run",
+                    distance_m=25000,
+                    duration_s=20000,
+                )
+            ]
+        )
+
+        fit = fit_riegel(results)
+
+        self.assertIsNotNone(fit)
+        self.assertEqual(3, fit.points)
+        self.assertAlmostEqual(1.06, fit.exponent, places=2)
+
+    def test_other_non_trail_races_stay_in_the_fit(self):
+        results = race_results(
+            [
+                _race(
+                    id=f"race-{distance}",
+                    date=D,
+                    distance_m=distance,
+                    duration_s=60 * (distance / 1000) ** 1.06 * 4,
+                )
+                for distance in (5000, 10000, 21097, 25000)
+            ]
+        )
+
+        fit = fit_riegel(results)
+
+        self.assertIsNotNone(fit)
+        self.assertEqual(4, fit.points)
+
+    def test_trail_only_results_have_no_fit(self):
+        results = race_results([
+            _race(
+                id="trail",
+                date=D,
+                type="trail_run",
+                distance_m=25000,
+                duration_s=9000,
+            )
+        ])
+
+        self.assertIsNone(fit_riegel(results))
+
     def test_equivalent_times_use_the_latest_10k(self):
         results = race_results(
             [
@@ -609,10 +668,33 @@ class RaceReportTests(unittest.TestCase):
         self.assertIn("20:00", report)
         self.assertIn("## Personal bests", report)
         self.assertIn("Riegel estimate", report)
+        self.assertIn("road races", report)
+        self.assertIn(
+            "Trail results are excluded from the fit and the predictions.",
+            report,
+        )
         self.assertIn(
             "| Distance | Predicted | Pace | PB | PB pace |",
             report,
         )
+
+    def test_trail_only_filter_prints_no_riegel_block(self):
+        source = FakeSource([
+            _race(
+                id="trail",
+                date=D,
+                type="trail_run",
+                distance_m=25000,
+                duration_s=9000,
+            )
+        ])
+
+        report = races_report(source, bucket="Trail", today=D)
+
+        self.assertIn("Trail (raw)", report)
+        self.assertNotIn("Riegel estimate", report)
+        self.assertNotIn("Predictions are anchored", report)
+        self.assertNotIn("| Distance | Predicted |", report)
 
     def test_report_predictions_match_the_table(self):
         source = self._source()
@@ -636,6 +718,12 @@ class RaceReportTests(unittest.TestCase):
         section = build_performance_section(source, today=D)
         results = race_results(source.activities(date(2000, 1, 1), D))
         fit = fit_riegel(results)
+
+        self.assertIn("road races", section.equivalent_html)
+        self.assertIn(
+            "Trail results are excluded from the fit and the predictions.",
+            section.equivalent_html,
+        )
 
         for row in equivalent_times(results, fit):
             text = fmt_clock(row.predicted_s)

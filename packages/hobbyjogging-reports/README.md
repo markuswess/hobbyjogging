@@ -123,7 +123,8 @@ Pages:
   personal bests, a per-bucket PB progression chart in pace (5k/10k/HM/M
   only, with the races that missed the line as hollow dots in the bucket's
   colour and slow ones above the axis marked), a log-log race chart whose
-  dashed Riegel line passes through the reference race, an
+  dashed Riegel line (fitted on road races) passes through the reference
+  race, an
   equivalent-times table for 5k, 7k, 10k, 15k, HM, 30k and the marathon with
   the predicted and PB pace for each, a marathon-build table (the 18 weeks
   before each marathon, compared side by side, with the next race's planned
@@ -311,10 +312,11 @@ stay compact (`1h02`).
   when known), and no HR or load columns. A distance or time without an
   official pair is italicised, with a note below the table; personal bests
   use the same marking. Buckets are 5k, 10k, HM, M, trail and other with
-  short-course tolerance; upcoming races, a Riegel exponent fit over every
-  race, and equivalent-time predictions at 5k, 7k, 10k, 15k, HM, 30k and the
-  marathon, each with the predicted pace and the PB pace. The official race
-  result supplies the distance and time when it has both, so
+  short-course tolerance; upcoming races, a Riegel exponent fit over road
+  races only (trail results stay in the tables but not the fit or
+  predictions), and equivalent-time predictions at 5k, 7k, 10k, 15k, HM,
+  30k and the marathon, each with the predicted pace and the PB pace. The
+  official race result supplies the distance and time when it has both, so
   the bucket, PB, fit and tables all rank the same values; the measured
   activity is the fallback. The predictions scale from the reference race
   (the newest road 10k, else the newest road race), which the Performance
@@ -466,12 +468,14 @@ stay compact (`1h02`).
 - **weight** — the body-weight card for every stored measurement: points, the
   7-day mean, no readiness bands, and gaps left as gaps.
 - **threshold** — the run LTHR/max-HR/threshold-pace steps with official
-  race paces and, for each race, the 60 min pace derived from it by Riegel
-  scaling (open circles, exponent 1.06), for all history.
+  road race paces (trail results are skipped) and, for each race, the
+  60 min pace derived from it by Riegel scaling (open circles, exponent
+  1.06), for all history.
 - **races / pb** — the Performance tab's log-log race chart with the Riegel
-  fit, and the PB progression chart in pace. Both use the official
-  distance/time when the race result supplies both, and their hover shows
-  the official race title when it differs from the activity title.
+  fit (road races only) and the PB progression chart in pace. Both use the
+  official distance/time when the race result supplies both, and their
+  hover shows the official race title when it differs from the activity
+  title.
 - **compare-vo2max / compare-pace-hr** — the Compare tab's raw VO2max by year
   and the year-coloured pace/HR scatter.
 - **vo2max** — the Performance tab's VO2max methods chart from 2023: the

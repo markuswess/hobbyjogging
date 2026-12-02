@@ -1665,6 +1665,29 @@ class RacePacePointTests(unittest.TestCase):
             riegel_pace_at_duration(10000, 2400),
         )
 
+    def test_trail_activity_results_are_skipped(self):
+        road = OfficialRaceResult(
+            activity_id="road",
+            date=D,
+            name="Road 10k",
+            official_distance_m=10000,
+            official_time_s=2400,
+        )
+        trail = OfficialRaceResult(
+            activity_id="trail",
+            date=D,
+            name="Trail 10k",
+            official_distance_m=10000,
+            official_time_s=3000,
+        )
+
+        points = race_pace_points(
+            [road, trail],
+            trail_activity_ids={"trail"},
+        )
+
+        self.assertEqual(["Road 10k"], [point.name for point in points])
+
     def test_a_race_without_a_pace_gets_no_60_min_value(self):
         official = OfficialRaceResult(
             activity_id="a",

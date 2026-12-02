@@ -74,11 +74,23 @@ def threshold_at(
     return latest
 
 
-def race_pace_points(results: list[RaceResult]) -> list[RacePacePoint]:
-    """Official race results with a usable distance and time."""
+def race_pace_points(
+    results: list[RaceResult],
+    *,
+    trail_activity_ids: set[str] | None = None,
+) -> list[RacePacePoint]:
+    """Official race results with a usable distance and time.
+
+    ``trail_activity_ids`` are the activities stored as ``trail_run``; their
+    official results are left off the threshold chart because a trail pace is
+    not a road race-pace marker.
+    """
     points = []
+    trail_ids = trail_activity_ids or set()
 
     for result in results:
+        if result.activity_id in trail_ids:
+            continue
         if result.date is None or not result.official_distance_m:
             continue
         if not result.official_time_s:

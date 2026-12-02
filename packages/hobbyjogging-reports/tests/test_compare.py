@@ -2,6 +2,11 @@ import math
 import unittest
 from datetime import date, timedelta
 
+from hobbyjogging_core.model import (
+    Event,
+    RaceResult as OfficialRaceResult,
+    WellnessDay,
+)
 from hobbyjogging_report.analysis import (
     compare_periods,
     compare_year_ewma,
@@ -9,8 +14,8 @@ from hobbyjogging_report.analysis import (
 )
 from hobbyjogging_report.analysis.compare import EFFICIENCY_MIN_RUNS
 from hobbyjogging_report.compare import compare_report
+from hobbyjogging_report.dashboard.compare import build_compare_section
 from support import FakeSource, activity_factory
-from hobbyjogging_core.model import Event, WellnessDay
 
 D = date(2026, 10, 1)
 activity = activity_factory()
@@ -698,6 +703,49 @@ class CompareYearEwmaTests(unittest.TestCase):
     def test_unknown_metric_is_rejected(self):
         with self.assertRaises(ValueError):
             compare_year_ewma([], "watts", 7)
+
+
+class CompareRacePaceTests(unittest.TestCase):
+
+    def test_the_threshold_chart_skips_a_trail_official_result(self):
+        source = FakeSource(
+            activities=[
+                activity(
+                    id="road",
+                    date=D,
+                    distance_m=10000,
+                    duration_s=2400,
+                ),
+                activity(
+                    id="trail",
+                    date=D,
+                    type="trail_run",
+                    distance_m=25000,
+                    duration_s=9000,
+                ),
+            ],
+            race_results=[
+                OfficialRaceResult(
+                    activity_id="road",
+                    date=D,
+                    name="Road 10k",
+                    official_distance_m=10000,
+                    official_time_s=2400,
+                ),
+                OfficialRaceResult(
+                    activity_id="trail",
+                    date=D,
+                    name="Trail race",
+                    official_distance_m=25000,
+                    official_time_s=9000,
+                ),
+            ],
+        )
+
+        section = build_compare_section(source, today=D, window=42)
+
+        self.assertIn("Road 10k", section.threshold_html)
+        self.assertNotIn("Trail race", section.threshold_html)
 
 
 if __name__ == "__main__":
