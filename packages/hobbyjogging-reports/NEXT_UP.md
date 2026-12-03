@@ -5,7 +5,8 @@ Updated 2026-12-03.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line CI budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea, and 16/17 are small follow-ups.
+14 is an open idea, and 16/17 are small follow-ups. Item 18 is the
+execution-adjusted race follow-up.
 
 ## Done
 
@@ -817,6 +818,33 @@ it).
     - **Docs**: `DATA_BRUSH.md` source loop and the `corrections.py` line in
       `ARCHITECTURE.md`; the private TODO points at the file instead of keeping
       a second list.
+18. **Execution-adjusted race history.** The base race model is in; the lab
+    tested a second layer that removes pacing, route and weather from the
+    historical long races before fitting it.
+    - **Result**: adjust only HM/M history (5k/10k stay actual). With a 75%
+      positive half-split closure, the 2024+ actual-target mean falls
+      1.15 → 0.82 min, within 1 min rises 80% → 90%, and the marathon falls
+      5.20 → 3.24; 5k/10k are unchanged. Sensitivity at 0/25/50/75/100%:
+      1.03/0.94/0.85/0.82/0.81 mean; marathon 4.42/3.87/3.32/3.24/3.22.
+      75% is the conservative plateau.
+    - **Scope**: 51/54 races have splits (35 device, 16 sheet-only; three
+      2011–12 12–14 km race logs have none). Device laps carry HR/gain and
+      session GAP; sheet splits are pace-only. Route: GAP, else half-weight
+      gain for sheet races. Weather: 0.27%/°C above 15°C for HM/M; wind and
+      rain remain unadjusted.
+    - **Caveat**: the all-era actual backtest gets worse (bias −1.35) because
+      old races were poorly executed. This is a current-form layer, not a
+      replacement for actual-time scoring. The 2025 VCM is still a genuine
+      breakthrough; execution does not explain it.
+    - **Code**: add an optional adjusted-history path beside the base model
+      (for example an `execution_adjusted_time` helper and a flag), keeping
+      the base model as the default. Leave the dashboard alone until the
+      report path is stable.
+    - **Tests**: device and sheet splits, the no-split fallback, 5k/10k
+      unchanged, the 75% closure result, and the 2024+ metric gate. Evidence:
+      `laufen_private/lab/race_optimal.py`, `race_optimal_model.py`,
+      `race_pacing_sensitivity.py`, `race_execution_audit.py`.
+
 
 ## Tests and docs
 
