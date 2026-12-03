@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import math
-from datetime import date
 
 import plotly.graph_objects as go
 
 from ..analysis import (
     PREDICTION_DISTANCES,
     PbProgression,
+    PredictionPoint,
     RacePrediction,
     RaceResult,
     pace_s_per_km,
@@ -42,6 +42,19 @@ def _pace_ticks(low: float, high: float) -> tuple[list[float], list[str]]:
     return values, [format_pace(value) for value in values]
 
 
+def _tint(color: str, alpha: float) -> str:
+    """A translucent version of a ``#rrggbb`` colour for a band."""
+    value = color.lstrip("#")
+
+    if len(value) != 6:
+        return color
+
+    return (
+        f"rgba({int(value[0:2], 16)},{int(value[2:4], 16)},"
+        f"{int(value[4:6], 16)},{alpha})"
+    )
+
+
 def _race_title(result: RaceResult) -> str:
     """The session title plus the official race title when it differs."""
     title = result.activity.name or result.bucket
@@ -60,7 +73,7 @@ def plot_pb_progressions(
     as_html: bool = False,
     *,
     prediction_series: (
-        dict[str, list[tuple[date, float]]] | None
+        dict[str, list[PredictionPoint]] | None
     ) = None,
 ) -> str:
     """PB improvements in pace, one connected line per standard bucket.
@@ -78,14 +91,17 @@ def plot_pb_progressions(
         if not km:
             continue
 
-        paces = [
-            (day, pace)
-            for day, seconds in points
-            if (
-                pace := pace_s_per_km(seconds, km * 1000.0)
-            )
-            is not None
-        ]
+        paces = []
+
+        for point in points:
+            anchor = pace_s_per_km(point.anchor_s, km * 1000.0)
+            best = pace_s_per_km(point.best_s, km * 1000.0)
+            last = pace_s_per_km(point.last_s, km * 1000.0)
+
+            if anchor is None or best is None or last is None:
+                continue
+
+            paces.append((point.date, anchor, best, last))
 
         if paces:
             model_rows.append((bucket, paces))
@@ -117,7 +133,8 @@ def plot_pb_progressions(
     axis_paces = pb_paces + [
         pace
         for _bucket, paces in model_rows
-        for _day, pace in paces
+        for _day, anchor, best, last in paces
+        for pace in (anchor, best, last)
     ]
     # The axis follows the PB and model lines; a slow race above them is
     # marked rather than allowed to flatten the progression.
@@ -127,6 +144,32 @@ def plot_pb_progressions(
     visible = [row for row in others if row[1] <= top]
     above = [row for row in others if row[1] > top]
     figure = go.Figure()
+
+    for bucket, paces in model_rows:
+        color = PB_COLORS[bucket]
+        x = [day for day, _anchor, _best, _last in paces]
+        figure.add_trace(
+            go.Scatter(
+                x=x,
+                y=[best for _day, _anchor, best, _last in paces],
+                mode="lines",
+                line={"width": 0},
+                showlegend=False,
+                hoverinfo="skip",
+            )
+        )
+        figure.add_trace(
+            go.Scatter(
+                x=x,
+                y=[last for _day, _anchor, _best, last in paces],
+                mode="lines",
+                line={"width": 0},
+                fill="tonexty",
+                fillcolor=_tint(color, 0.12),
+                showlegend=False,
+                hoverinfo="skip",
+            )
+        )
 
     if visible:
         figure.add_trace(
@@ -227,14 +270,15 @@ def plot_pb_progressions(
         color = PB_COLORS[bucket]
         figure.add_trace(
             go.Scatter(
-                x=[day for day, _pace in paces],
-                y=[pace for _day, pace in paces],
+                x=[day for day, _anchor, _best, _last in paces],
+                y=[anchor for _day, anchor, _best, _last in paces],
                 mode="lines",
                 name=f"{bucket} model",
                 line={"width": 2, "color": color, "dash": "dot"},
                 text=[
-                    f"{day} model {format_pace(pace)}/km"
-                    for day, pace in paces
+                    f"{day} model {format_pace(anchor)}/km"
+                    f" (band {format_pace(best)}–{format_pace(last)})"
+                    for day, anchor, best, last in paces
                 ],
                 hoverinfo="text",
             )

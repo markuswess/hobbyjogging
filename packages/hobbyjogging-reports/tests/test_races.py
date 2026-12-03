@@ -751,6 +751,8 @@ class RaceReportTests(unittest.TestCase):
         self.assertIn("Race prediction", section.chart_html)
         self.assertIn("prediction band", section.chart_html)
         self.assertIn("5k model", section.pb_html)
+        self.assertIn("tonexty", section.pb_html)
+        self.assertIn("band ", section.pb_html)
         self.assertIn("Race prediction", section.equivalent_html)
         self.assertIn("Range", section.equivalent_html)
         self.assertNotIn("Riegel exponent", section.equivalent_html)

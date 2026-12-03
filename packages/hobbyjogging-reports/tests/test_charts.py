@@ -34,6 +34,7 @@ from hobbyjogging_report.analysis import (
     DeviceStat,
     EquipmentStat,
     GearDetail,
+    PredictionPoint,
     RacePacePoint,
     RacePrediction,
     ThresholdPoint,
@@ -1817,15 +1818,30 @@ class RaceChartTests(unittest.TestCase):
             as_html=True,
             prediction_series={
                 "5k": [
-                    (D, 1200.0),
-                    (D + timedelta(days=3), 1180.0),
+                    PredictionPoint(
+                        D,
+                        anchor_s=1200.0,
+                        best_s=1180.0,
+                        last_s=1220.0,
+                    ),
+                    PredictionPoint(
+                        D + timedelta(days=3),
+                        anchor_s=1180.0,
+                        best_s=1160.0,
+                        last_s=1200.0,
+                    ),
                 ]
             },
         )
-        names = {trace.get("name") for trace in plotly_data(html)}
+        data = plotly_data(html)
+        names = {trace.get("name") for trace in data}
 
         self.assertIn("5k", names)
         self.assertIn("5k model", names)
+        self.assertTrue(
+            any(trace.get("fill") == "tonexty" for trace in data)
+        )
+        self.assertIn("band 3:56", html)
 
     def test_race_chart_draws_the_prediction_line_through_the_reference(self):
         activities = [

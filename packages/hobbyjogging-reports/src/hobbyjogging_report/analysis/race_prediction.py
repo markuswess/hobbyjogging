@@ -243,11 +243,21 @@ def race_prediction(
     )
 
 
+@dataclass(frozen=True)
+class PredictionPoint:
+    """One dated model point: midpoint anchor and best-to-last band."""
+
+    date: date
+    anchor_s: float
+    best_s: float
+    last_s: float
+
+
 def prediction_series(
     results: list[RaceResult],
     *,
     today: date | None = None,
-) -> dict[str, list[tuple[date, float]]]:
+) -> dict[str, list[PredictionPoint]]:
     """Walk-forward predicted times per distance bucket at each race date.
 
     Each point uses the model after that day's races, so the line shows how
@@ -268,7 +278,15 @@ def prediction_series(
             continue
 
         for label, km in PREDICTION_DISTANCES:
-            series[label].append((day, model.predicted_s(km)))
+            best, last = model.band_s(km)
+            series[label].append(
+                PredictionPoint(
+                    date=day,
+                    anchor_s=model.predicted_s(km),
+                    best_s=best,
+                    last_s=last,
+                )
+            )
 
     return series
 

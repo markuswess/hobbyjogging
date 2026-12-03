@@ -122,14 +122,15 @@ Pages:
   race title), overall and age-group placement (no HR or load columns), and
   personal bests, a per-bucket PB progression chart in pace (5k/10k/HM/M
   only, with the races that missed the line as hollow dots in the bucket's
-  colour and slow ones above the axis marked) and a dotted model line per
-  bucket, a log-log race chart with the trial model's dashed line and
-  best-to-last band, a race-prediction table for 5k/10k/HM/M with the
-  predicted time, pace, range and PB, a marathon-build table (the 18 weeks
-  before each marathon, compared side by side, with the next race's planned
-  weeks), and the VO2max methods chart (below). The model uses road races
-  only; when there is too little history the chart and table fall back to
-  the incumbent Riegel fit and equivalent-time table.
+  colour and slow ones above the axis marked), a dotted model midpoint
+  line and best-to-last band per bucket, a log-log race chart with the
+  trial model's dashed line and best-to-last band, a race-prediction
+  table for 5k/10k/HM/M with the predicted time, pace, range and PB, a
+  marathon-build table (the 18 weeks before each marathon, compared side by
+  side, with the next race's planned weeks), and the VO2max methods chart
+  (below). The model uses road races only; when there is too little history
+  the chart and table fall back to the incumbent Riegel fit and
+  equivalent-time table.
   The official race result supplies the distance and time when it has both;
   the measured activity is the fallback and is italicised with a note.
   Results and PBs link to per-race pages with splits and execution details.
@@ -481,7 +482,8 @@ stay compact (`1h02`).
   1.06), for all history.
 - **races / pb** — the Performance tab's log-log race chart with the trial
   race model line and best-to-last band (falling back to the Riegel fit),
-  and the PB progression chart in pace with a dotted model line per bucket.
+  and the PB progression chart in pace with a dotted model midpoint line
+  and best-to-last band per bucket.
   Both use the official distance/time when the race result supplies both,
   and their hover shows the official race title when it differs from the
   activity title.

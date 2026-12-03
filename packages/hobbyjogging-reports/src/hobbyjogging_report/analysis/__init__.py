@@ -110,6 +110,7 @@ from .planned import (
 )
 from .race_prediction import (
     PREDICTION_DISTANCES,
+    PredictionPoint,
     RacePrediction,
     prediction_series,
     race_prediction,
@@ -288,6 +289,7 @@ __all__ = [
     "personal_bests",
     "planned_workout_dates",
     "race_bucket",
+    "PredictionPoint",
     "prediction_series",
     "race_prediction",
     "race_pace_points",

@@ -2,6 +2,7 @@ import unittest
 from datetime import date, timedelta
 
 from hobbyjogging_report.analysis import (
+    PredictionPoint,
     prediction_series,
     race_prediction,
     race_results,
@@ -156,10 +157,10 @@ class RacePredictionTests(unittest.TestCase):
     def test_prediction_series_starts_when_the_model_is_available(self):
         series = prediction_series(race_results(_synthetic(8)))
 
-        self.assertEqual(
-            D + timedelta(days=90 * 5),
-            series["5k"][0][0],
-        )
+        point = series["5k"][0]
+        self.assertEqual(D + timedelta(days=90 * 5), point.date)
+        self.assertLessEqual(point.best_s, point.anchor_s)
+        self.assertLessEqual(point.anchor_s, point.last_s)
         self.assertEqual(8 - 5, len(series["5k"]))
 
     def test_walk_forward_starts_after_six_prior_races(self):
