@@ -571,13 +571,13 @@ class RacesArgsTests(unittest.TestCase):
 
     def test_defaults_are_unfiltered(self):
         self.assertEqual(
-            (None, None, None, None),
+            (None, None, None, None, False),
             parse_races_args([]),
         )
 
     def test_reads_bucket_year_and_limit(self):
         self.assertEqual(
-            ("10k", date(2026, 1, 1), date(2026, 12, 31), 5),
+            ("10k", date(2026, 1, 1), date(2026, 12, 31), 5, False),
             parse_races_args(
                 ["--bucket", "10k", "--year", "2026", "--limit", "5"]
             ),
@@ -585,11 +585,17 @@ class RacesArgsTests(unittest.TestCase):
 
     def test_reads_an_explicit_range(self):
         self.assertEqual(
-            ("5k", date(2025, 3, 1), date(2025, 6, 30), None),
+            ("5k", date(2025, 3, 1), date(2025, 6, 30), None, False),
             parse_races_args(
                 ["--bucket", "5k", "--from", "2025-03-01",
                  "--to", "2025-06-30"]
             ),
+        )
+
+    def test_reads_the_execution_adjusted_flag(self):
+        self.assertEqual(
+            (None, None, None, None, True),
+            parse_races_args(["--execution-adjusted"]),
         )
 
     def test_rejects_year_with_an_explicit_range(self):

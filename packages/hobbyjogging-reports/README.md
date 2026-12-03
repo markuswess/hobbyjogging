@@ -326,16 +326,20 @@ stay compact (`1h02`).
   estimate and equivalent times: a road-only exponent fit, a reference race
   (the newest road 10k, else the newest road race) and predictions at 5k,
   7k, 10k, 15k, HM, 30k and the marathon, each with the predicted and PB
-  pace. The Performance tab uses the same model and the same fallback.
-  The official race result supplies the distance and time when it
-  has both, so the bucket, PB, fit and tables all rank the same values; the
+  pace. `--execution-adjusted` replaces the HM/M history with
+  execution-adjusted times (75 % positive half-split closure, GAP or
+  half-weight gain, 0.27 %/°C above 15 °C); 5k/10k stay actual. The
+  Performance tab uses the base model and the same fallback. The official
+  race result supplies the distance and time when it has both, so the
+  bucket, PB, fit and tables all rank the same values; the
   measured activity is the fallback. Standard-distance PBs require an
   effective distance within 2% of the standard, so a short measured course
   cannot win the 5k PB unless its official distance is 5k; Trail and Other
   are labelled raw, keep the fastest raw time, and get no PB progression
   line. Filter with `--bucket 5k|10k|HM|M|Trail|Other`, `--year YYYY` (or
   `--from`/`--to`), and `--limit N` for the latest results, e.g.
-  `./reports.sh races --bucket 10k --year 2026 --limit 10`. Filters scope
+  `./reports.sh races --bucket 10k --year 2026 --limit 10` or
+  `./reports.sh races --execution-adjusted`. Filters scope
   the results and PB tables; a date filter also scopes upcoming races,
   while `--bucket` and `--limit` leave them unfiltered.
 - **race <activity-id>** — One race-day report: the official race title,

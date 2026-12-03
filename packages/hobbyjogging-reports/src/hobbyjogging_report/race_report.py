@@ -7,10 +7,13 @@ from datetime import date, timedelta
 from hobbyjogging_core.datasource import DataSource
 
 from .analysis import (
+    EXECUTION_LONG_KM,
+    EXECUTION_PACING_CLOSE,
     PREDICTION_DISTANCES,
     TRAIL_BUCKET,
     bucket_label,
     equivalent_times,
+    execution_adjusted_time,
     fit_riegel,
     half_split,
     official_by_activity,
@@ -55,6 +58,31 @@ def _measured(value: str, *, official: bool) -> str:
     return value if official else f"*{value}*"
 
 
+def _execution_adjusted_times(source, results) -> dict[str, float]:
+    """Adjusted HM/M race times for the optional model history."""
+    adjusted = {}
+
+    for result in results:
+        if result.distance_m / 1000.0 < EXECUTION_LONG_KM:
+            continue
+
+        activity = result.activity
+        value = execution_adjusted_time(
+            activity,
+            source.activity_laps(activity.id),
+            source.activity_test_splits(activity.id),
+            source.activity_metrics(activity.id),
+            source.activity_weather(activity.id),
+            distance_m=result.distance_m,
+            time_s=result.time_s,
+        )
+
+        if value is not None:
+            adjusted[activity.id] = value
+
+    return adjusted
+
+
 def races_report(
     source: DataSource,
     *,
@@ -65,6 +93,7 @@ def races_report(
     today: date | None = None,
     include_review: bool = False,
     future_days: int = 180,
+    execution_adjusted: bool = False,
 ) -> str:
     """Render race results, PBs, upcoming races, and a race prediction.
 
@@ -93,10 +122,16 @@ def races_report(
     ]
     shown = results if limit is None else results[:limit]
 
+    adjusted_times = (
+        _execution_adjusted_times(source, all_results)
+        if execution_adjusted and bucket != TRAIL_BUCKET
+        else None
+    )
     prediction = (
         race_prediction(
             all_results,
             as_of=end + timedelta(days=1) if end is not None else None,
+            adjusted_times=adjusted_times,
         )
         if bucket != TRAIL_BUCKET
         else None
@@ -250,6 +285,16 @@ def races_report(
             result.bucket: result.time_s
             for result in personal_bests(pb_results)
         }
+        adjustment_note = (
+            [
+                "- Execution-adjusted HM/M history: "
+                f"{EXECUTION_PACING_CLOSE:.0%} positive half-split "
+                "closure, GAP or half-weight gain, 0.27%/°C above "
+                "15 °C; 5k/10k actual."
+            ]
+            if adjusted_times
+            else []
+        )
         lines.extend(
             [
                 "",
@@ -265,6 +310,7 @@ def races_report(
                 f"–{fmt_clock(prediction.last_10k_s)})",
                 "- Trail, ultra, relay and hill races are excluded; "
                 "unknown elevation is kept.",
+                *adjustment_note,
                 "",
                 "| Distance | Predicted | Pace | Range | PB |",
                 "|---|---:|---:|---|---:|",
@@ -286,9 +332,13 @@ def races_report(
             [
                 "",
                 "The range is the best-to-last 10k equivalent scaled to "
-                "each distance; the point is its geometric midpoint. This "
-                "trial model is report-only; the Performance tab still uses "
-                "the incumbent fit.",
+                "each distance; the point is its geometric midpoint. "
+                + (
+                    "The execution-adjusted history is report-only; the "
+                    "dashboard uses the base history."
+                    if adjusted_times
+                    else "The Performance tab uses the same base model."
+                ),
             ]
         )
 

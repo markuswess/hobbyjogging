@@ -109,9 +109,12 @@ from .planned import (
     weekly_planned_time,
 )
 from .race_prediction import (
+    EXECUTION_LONG_KM,
+    EXECUTION_PACING_CLOSE,
     PREDICTION_DISTANCES,
     PredictionPoint,
     RacePrediction,
+    execution_adjusted_time,
     prediction_series,
     race_prediction,
 )
@@ -202,6 +205,8 @@ __all__ = [
     "DEFAULT_STREAK_LIMIT",
     "DeviceStat",
     "EFFICIENCY_UNIT",
+    "EXECUTION_LONG_KM",
+    "EXECUTION_PACING_CLOSE",
     "EquipmentStat",
     "GearActivity",
     "GearDetail",
@@ -262,6 +267,7 @@ __all__ = [
     "equipment_detail",
     "equipment_usage",
     "equivalent_times",
+    "execution_adjusted_time",
     "event_zone_seconds",
     "event_zone_time",
     "excess_beats",

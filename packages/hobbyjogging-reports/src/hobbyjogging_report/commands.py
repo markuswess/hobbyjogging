@@ -233,10 +233,11 @@ COMMANDS = {
         "races",
         "Race results, PBs, upcoming races, and Riegel estimates",
         "races [--bucket BUCKET] [--year YYYY | --from DATE --to DATE] "
-        "[--limit N]",
+        "[--limit N] [--execution-adjusted]",
         (
             "reports.sh races",
             "reports.sh races --bucket 10k --year 2026",
+            "reports.sh races --execution-adjusted",
         ),
         parse=parse_races_args,
         run=run_races_command,

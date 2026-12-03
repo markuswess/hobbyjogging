@@ -3,6 +3,7 @@ import unittest
 from datetime import date, timedelta
 
 from hobbyjogging_core.model import (
+    ActivityWeather,
     Event,
     EventZoneTime,
     Lap,
@@ -678,9 +679,8 @@ class RaceReportTests(unittest.TestCase):
             report,
         )
 
-    def _rich_source(self):
-        return FakeSource(
-            [
+    def _rich_activities(self):
+        return [
                 _race(
                     id="r5",
                     date=date(2025, 1, 1),
@@ -724,6 +724,20 @@ class RaceReportTests(unittest.TestCase):
                     duration_s=5400,
                 ),
             ]
+
+    def _rich_source(self):
+        return FakeSource(self._rich_activities())
+
+    def _adjusted_source(self):
+        return FakeSource(
+            self._rich_activities(),
+            laps={
+                "rhm": [
+                    Lap(index=1, duration_s=2790, distance_m=10548.5),
+                    Lap(index=2, duration_s=2910, distance_m=10548.5),
+                ]
+            },
+            weather={"rhm": ActivityWeather(temp_c=20.0)},
         )
 
     def test_rich_history_uses_the_trial_prediction(self):
@@ -737,6 +751,29 @@ class RaceReportTests(unittest.TestCase):
         )
         self.assertIn("Trail, ultra, relay and hill races are excluded", report)
         self.assertNotIn("## Riegel estimate", report)
+
+    def test_execution_adjusted_flag_notes_long_adjustments(self):
+        base = races_report(self._adjusted_source(), today=D)
+        adjusted = races_report(
+            self._adjusted_source(),
+            today=D,
+            execution_adjusted=True,
+        )
+
+        self.assertNotIn("Execution-adjusted", base)
+        self.assertIn("Execution-adjusted HM/M history", adjusted)
+        self.assertIn("75% positive half-split", adjusted)
+        base_hm = next(
+            line
+            for line in base.split("## Race prediction")[1].splitlines()
+            if line.startswith("| HM |")
+        )
+        adjusted_hm = next(
+            line
+            for line in adjusted.split("## Race prediction")[1].splitlines()
+            if line.startswith("| HM |")
+        )
+        self.assertNotEqual(base_hm, adjusted_hm)
 
     def test_dashboard_uses_the_trial_model_in_both_plots(self):
         from hobbyjogging_report.dashboard.performance import (

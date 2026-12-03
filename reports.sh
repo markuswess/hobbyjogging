@@ -24,6 +24,7 @@ Examples:
   ./reports.sh equipment "Hoka Clifton"
   ./reports.sh elevation
   ./reports.sh races
+  ./reports.sh races --execution-adjusted
   ./reports.sh race <activity-id>
   ./reports.sh streaks
   ./reports.sh streaks --limit 20

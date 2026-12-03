@@ -203,6 +203,49 @@ implementation, and the lab drafts the card text.
   Runalyze and 42-day mean, race VDOT). The Compare tab keeps its raw
   Garmin-by-year chart, which is a different question.
 
+### Race prediction (time-weighted Riegel)
+
+- **Definition**: `time = 10k anchor × (distance / 10k)^exponent` for road
+  races. The exponent is a time-weighted log-log fit whose Gaussian kernel
+  peaks at the midpoint of the latest short (≤10.5 km) and latest long
+  (≥19 km) race; 547 days, widening to 730/1095 when fewer than six races
+  carry weight, with the slope guarded to 0.8–1.4. The anchor is the
+  geometric midpoint of the 10k-equivalent absolute best and latest result;
+  best-to-last is the band. At least six prior races and one short plus one
+  long are required. Trail, ultra (>50 km), relay and >20 m/km races are
+  excluded; unknown elevation is kept. The optional execution-adjusted
+  history changes HM/M only: close 75 % of a positive half split, use GAP or
+  a half-weight gain correction for sheet races, and subtract 0.27 %/°C above
+  15 °C; 5k/10k stay actual.
+- **Baseline / thresholds**: 2024+ walk-forward races; six prior races and
+  both a short and long race. The base model is the default; the adjusted
+  history is a `races --execution-adjusted` trial and the dashboard stays on
+  the base model. With too little history both fall back to the free Riegel
+  fit and equivalent-time table.
+- **Informs**: current race potential at 5k/10k/HM/M — the point plus a
+  best-to-last band — not a pacing plan and not a confidence interval.
+- **Validation**: base: 45 walk-forward races at 1.69 mean / 0.74 median min,
+  bias −0.42, 60 % within 1 min; 2024+ 20 races at 1.15 / 0.31, 80 % within
+  1. The slow 3y + best2 baseline on the same targets is 1.89 / 0.96 / 51 %
+  and 1.34 / 0.43 / 75 %. Adjusted HM/M history: 2024+ 0.82 / 0.34, 90 %
+  within 1; the marathon falls 5.20 → 3.24 min. Sensitivity at 0/25/50/75/100 %
+  closure is 1.03/0.94/0.85/0.82/0.81 mean (marathon 4.42/3.87/3.32/3.24/3.22);
+  75 % is the conservative plateau. Current fit 1.067 (547-day kernel) over
+  54 road races, 10k anchor 33:48, predicting 16:08/33:48/1:14:56/2:36:58
+  against PBs 16:08/33:57/1:16:44/2:37:45.
+- **Caveats**: a current-form estimate, not expected pacing; the band is
+  best-to-last, not a statistical interval. The adjusted history helps recent
+  races but makes the all-era backtest worse (bias −1.16; the lab's −1.35 with
+  its looser gate) because old races were poorly paced — do not use it for
+  historical scoring. The 2025 VCM remains a genuine breakthrough, not an
+  execution artefact. Sheet splits are pace-only, three early 12–14 km races
+  have no split, and wind/rain are unadjusted.
+- **Rendered**: `races` report (base and `--execution-adjusted`), the
+  Performance race chart's dashed midpoint and best-to-last band, the PB
+  progression's dotted midpoint and band per bucket, and the prediction table.
+  Code: `analysis/race_prediction.py`, with the free fit in
+  `analysis/races.py` as the fallback.
+
 ## Reference catalogue
 
 Everything the reports compute that is **not** a promoted card. One line per
@@ -223,7 +266,6 @@ greps prose would be more fragile than the drift it prevents.
 | Recovery bands (HRV, resting HR, sleep) from robust medians | `analysis/baseline.py`, `analysis/recovery.py` | recovery tab and report |
 | Effective VO2max (all runs and steady 40–75), 42/182-day EWMAs; Garmin by device, Runalyze and race VDOT beside it | `analysis/vo2max.py` | overview axis, Performance methods card, `vo2max` chart; compare keeps raw Garmin |
 | Race bucket and PB qualification (2 % of standard distance) | `analysis/races.py` | races report, Performance tab |
-| Race prediction: time-weighted Riegel exponent and best-to-last 10k anchor band (trial); road races only, trail/ultra/relay/hill excluded; free Riegel fit fallback | `analysis/race_prediction.py`, `analysis/races.py` | races report, Performance charts and table |
 | Official race pair preferred over measured values | `analysis/races.py` | races report, PB tables |
 | subT work-rep selection and rep-level efficiency | `analysis/subt.py` | subT report and chart |
 | subT weighted-efficiency EWMA | `analysis/subt_ewma.py` | subT EWMA report and panel |

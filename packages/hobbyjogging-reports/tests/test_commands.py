@@ -115,6 +115,11 @@ class MainHelpTests(unittest.TestCase):
 
         self.assertIn("session [YYYY-MM-DD|ACTIVITY_ID|last]", output.getvalue())
 
+    def test_races_help_lists_execution_adjusted(self):
+        output = command_help(COMMANDS["races"])
+
+        self.assertIn("--execution-adjusted", output)
+
     def test_event_help(self):
         output = io.StringIO()
 

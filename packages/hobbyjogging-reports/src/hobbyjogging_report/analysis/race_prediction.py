@@ -13,8 +13,16 @@ anchor is the geometric midpoint of the 10k-equivalent absolute best and the
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, timedelta
+
+from hobbyjogging_core.model import (
+    Activity,
+    ActivityMetrics,
+    ActivityWeather,
+    Lap,
+)
 
 from .common import RUN_TYPES
 from .races import TRAIL_BUCKET, RaceResult
@@ -37,6 +45,16 @@ PREDICTION_DISTANCES = (
     ("HM", 21.0975),
     ("M", 42.195),
 )
+EXECUTION_LONG_KM = 15.0
+EXECUTION_PACING_CLOSE = 0.75
+EXECUTION_TEMP_RATE_LONG = 0.0027
+EXECUTION_TEMP_RATE_SHORT = 0.0015
+EXECUTION_TEMP_CAP = 0.05
+EXECUTION_IDEAL_C = 15.0
+EXECUTION_GAIN_FACTOR = 4.5
+EXECUTION_GAIN_SHEET_SHRINK = 0.5
+EXECUTION_ROUTE_MIN = 0.85
+EXECUTION_ROUTE_MAX = 1.10
 
 
 @dataclass(frozen=True)
@@ -72,6 +90,140 @@ class _PredictionRace:
     kind: str
 
 
+def _laps_cover(laps: list[Lap], km: float) -> bool:
+    return (
+        len(laps) >= 2
+        and sum(lap.distance_m for lap in laps) / 1000.0 >= 0.95 * km
+    )
+
+
+def _split_at(laps: list[Lap], target_km: float) -> float | None:
+    """Elapsed minutes at ``target_km``, interpolating inside a lap."""
+    distance = 0.0
+    minutes = 0.0
+
+    for lap in laps:
+        km = lap.distance_m / 1000.0
+
+        if km <= 0:
+            continue
+
+        if distance + km >= target_km:
+            return minutes + (target_km - distance) / km * lap.duration_s / 60
+
+        distance += km
+        minutes += lap.duration_s / 60
+
+    return None
+
+
+def _execution_route_factor(
+    activity: Activity,
+    gap_mps: float | None,
+    sheet: bool,
+) -> float:
+    """GAP when recorded, else a half-weighted gain correction for sheet laps."""
+    if gap_mps and activity.duration_s > 0:
+        activity_km = activity.distance_m / 1000.0
+        gap_minutes = activity_km * 1000.0 / gap_mps / 60.0
+        factor = gap_minutes / (activity.duration_s / 60.0)
+        return min(
+            EXECUTION_ROUTE_MAX,
+            max(EXECUTION_ROUTE_MIN, factor),
+        )
+
+    gain = activity.elevation_gain_m
+
+    if gain and gain > 0:
+        activity_km = activity.distance_m / 1000.0
+        if sheet:
+            gain *= EXECUTION_GAIN_SHEET_SHRINK
+        factor = activity_km / (
+            activity_km + EXECUTION_GAIN_FACTOR * gain / 1000.0
+        )
+        return max(EXECUTION_ROUTE_MIN, factor)
+
+    return 1.0
+
+
+def _execution_weather_factor(km: float, temp_c: float | None) -> float:
+    if temp_c is None:
+        return 1.0
+
+    rate = (
+        EXECUTION_TEMP_RATE_LONG
+        if km >= EXECUTION_LONG_KM
+        else EXECUTION_TEMP_RATE_SHORT
+    )
+    penalty = min(
+        EXECUTION_TEMP_CAP,
+        rate * max(0.0, temp_c - EXECUTION_IDEAL_C),
+    )
+    return 1.0 - penalty
+
+
+def execution_adjusted_time(
+    activity: Activity,
+    device_laps: list[Lap],
+    sheet_splits: list[Lap],
+    metrics: ActivityMetrics | None,
+    weather: ActivityWeather | None,
+    *,
+    distance_m: float,
+    time_s: float,
+    pacing_close: float = EXECUTION_PACING_CLOSE,
+) -> float | None:
+    """Remove pacing, route and temperature from one long race.
+
+    Only the split source matters for the pacing layer: device laps when they
+    cover the race, else the sheet splits. GAP is used when recorded, otherwise
+    a gain correction (half weight on sheet races). Returns seconds, or
+    ``None`` when no split covers the race.
+    """
+    if distance_m <= 0 or time_s <= 0:
+        return None
+    if not 0.0 <= pacing_close <= 1.0:
+        raise ValueError("pacing_close must be between 0 and 1")
+
+    km = distance_m / 1000.0
+
+    if _laps_cover(device_laps, km):
+        laps = device_laps
+        sheet = False
+    elif _laps_cover(sheet_splits, km):
+        laps = sheet_splits
+        sheet = True
+    else:
+        return None
+
+    lap_minutes = sum(lap.duration_s for lap in laps) / 60.0
+
+    if lap_minutes <= 0:
+        return None
+
+    actual_minutes = time_s / 60.0
+    first = _split_at(laps, km / 2.0)
+
+    if first is None:
+        return None
+
+    first *= actual_minutes / lap_minutes
+    second = actual_minutes - first
+    positive_gap = max(0.0, second - first)
+    pacing = actual_minutes - pacing_close * positive_gap
+    route = _execution_route_factor(
+        activity,
+        metrics.gap_mps if metrics else None,
+        sheet,
+    )
+    temperature = _execution_weather_factor(
+        km,
+        weather.temp_c if weather else None,
+    )
+
+    return pacing * route * temperature * 60.0
+
+
 def _race_kind(result: RaceResult) -> str:
     """The lab's road filter: trail, ultra, relay and hilly races are out."""
     activity = result.activity
@@ -101,6 +253,7 @@ def _race_kind(result: RaceResult) -> str:
 def _prediction_races(
     results: list[RaceResult],
     as_of: date | None,
+    adjusted_times: Mapping[str, float] | None = None,
 ) -> list[_PredictionRace]:
     races = []
 
@@ -117,12 +270,18 @@ def _prediction_races(
         if kind in EXCLUDED_KINDS:
             continue
 
+        km = result.distance_m / 1000.0
+        time_s = result.time_s
+
+        if adjusted_times is not None and km >= EXECUTION_LONG_KM:
+            time_s = adjusted_times.get(result.activity.id, time_s)
+
         races.append(
             _PredictionRace(
                 date=result.activity.date,
                 started_at_utc=result.activity.started_at_utc,
-                km=result.distance_m / 1000.0,
-                time_s=result.time_s,
+                km=km,
+                time_s=time_s,
                 kind=kind,
             )
         )
@@ -193,15 +352,17 @@ def race_prediction(
     results: list[RaceResult],
     *,
     as_of: date | None = None,
+    adjusted_times: Mapping[str, float] | None = None,
 ) -> RacePrediction | None:
     """Predict current race potential from prior road races.
 
     ``as_of`` excludes races on or after that date, which makes the same
-    function usable for a walk-forward backtest. At least six eligible road
-    races and one short plus one long race are required; otherwise the model
-    returns ``None``.
+    function usable for a walk-forward backtest. ``adjusted_times`` replaces
+    the time of HM/M history with an execution-adjusted one; 5k/10k stay
+    actual. At least six eligible road races and one short plus one long race
+    are required; otherwise the model returns ``None``.
     """
-    races = _prediction_races(results, as_of)
+    races = _prediction_races(results, as_of, adjusted_times)
 
     if len(races) < MIN_RACES:
         return None
@@ -304,6 +465,8 @@ class PredictionError:
 
 def walk_forward_errors(
     results: list[RaceResult],
+    *,
+    adjusted_times: Mapping[str, float] | None = None,
 ) -> list[PredictionError]:
     """Predict each eligible race from the races before it.
 
@@ -314,7 +477,11 @@ def walk_forward_errors(
     errors = []
 
     for target in targets:
-        model = race_prediction(results, as_of=target.date)
+        model = race_prediction(
+            results,
+            as_of=target.date,
+            adjusted_times=adjusted_times,
+        )
 
         if model is None:
             continue

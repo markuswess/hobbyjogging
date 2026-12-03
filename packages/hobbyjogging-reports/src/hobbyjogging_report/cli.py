@@ -177,8 +177,14 @@ def parse_report_args(
 
 def parse_races_args(
     argv: list[str],
-) -> tuple[str | None, date | None, date | None, int | None]:
-    """Parse bucket, date, and limit filters for the races report."""
+) -> tuple[
+    str | None,
+    date | None,
+    date | None,
+    int | None,
+    bool,
+]:
+    """Parse bucket, date, limit, and execution-adjustment filters."""
     from .analysis import BUCKET_ORDER
 
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
@@ -187,6 +193,7 @@ def parse_races_args(
     parser.add_argument("--from", dest="start", type=date_arg)
     parser.add_argument("--to", dest="end", type=date_arg)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--execution-adjusted", action="store_true")
     args = parser.parse_args(argv)
 
     if (
@@ -211,7 +218,7 @@ def parse_races_args(
     if start is not None and end is not None and start > end:
         raise ValueError("--from must not be after --to")
 
-    return args.bucket, start, end, args.limit
+    return args.bucket, start, end, args.limit, args.execution_adjusted
 
 
 def parse_streaks_args(argv: list[str]) -> int:

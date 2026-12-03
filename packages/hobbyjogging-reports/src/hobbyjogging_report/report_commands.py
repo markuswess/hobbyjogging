@@ -195,7 +195,7 @@ def run_subt_report_command(parsed, source, include_review):
 
 
 def run_races_command(parsed, source, include_review):
-    bucket, start, end, limit = parsed
+    bucket, start, end, limit, execution_adjusted = parsed
     return races_report(
         source,
         bucket=bucket,
@@ -203,6 +203,7 @@ def run_races_command(parsed, source, include_review):
         end=end,
         limit=limit,
         include_review=include_review,
+        execution_adjusted=execution_adjusted,
     )
 
 

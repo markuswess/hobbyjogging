@@ -1,8 +1,10 @@
 import unittest
 from datetime import date, timedelta
 
+from hobbyjogging_core.model import ActivityMetrics, ActivityWeather, Lap
 from hobbyjogging_report.analysis import (
     PredictionPoint,
+    execution_adjusted_time,
     prediction_series,
     race_prediction,
     race_results,
@@ -48,6 +50,104 @@ def _synthetic(count=8, anchor_s=2400.0):
         )
         for index in range(count)
     ]
+
+
+class ExecutionAdjustmentTests(unittest.TestCase):
+
+    def _laps(self):
+        return [
+            Lap(index=1, duration_s=44 * 60, distance_m=10548.75),
+            Lap(index=2, duration_s=46 * 60, distance_m=10548.75),
+        ]
+
+    def _activity(self, **overrides):
+        values = {
+            "id": "hm",
+            "date": D,
+            "distance_m": 21097.5,
+            "duration_s": 90 * 60,
+            "type": "run",
+        }
+        values.update(overrides)
+        return activity(**values)
+
+    def test_75_percent_of_a_positive_half_split_is_closed(self):
+        adjusted = execution_adjusted_time(
+            self._activity(),
+            self._laps(),
+            [],
+            None,
+            None,
+            distance_m=21097.5,
+            time_s=90 * 60,
+        )
+
+        self.assertAlmostEqual(88.5 * 60, adjusted)
+
+    def test_weather_adds_the_long_race_penalty(self):
+        adjusted = execution_adjusted_time(
+            self._activity(),
+            self._laps(),
+            [],
+            None,
+            ActivityWeather(temp_c=20.0),
+            distance_m=21097.5,
+            time_s=90 * 60,
+        )
+
+        self.assertAlmostEqual(88.5 * 0.9865 * 60, adjusted)
+
+    def test_sheet_gain_uses_half_weight(self):
+        adjusted = execution_adjusted_time(
+            self._activity(elevation_gain_m=100.0),
+            [],
+            self._laps(),
+            None,
+            None,
+            distance_m=21097.5,
+            time_s=90 * 60,
+        )
+
+        route = 21.0975 / (21.0975 + 4.5 * 50.0 / 1000.0)
+        self.assertAlmostEqual(88.5 * route * 60, adjusted)
+
+    def test_gap_sets_the_route_factor(self):
+        adjusted = execution_adjusted_time(
+            self._activity(),
+            self._laps(),
+            [],
+            ActivityMetrics(gap_mps=4.0),
+            None,
+            distance_m=21097.5,
+            time_s=90 * 60,
+        )
+
+        route = (21097.5 / 4.0 / 60.0) / 90.0
+        self.assertAlmostEqual(88.5 * route * 60, adjusted)
+
+    def test_no_split_returns_none(self):
+        self.assertIsNone(
+            execution_adjusted_time(
+                self._activity(),
+                [Lap(index=1, duration_s=5400, distance_m=21097.5)],
+                [],
+                None,
+                None,
+                distance_m=21097.5,
+                time_s=90 * 60,
+            )
+        )
+
+    def test_5k_history_is_not_adjusted(self):
+        races = _synthetic(8)
+        base = race_prediction(race_results(races))
+        adjusted = race_prediction(
+            race_results(races),
+            adjusted_times={races[0].id: 999.0},
+        )
+
+        self.assertAlmostEqual(base.exponent, adjusted.exponent)
+        self.assertAlmostEqual(base.anchor_10k_s, adjusted.anchor_10k_s)
 
 
 class RacePredictionTests(unittest.TestCase):
