@@ -893,7 +893,9 @@ New metrics start in the lab — `./lab.sh` for an interactive session and the
 private notebook (`$HOBBYJOGGING_LAB_DIR`, default `experiments/`) for a
 runnable script — and are promoted through the gate in
 [METRICS.md](METRICS.md): cheap exploration, then a card, then `analysis/`
-plus a renderer, and only then the dashboard.
+plus a renderer, and only then the dashboard. The package session that
+implements the hand-over writes or updates its card in the same change; the
+root session records a card that has no implementation.
 
 The athlete-tuned numbers — the quality RPE, the long-run and efficiency
 bands, the subT buckets, the conflict tolerances, the compare window and the

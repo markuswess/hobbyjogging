@@ -12,8 +12,10 @@ The project runs four kinds of sessions:
   roadmap, and real-DB strategy.
 - **Planning** (this directory, before the root coding session) — a docs-only
   root session: it owns `docs/NEXT_UP.md`, `docs/ARCHITECTURE.md` and
-  `docs/METRICS.md`, writes no code, does not edit `packages/*/NEXT_UP.md`, and
-  runs sequentially with the root coding session on the shared tree.
+  `docs/METRICS.md` (except a card the owning package session updates when it
+  implements a lab hand-over), writes no code, does not edit
+  `packages/*/NEXT_UP.md`, and runs sequentially with the root coding session
+  on the shared tree.
 - **Package** (`packages/<pkg>`) — work confined to one package: features, bug
   fixes, tests, and package docs. One session per package; `hobbyjogging-core`
   has no session of its own and is handled by the root session.
@@ -23,7 +25,9 @@ The project runs four kinds of sessions:
   The lab may read the whole repo and write the notebook, but it does not
   change package code; promotion happens in the package session once an idea
   passes the gate in `docs/METRICS.md` (see `docs/ARCHITECTURE.md`). The root
-  session writes and commits the promoted/rejected cards in `docs/METRICS.md`.
+  session records the promoted/rejected cards; the package session that
+  implements a hand-over updates that card in the same change (the reports
+  session for a report metric).
 
 Rules:
 
@@ -284,4 +288,7 @@ Cross-package changes must leave all four suites green.
   promoted only through the gate in `docs/METRICS.md`.
 - Every promoted metric keeps a card there; definition, baseline and caveats
   stay in sync with the code.
+- The package session that implements a lab hand-over updates the card in the
+  same change; the root session still records a promoted or rejected card that
+  has no implementation.
 - The dashboard is the last place a metric lands, never the first.

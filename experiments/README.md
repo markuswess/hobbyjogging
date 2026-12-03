@@ -58,8 +58,10 @@ and shows these bench rules only.
 - **Disposition.** Every idea ends as promote handoff, park (tested and
   deferred; keep the file), block (never started; name the missing
   prerequisite), or reject (delete the file). No open-ended results.
-- **Cards.** The lab drafts promoted/rejected card text; the root session
-  writes and commits the card in `docs/METRICS.md`.
+- **Cards.** The lab drafts promoted/rejected card text. The package session
+  that implements a hand-over writes or updates its card in
+  `docs/METRICS.md`; the root session records a card that has no
+  implementation.
 - **Commits.** Finished experiments are committed in the private lab repo;
   never stage unrelated in-progress edits; do not push.
 - **Minimal.** The smallest experiment that settles the question.

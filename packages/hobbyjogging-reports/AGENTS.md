@@ -3,6 +3,14 @@
 Analysis, Markdown reports, charts and the dashboard. The shared rules are in
 the repo's `docs/AGENTS.md`; this file only adds package workflow.
 
+## Metrics
+
+- A promoted lab hand-over is implemented here; update its card in
+  `docs/METRICS.md` (definition, baseline, caveats) in the same change. The
+  reports session may edit that file for a card it implements; the root
+  session still records promoted or rejected cards that have no
+  implementation.
+
 ## Dashboard changes
 
 - After any dashboard or chart change, rebuild the real dashboard from the

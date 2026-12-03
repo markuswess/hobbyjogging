@@ -20,7 +20,10 @@ cards live in `hobbyjogging_report/defaults.py`.
 
 Promotion is staged: pure function in `analysis/` with tests → cheapest
 renderer (a CLI report or one column) → live with it for a week → charts →
-dashboard. The dashboard is the last step, never the first.
+dashboard. The dashboard is the last step, never the first. The package
+session that implements a hand-over writes or updates the card in the same
+change; the root session records a promoted or rejected card that has no
+implementation, and the lab drafts the card text.
 
 ## Card template
 
