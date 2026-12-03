@@ -312,15 +312,22 @@ stay compact (`1h02`).
   when known), and no HR or load columns. A distance or time without an
   official pair is italicised, with a note below the table; personal bests
   use the same marking. Buckets are 5k, 10k, HM, M, trail and other with
-  short-course tolerance; upcoming races, a Riegel exponent fit over road
-  races only (trail results stay in the tables but not the fit or
-  predictions), and equivalent-time predictions at 5k, 7k, 10k, 15k, HM,
-  30k and the marathon, each with the predicted pace and the PB pace. The
-  official race result supplies the distance and time when it has both, so
-  the bucket, PB, fit and tables all rank the same values; the measured
-  activity is the fallback. The predictions scale from the reference race
-  (the newest road 10k, else the newest road race), which the Performance
-  tab's chart line passes through as well. Standard-distance PBs require an
+  short-course tolerance. The report carries upcoming races, the results and
+  PB tables, and a prediction block. When at least six prior road races and
+  one short plus one long race exist, the report prints a trial race
+  prediction:
+  `time = 10k anchor × (distance / 10k)^exponent`, with a time-weighted
+  exponent (547/730/1095-day kernel) and the best-to-last 10k anchor band,
+  for 5k/10k/HM/M with the predicted time, pace, range and all-time PB.
+  Trail, ultra, relay and hill races are excluded; unknown elevation is
+  kept. With less history the report falls back to the incumbent Riegel
+  estimate and equivalent times: a road-only exponent fit, a reference race
+  (the newest road 10k, else the newest road race) and predictions at 5k,
+  7k, 10k, 15k, HM, 30k and the marathon, each with the predicted and PB
+  pace. The Performance tab keeps the incumbent until the trial model is
+  accepted. The official race result supplies the distance and time when it
+  has both, so the bucket, PB, fit and tables all rank the same values; the
+  measured activity is the fallback. Standard-distance PBs require an
   effective distance within 2% of the standard, so a short measured course
   cannot win the 5k PB unless its official distance is 5k; Trail and Other
   are labelled raw, keep the fastest raw time, and get no PB progression

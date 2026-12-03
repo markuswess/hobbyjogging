@@ -7,6 +7,8 @@ from datetime import date, timedelta
 from hobbyjogging_core.datasource import DataSource
 
 from .analysis import (
+    PREDICTION_DISTANCES,
+    TRAIL_BUCKET,
     bucket_label,
     equivalent_times,
     fit_riegel,
@@ -15,6 +17,7 @@ from .analysis import (
     official_pair,
     pace_s_per_km,
     personal_bests,
+    race_prediction,
     race_results,
     riegel_reference,
     upcoming_races,
@@ -63,8 +66,11 @@ def races_report(
     include_review: bool = False,
     future_days: int = 180,
 ) -> str:
-    """Render race results, PBs, upcoming races, and Riegel estimates.
+    """Render race results, PBs, upcoming races, and a race prediction.
 
+    The trial race model uses every prior road race, even when the tables are
+    filtered; ``end`` also freezes the model and the PB comparison at that
+    date. Without enough history the incumbent Riegel estimate is used.
     ``bucket``, ``start``/``end`` and ``limit`` scope the results and PB
     tables. A date filter also scopes the upcoming list, because it is an
     explicit range; bucket and limit never do.
@@ -74,17 +80,33 @@ def races_report(
         source.activities(activity_start(source, today), today),
         include_review=include_review,
     )
+    all_results = race_results(
+        activities,
+        official_by_activity(source.race_results()),
+    )
     results = [
         result
-        for result in race_results(
-            activities,
-            official_by_activity(source.race_results()),
-        )
+        for result in all_results
         if (bucket is None or result.bucket == bucket)
         and (start is None or result.activity.date >= start)
         and (end is None or result.activity.date <= end)
     ]
     shown = results if limit is None else results[:limit]
+
+    prediction = (
+        race_prediction(
+            all_results,
+            as_of=end + timedelta(days=1) if end is not None else None,
+        )
+        if bucket != TRAIL_BUCKET
+        else None
+    )
+    fit = fit_riegel(results) if prediction is None else None
+    predictions = (
+        equivalent_times(results, fit)
+        if prediction is None
+        else []
+    )
     upcoming = upcoming_races(
         source.events(today, today + timedelta(days=future_days)),
         today,
@@ -98,9 +120,6 @@ def races_report(
             if (start is None or event.date >= start)
             and (end is None or event.date <= end)
         ]
-
-    fit = fit_riegel(results)
-    predictions = equivalent_times(results, fit)
 
     lines = ["# Races", f"Through {today}"]
     filters = []
@@ -220,6 +239,58 @@ def races_report(
             "",
             "- No race results found.",
         ])
+
+    if prediction is not None:
+        pb_results = [
+            result
+            for result in all_results
+            if end is None or result.activity.date <= end
+        ]
+        pb_by_bucket = {
+            result.bucket: result.time_s
+            for result in personal_bests(pb_results)
+        }
+        lines.extend(
+            [
+                "",
+                "## Race prediction",
+                "",
+                f"`time = 10k anchor * (distance / 10k)^"
+                f"{prediction.exponent:.3f}` from {prediction.races} "
+                "prior road races; current potential, not expected pacing.",
+                f"- Exponent: {prediction.exponent:.3f} "
+                f"({prediction.tau_days}-day kernel)",
+                f"- 10k anchor: {fmt_clock(prediction.anchor_10k_s)} "
+                f"(range {fmt_clock(prediction.best_10k_s)}"
+                f"–{fmt_clock(prediction.last_10k_s)})",
+                "- Trail, ultra, relay and hill races are excluded; "
+                "unknown elevation is kept.",
+                "",
+                "| Distance | Predicted | Pace | Range | PB |",
+                "|---|---:|---:|---|---:|",
+            ]
+        )
+
+        for label, km in PREDICTION_DISTANCES:
+            predicted = prediction.predicted_s(km)
+            low, high = prediction.band_s(km)
+            pb = pb_by_bucket.get(label)
+            lines.append(
+                f"| {label} | {fmt_clock(predicted)} | "
+                f"{_pace(predicted / km)} | "
+                f"{fmt_clock(low)}–{fmt_clock(high)} | "
+                f"{'-' if pb is None else fmt_clock(pb)} |"
+            )
+
+        lines.extend(
+            [
+                "",
+                "The range is the best-to-last 10k equivalent scaled to "
+                "each distance; the point is its geometric midpoint. This "
+                "trial model is report-only; the Performance tab still uses "
+                "the incumbent fit.",
+            ]
+        )
 
     if fit is not None:
         lines.extend([

@@ -678,6 +678,65 @@ class RaceReportTests(unittest.TestCase):
             report,
         )
 
+    def test_rich_history_uses_the_trial_prediction(self):
+        source = FakeSource(
+            [
+                _race(
+                    id="r5",
+                    date=date(2025, 1, 1),
+                    distance_m=5000,
+                    duration_s=1200,
+                ),
+                _race(
+                    id="r10",
+                    date=date(2025, 3, 1),
+                    distance_m=10000,
+                    duration_s=2520,
+                ),
+                _race(
+                    id="rhm",
+                    date=date(2025, 5, 1),
+                    distance_m=21097,
+                    duration_s=5700,
+                ),
+                _race(
+                    id="rm",
+                    date=date(2025, 7, 1),
+                    distance_m=42195,
+                    duration_s=12000,
+                ),
+                _race(
+                    id="r5b",
+                    date=date(2025, 9, 1),
+                    distance_m=5000,
+                    duration_s=1170,
+                ),
+                _race(
+                    id="r10b",
+                    date=date(2026, 1, 1),
+                    distance_m=10000,
+                    duration_s=2400,
+                ),
+                _race(
+                    id="rhmb",
+                    date=date(2026, 3, 1),
+                    distance_m=21097,
+                    duration_s=5400,
+                ),
+            ]
+        )
+
+        report = races_report(source, today=D)
+
+        self.assertIn("## Race prediction", report)
+        self.assertIn("current potential", report)
+        self.assertIn(
+            "| Distance | Predicted | Pace | Range | PB |",
+            report,
+        )
+        self.assertIn("Trail, ultra, relay and hill races are excluded", report)
+        self.assertNotIn("## Riegel estimate", report)
+
     def test_trail_only_filter_prints_no_riegel_block(self):
         source = FakeSource([
             _race(

@@ -58,7 +58,7 @@ class DemoCoverageTests(unittest.TestCase):
                     "# Races",
                     "## Results",
                     "## Personal bests",
-                    "Riegel estimate",
+                    "Race prediction",
                     "Lakeside 5k",
                     "12th/340",
                     "3rd/54",

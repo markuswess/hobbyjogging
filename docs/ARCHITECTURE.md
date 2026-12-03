@@ -314,10 +314,11 @@ Analysis, views, and rendering.
   payloads stay in `source_records`, so reports need no live API client.
 - `analysis/` (`averages`, `baseline`, `common`, `compare`, `coverage`,
   `devices`, `efficiency`, `elevation`, `equipment`, `load`, `pace_hr`,
-  `planned`, `races`, `recovery`, `rpe`, `streaks`, `subt`, `subt_ewma`,
-  `thresholds`, `vo2max`, `zones`), `series.py` — pure functions over canonical
-  activities, intervals, and wellness; derived metrics such as load, zone
-  distribution, efficiency, race predictions, and recovery.
+  `planned`, `race_prediction`, `races`, `recovery`, `rpe`, `streaks`,
+  `subt`, `subt_ewma`, `thresholds`, `vo2max`, `zones`), `series.py` — pure
+  functions over canonical activities, intervals, and wellness; derived
+  metrics such as load, zone distribution, efficiency, race predictions, and
+  recovery.
 - `model.py` — typed view models and analysis result types.
 - `classify.py` — category aggregation for display (`CategoryStat`,
   `category_breakdown`). The heuristic itself lives in

@@ -5,10 +5,34 @@ Updated 2026-12-03.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line CI budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea, and 16/17 are small follow-ups. The lab's race-form model
-is handed off below; its first step is a pure function and tests.
+14 is an open idea, and 16/17 are small follow-ups.
 
 ## Done
+
+- **Race prediction trial.** `analysis/race_prediction.py` carries the lab's
+  time-weighted Riegel model: `time = 10k anchor × (distance / 10k)^exponent`,
+  the exponent fitted over prior road races with a Gaussian kernel peaking at
+  the midpoint of the latest short (≤10.5 km) and long (≥19 km) race
+  (547 days, widening to 730/1095 when fewer than six races carry weight),
+  and the anchor the geometric midpoint of the 10k-equivalent best and latest
+  result; that range is the band. Trail, ultra (>50 km), relay and >20 m/km
+  races are excluded; unknown elevation is kept. At least six prior races and
+  one short plus one long are required. The `races` report prints the model
+  as **Race prediction** when it is available and falls back to the incumbent
+  Riegel estimate and equivalent-time table otherwise; the Performance tab
+  still uses the incumbent until the model is promoted. Acceptance on the
+  real log: 45 walk-forward races under the short+long gate (the lab's 48
+  used its looser fallback) at 1.69 mean / 0.74 median min, bias -0.42,
+  60% within 1 min; 2024+ 20 races at 1.15 / 0.31, 80% within 1. The slow
+  3y + best2 baseline on the same targets is 1.89 / 0.96 / 51%
+  all-history and 1.34 / 0.43 / 75% for 2024+. Current:
+  exponent 1.067 (547-day kernel) over 54 road races, 10k anchor 33:48;
+  16:08 / 33:48 / 1:14:56 / 2:36:58 against PBs 16:08 / 33:57 / 1:16:44 /
+  2:37:45. A synthetic 15:30 5k moves the exponent +0.0044 and the anchor
+  -3.6%, matching the lab. The root session still owns the `METRICS.md` card;
+  this is a report trial, not a dashboard change. Caveats: current potential,
+  not expected pacing; the point is a model prediction and the band is
+  best-to-last, not a confidence interval.
 
 - **Trail races no longer feed the road predictions.** `fit_riegel` drops
   `Trail` from the log-log fit while keeping `Other` non-trail races, so the
@@ -612,45 +636,6 @@ serial-less provider name may claim the FIT device for its activity (that is
 an identity rule for `device_id`, with a backfill for the three affected
 rows). Until then the hover id is the honest way to tell the rows apart.
 
-## Handed off: race prediction
-
-The lab's Riegel variant is ready for a reports trial; it is a model, not yet
-a metric card. Evidence: `laufen_private/lab/race_riegel_ewma.py`,
-`race_prediction_curves.py`, and the plots `race-riegel-ewma*.png`,
-`race-prediction-curves.png`.
-
-- **Model**: keep `time = anchor * (distance / 10k) ** exponent`.
-  - Exponent: time-weighted log-log fit over prior road races. Weights peak
-    at the midpoint of the latest short (<=10.5 km) and latest long (>=19 km)
-    race; Gaussian kernel 547 days, widening to 730/1095 when fewer than six
-    races carry weight.
-  - Anchor: convert every prior race to a 10k-equivalent with the exponent;
-    take the absolute best and the latest result; the anchor is their
-    geometric midpoint. The best-to-last range is the uncertainty band.
-- **Evidence**: 48 walk-forward races: 1.73 mean / 0.90 median min, bias
-  -0.39, 56% within 1 min; 2024+ 1.15 / 0.31, 80% within 1. The slow 3y +
-  best2 baseline is 1.92 / 1.26 and 1.34 / 0.43. Current fit
-  16.1 / 33.8 / 74.9 / 157.0 against PBs 16.08 / 33.95 / 76.7 / 157.75.
-  A synthetic 15:30 5k moves the exponent +0.0044 (PB profile +0.0157) and
-  the anchor -3.6%.
-- **Scope decided**: current potential, not expected pacing; point plus
-  band; 5k / 10k / HM / M; road races only with the lab filter (drop trail,
-  ultra >50 km, relay, >20 m/km; keep unknown elevation); at least six prior
-  races and one short plus one long race, otherwise no prediction.
-- **First step**: a pure function in `analysis/races.py` (or a small new
-  module if that file is close to its budget) plus tests. Cover a synthetic
-  race set, the 5k-PB shock, sparse history, no long race, trail exclusion,
-  and the anchor-band ordering. Then the `races` report/CLI, not the
-  dashboard.
-- **Acceptance**: freeze through 2023, test 2024+; pass if mean < 1.5 min,
-  >=80% within 1 min, and no regression against slow+best2. Record the
-  numbers on the item.
-- **Metric card**: after acceptance, the root session writes the card in
-  `docs/METRICS.md`; the reports session supplies the definition, baseline,
-  validation and caveats.
-- **Out of scope**: race execution/pacing adjustment is parked in the lab;
-  do not block this item on it. No schema change.
-
 ## Next
 
 Schema v12-v21 moved the data under several items, so the picture changed:
@@ -861,6 +846,9 @@ Covered now:
 - Riegel: a mixed set fits only the road points, Other stays in the fit, a
   Trail-only set has no fit or block, and `race_pace_points` skips a trail
   official result while keeping a road one;
+- race prediction: the synthetic exponent/anchor recovery, band ordering,
+  sparse history, no long race, trail/ultra/relay/hill exclusion, unknown
+  elevation, the 5k-PB shock, and the report's trial-vs-fallback switch;
 - streaks: gaps split, a ride does not extend, the minimum duration, two runs
   on one day, the current streak with and without today, the distance
   tie-break, the limit, and the report's shape;

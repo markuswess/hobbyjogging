@@ -108,8 +108,14 @@ from .planned import (
     weekly_planned_distance,
     weekly_planned_time,
 )
+from .race_prediction import (
+    PREDICTION_DISTANCES,
+    RacePrediction,
+    race_prediction,
+)
 from .races import (
     BUCKET_ORDER,
+    TRAIL_BUCKET,
     PbProgression,
     RaceResult,
     bucket_label,
@@ -198,6 +204,7 @@ __all__ = [
     "GearActivity",
     "GearDetail",
     "MARATHON_WEEKS",
+    "PREDICTION_DISTANCES",
     "MIN_STREAK_RUN_S",
     "MarathonBuild",
     "PbProgression",
@@ -206,6 +213,7 @@ __all__ = [
     "RUNALYZE_STORED_CORRECTION",
     "RUN_TYPES",
     "RacePacePoint",
+    "RacePrediction",
     "RaceResult",
     "RobustBaseline",
     "RouteDifficulty",
@@ -215,6 +223,7 @@ __all__ = [
     "STEADY_EFFICIENCY_LABEL",
     "SUBT_CATEGORIES",
     "SUBT_CATEGORY_ORDER",
+    "TRAIL_BUCKET",
     "TRAIL_M_PER_KM",
     "ThresholdPoint",
     "TrailSuggestion",
@@ -278,6 +287,7 @@ __all__ = [
     "personal_bests",
     "planned_workout_dates",
     "race_bucket",
+    "race_prediction",
     "race_pace_points",
     "race_results",
     "race_vdot",
