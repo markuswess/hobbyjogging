@@ -689,8 +689,8 @@ class DemoGeneratorTests(unittest.TestCase):
                     "Marathon builds",
                     "Personal bests",
                     "PB progression",
-                    "Equivalent times",
-                    "PB pace",
+                    "Race prediction",
+                    "Range",
                 ),
                 "gear.html": (
                     "Gear",

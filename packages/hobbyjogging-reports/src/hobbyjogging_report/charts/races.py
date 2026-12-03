@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import math
+from datetime import date
 
 import plotly.graph_objects as go
 
 from ..analysis import (
+    PREDICTION_DISTANCES,
     PbProgression,
+    RacePrediction,
     RaceResult,
     pace_s_per_km,
     riegel_reference,
@@ -39,8 +42,6 @@ def _pace_ticks(low: float, high: float) -> tuple[list[float], list[str]]:
     return values, [format_pace(value) for value in values]
 
 
-
-
 def _race_title(result: RaceResult) -> str:
     """The session title plus the official race title when it differs."""
     title = result.activity.name or result.bucket
@@ -57,9 +58,38 @@ def plot_pb_progressions(
     output: str,
     title: str = "PB progression",
     as_html: bool = False,
+    *,
+    prediction_series: (
+        dict[str, list[tuple[date, float]]] | None
+    ) = None,
 ) -> str:
-    """PB improvements in pace, one connected line per standard bucket."""
+    """PB improvements in pace, one connected line per standard bucket.
+
+    ``prediction_series`` adds the trial race model as a dotted line per
+    bucket, using the model after each race date.
+    """
     _require_data(progressions)
+    bucket_km = dict(PREDICTION_DISTANCES)
+    model_rows = []
+
+    for bucket, points in (prediction_series or {}).items():
+        km = bucket_km.get(bucket)
+
+        if not km:
+            continue
+
+        paces = [
+            (day, pace)
+            for day, seconds in points
+            if (
+                pace := pace_s_per_km(seconds, km * 1000.0)
+            )
+            is not None
+        ]
+
+        if paces:
+            model_rows.append((bucket, paces))
+
     pb_paces = [
         pace
         for progression in progressions
@@ -84,11 +114,16 @@ def plot_pb_progressions(
         )
         is not None
     ]
-    # The axis follows the PB lines; a slow race above them is marked rather
-    # than allowed to flatten the progression.
-    pad = max((max(pb_paces) - min(pb_paces)) * 0.05, 3.0)
-    top = max(pb_paces) + pad
-    tickvals, ticktext = _pace_ticks(min(pb_paces), top)
+    axis_paces = pb_paces + [
+        pace
+        for _bucket, paces in model_rows
+        for _day, pace in paces
+    ]
+    # The axis follows the PB and model lines; a slow race above them is
+    # marked rather than allowed to flatten the progression.
+    pad = max((max(axis_paces) - min(axis_paces)) * 0.05, 3.0)
+    top = max(axis_paces) + pad
+    tickvals, ticktext = _pace_ticks(min(axis_paces), top)
     visible = [row for row in others if row[1] <= top]
     above = [row for row in others if row[1] > top]
     figure = go.Figure()
@@ -188,10 +223,27 @@ def plot_pb_progressions(
             font={"size": 10, "color": color},
         )
 
+    for bucket, paces in model_rows:
+        color = PB_COLORS[bucket]
+        figure.add_trace(
+            go.Scatter(
+                x=[day for day, _pace in paces],
+                y=[pace for _day, pace in paces],
+                mode="lines",
+                name=f"{bucket} model",
+                line={"width": 2, "color": color, "dash": "dot"},
+                text=[
+                    f"{day} model {format_pace(pace)}/km"
+                    for day, pace in paces
+                ],
+                hoverinfo="text",
+            )
+        )
+
     figure.update_xaxes(title_text="date")
     figure.update_yaxes(
         title_text="pace (min/km)",
-        range=[min(pb_paces) - pad, top],
+        range=[min(axis_paces) - pad, top],
         tickvals=tickvals,
         ticktext=ticktext,
     )
@@ -220,8 +272,10 @@ def plot_races(
     output: str,
     title: str = "Race performance",
     as_html: bool = False,
+    *,
+    prediction: RacePrediction | None = None,
 ) -> str:
-    """Log-log race distance/time scatter with the Riegel fit."""
+    """Log-log race distance/time scatter with the race model or Riegel fit."""
     _require_data(results)
     points = [
         result for result in results
@@ -259,7 +313,72 @@ def plot_races(
             )
         )
 
-    if fit is not None and points:
+    if prediction is not None and points:
+        low = min(point.distance_m for point in points) / 1000.0
+        high = max(point.distance_m for point in points) / 1000.0
+        best = [
+            prediction.best_10k_s * (km / 10.0) ** prediction.exponent / 60.0
+            for km in (low, high)
+        ]
+        last = [
+            prediction.last_10k_s * (km / 10.0) ** prediction.exponent / 60.0
+            for km in (low, high)
+        ]
+        anchor = [
+            prediction.predicted_s(km) / 60.0
+            for km in (low, high)
+        ]
+        figure.add_trace(
+            go.Scatter(
+                x=[low, high],
+                y=best,
+                mode="lines",
+                line={"width": 0},
+                showlegend=False,
+                hoverinfo="skip",
+            )
+        )
+        figure.add_trace(
+            go.Scatter(
+                x=[low, high],
+                y=last,
+                mode="lines",
+                name="prediction band",
+                line={"width": 0},
+                fill="tonexty",
+                fillcolor="rgba(76,120,168,0.16)",
+                hoverinfo="skip",
+            )
+        )
+        figure.add_trace(
+            go.Scatter(
+                x=[low, high],
+                y=anchor,
+                mode="lines",
+                name="Race prediction",
+                line={"color": "#111111", "width": 2, "dash": "dash"},
+                hoverinfo="skip",
+            )
+        )
+        figure.add_annotation(
+            text=(
+                f"time ∝ distance^{prediction.exponent:.3f} · "
+                f"{prediction.races} road races"
+                f"<br>10k anchor {fmt_clock(prediction.anchor_10k_s)} "
+                f"(range {fmt_clock(prediction.best_10k_s)}–"
+                f"{fmt_clock(prediction.last_10k_s)})"
+            ),
+            xref="paper",
+            yref="paper",
+            x=0.01,
+            y=0.99,
+            xanchor="left",
+            yanchor="top",
+            showarrow=False,
+            font={"size": 11},
+        )
+
+    elif fit is not None and points:
         reference = riegel_reference(results)
         low = min(point.distance_m for point in points)
         high = max(point.distance_m for point in points)

@@ -590,11 +590,18 @@ def run_races_chart(
     include_review: bool = False,
 ) -> None:
     """Render the log-log race chart for all history."""
-    from .analysis import fit_riegel
+    from .analysis import fit_riegel, race_prediction
     from .charts import plot_races
 
     results = _reviewed_results(source, include_review)
-    print(plot_races(results, fit_riegel(results), output))
+    print(
+        plot_races(
+            results,
+            fit_riegel(results),
+            output,
+            prediction=race_prediction(results),
+        )
+    )
 
 
 def run_pb_chart(
@@ -604,11 +611,20 @@ def run_pb_chart(
     include_review: bool = False,
 ) -> None:
     """Render the PB progression chart for all history."""
-    from .analysis import pb_progressions
+    from .analysis import pb_progressions, prediction_series
     from .charts import plot_pb_progressions
 
     results = _reviewed_results(source, include_review)
-    print(plot_pb_progressions(pb_progressions(results), output))
+    print(
+        plot_pb_progressions(
+            pb_progressions(results),
+            output,
+            prediction_series=prediction_series(
+                results,
+                today=date.today(),
+            ),
+        )
+    )
 
 
 def run_compare_vo2max_chart(

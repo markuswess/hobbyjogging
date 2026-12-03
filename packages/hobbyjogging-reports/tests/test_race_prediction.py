@@ -1,7 +1,11 @@
 import unittest
 from datetime import date, timedelta
 
-from hobbyjogging_report.analysis import race_prediction, race_results
+from hobbyjogging_report.analysis import (
+    prediction_series,
+    race_prediction,
+    race_results,
+)
 from hobbyjogging_report.analysis.race_prediction import walk_forward_errors
 from support import activity_factory
 
@@ -148,6 +152,15 @@ class RacePredictionTests(unittest.TestCase):
 
         self.assertIsNotNone(model)
         self.assertEqual(8, model.races)
+
+    def test_prediction_series_starts_when_the_model_is_available(self):
+        series = prediction_series(race_results(_synthetic(8)))
+
+        self.assertEqual(
+            D + timedelta(days=90 * 5),
+            series["5k"][0][0],
+        )
+        self.assertEqual(8 - 5, len(series["5k"]))
 
     def test_walk_forward_starts_after_six_prior_races(self):
         errors = walk_forward_errors(race_results(_synthetic(8)))

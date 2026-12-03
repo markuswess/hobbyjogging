@@ -10,6 +10,7 @@ from hobbyjogging_core.datasource import DataSource
 
 from ..analysis import (
     MARATHON_WEEKS,
+    PREDICTION_DISTANCES,
     RUNALYZE_STORED_CORRECTION,
     VO2MAX_DISPLAY_START,
     bucket_label,
@@ -19,6 +20,8 @@ from ..analysis import (
     official_by_activity,
     pb_progressions,
     personal_bests,
+    prediction_series,
+    race_prediction,
     race_results,
     upcoming_races,
     vo2max_methods,
@@ -98,7 +101,13 @@ def build_performance_section(
     fit = fit_riegel(results)
     pbs = personal_bests(results)
     progressions = pb_progressions(results)
-    predictions = equivalent_times(results, fit)
+    prediction = race_prediction(results)
+    model_series = prediction_series(results, today=today)
+    predictions = (
+        equivalent_times(results, fit)
+        if prediction is None
+        else []
+    )
 
     summary = (
         f"<p>{len(results)} races, {len(pbs)} distance buckets, "
@@ -219,18 +228,67 @@ def build_performance_section(
         )
 
     chart_html = (
-        plot_races(results, fit, "", as_html=True)
+        plot_races(
+            results,
+            fit,
+            "",
+            as_html=True,
+            prediction=prediction,
+        )
         if results
         else '<p class="muted">No races to plot.</p>'
     )
     pb_html = (
-        plot_pb_progressions(progressions, "", as_html=True)
+        plot_pb_progressions(
+            progressions,
+            "",
+            as_html=True,
+            prediction_series=model_series,
+        )
         if progressions
         else '<p class="muted">No PB progression yet.</p>'
     )
 
     equivalent_html = ""
-    if predictions:
+
+    if prediction is not None:
+        pb_by_bucket = {
+            result.bucket: result.time_s
+            for result in pbs
+        }
+        rows = []
+
+        for label, km in PREDICTION_DISTANCES:
+            predicted = prediction.predicted_s(km)
+            low, high = prediction.band_s(km)
+            rows.append(
+                [
+                    label,
+                    _time(predicted),
+                    _pace(predicted / km),
+                    f"{_time(low)}–{_time(high)}",
+                    _time(pb_by_bucket.get(label)),
+                ]
+            )
+
+        equivalent_html = (
+            f"<p>Race prediction: exponent {prediction.exponent:.3f} "
+            f"({prediction.tau_days}-day kernel), 10k anchor "
+            f"{_time(prediction.anchor_10k_s)} (range "
+            f"{_time(prediction.best_10k_s)}–"
+            f"{_time(prediction.last_10k_s)}). Current potential, not "
+            "expected pacing; trail, ultra, relay and hill races are "
+            "excluded.</p>"
+        ) + table(
+            ["Distance", "Predicted", "Pace", "Range", "PB"],
+            rows,
+            numeric=(1, 2, 3, 4),
+        ) + (
+            '<p class="muted">The range is the best-to-last 10k equivalent '
+            "scaled to each distance; the point is its geometric "
+            "midpoint.</p>"
+        )
+    elif predictions:
         equivalent_html = (
             (
                 f"<p>Riegel exponent {fit.exponent:.2f} "

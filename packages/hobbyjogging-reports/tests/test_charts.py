@@ -35,6 +35,7 @@ from hobbyjogging_report.analysis import (
     EquipmentStat,
     GearDetail,
     RacePacePoint,
+    RacePrediction,
     ThresholdPoint,
     equivalent_times,
     fit_riegel,
@@ -1756,6 +1757,75 @@ class RaceChartTests(unittest.TestCase):
         self.assertIn("Riegel", html)
         self.assertIn("road races", html)
         self.assertIn('"type":"log"', html)
+
+    def test_race_chart_draws_the_trial_model_and_band(self):
+        activities = [
+            Activity(
+                id=str(index),
+                date=D + timedelta(days=index),
+                type="run",
+                distance_m=distance,
+                duration_s=distance / 1000 * 300,
+                workout_methods=["race"],
+                workout_targets=["speed"],
+            )
+            for index, distance in enumerate((5000, 10000, 21097))
+        ]
+        results = race_results(activities)
+        model = RacePrediction(
+            exponent=1.06,
+            tau_days=547,
+            races=8,
+            peak=D,
+            anchor_10k_s=2400.0,
+            best_10k_s=2350.0,
+            last_10k_s=2450.0,
+        )
+
+        html = plot_races(
+            results,
+            None,
+            "",
+            as_html=True,
+            prediction=model,
+        )
+        names = {trace.get("name") for trace in plotly_data(html)}
+
+        self.assertIn("Race prediction", names)
+        self.assertIn("prediction band", names)
+        self.assertNotIn("reference race", names)
+        self.assertIn("10k anchor", html)
+        self.assertIn("8 road races", html)
+
+    def test_pb_chart_adds_the_model_lines(self):
+        activities = [
+            Activity(
+                id=str(index),
+                date=D + timedelta(days=index),
+                type="run",
+                distance_m=5000,
+                duration_s=1200 + index * 20,
+                workout_methods=["race"],
+            )
+            for index in range(3)
+        ]
+        progressions = pb_progressions(race_results(activities))
+
+        html = plot_pb_progressions(
+            progressions,
+            "",
+            as_html=True,
+            prediction_series={
+                "5k": [
+                    (D, 1200.0),
+                    (D + timedelta(days=3), 1180.0),
+                ]
+            },
+        )
+        names = {trace.get("name") for trace in plotly_data(html)}
+
+        self.assertIn("5k", names)
+        self.assertIn("5k model", names)
 
     def test_race_chart_draws_the_prediction_line_through_the_reference(self):
         activities = [

@@ -19,18 +19,20 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
   races are excluded; unknown elevation is kept. At least six prior races and
   one short plus one long are required. The `races` report prints the model
   as **Race prediction** when it is available and falls back to the incumbent
-  Riegel estimate and equivalent-time table otherwise; the Performance tab
-  still uses the incumbent until the model is promoted. Acceptance on the
-  real log: 45 walk-forward races under the short+long gate (the lab's 48
-  used its looser fallback) at 1.69 mean / 0.74 median min, bias -0.42,
-  60% within 1 min; 2024+ 20 races at 1.15 / 0.31, 80% within 1. The slow
-  3y + best2 baseline on the same targets is 1.89 / 0.96 / 51%
-  all-history and 1.34 / 0.43 / 75% for 2024+. Current:
+  Riegel estimate and equivalent-time table otherwise. The Performance tab
+  now uses the same model: the race chart draws its line and band, the PB
+  progression adds a dotted model line per bucket, and the prediction table
+  carries the point, range and PB; the chart and table keep the incumbent
+  fallback. Acceptance on the real log: 45 walk-forward races under the
+  short+long gate (the lab's 48 used its looser fallback) at 1.69 mean /
+  0.74 median min, bias -0.42, 60% within 1 min; 2024+ 20 races at 1.15 /
+  0.31, 80% within 1. The slow 3y + best2 baseline on the same targets is
+  1.89 / 0.96 / 51% all-history and 1.34 / 0.43 / 75% for 2024+. Current:
   exponent 1.067 (547-day kernel) over 54 road races, 10k anchor 33:48;
   16:08 / 33:48 / 1:14:56 / 2:36:58 against PBs 16:08 / 33:57 / 1:16:44 /
   2:37:45. A synthetic 15:30 5k moves the exponent +0.0044 and the anchor
-  -3.6%, matching the lab. The root session still owns the `METRICS.md` card;
-  this is a report trial, not a dashboard change. Caveats: current potential,
+  -3.6%, matching the lab. The root session still owns the `METRICS.md` card.
+  Caveats: current potential,
   not expected pacing; the point is a model prediction and the band is
   best-to-last, not a confidence interval.
 
@@ -849,6 +851,8 @@ Covered now:
 - race prediction: the synthetic exponent/anchor recovery, band ordering,
   sparse history, no long race, trail/ultra/relay/hill exclusion, unknown
   elevation, the 5k-PB shock, and the report's trial-vs-fallback switch;
+  the dashboard race chart's model line/band, its dotted PB-progression
+  lines, and the model prediction table;
 - streaks: gaps split, a ride does not extend, the minimum duration, two runs
   on one day, the current streak with and without today, the distance
   tie-break, the limit, and the report's shape;

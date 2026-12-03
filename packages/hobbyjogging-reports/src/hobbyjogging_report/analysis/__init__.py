@@ -111,6 +111,7 @@ from .planned import (
 from .race_prediction import (
     PREDICTION_DISTANCES,
     RacePrediction,
+    prediction_series,
     race_prediction,
 )
 from .races import (
@@ -287,6 +288,7 @@ __all__ = [
     "personal_bests",
     "planned_workout_dates",
     "race_bucket",
+    "prediction_series",
     "race_prediction",
     "race_pace_points",
     "race_results",

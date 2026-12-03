@@ -678,8 +678,8 @@ class RaceReportTests(unittest.TestCase):
             report,
         )
 
-    def test_rich_history_uses_the_trial_prediction(self):
-        source = FakeSource(
+    def _rich_source(self):
+        return FakeSource(
             [
                 _race(
                     id="r5",
@@ -726,7 +726,8 @@ class RaceReportTests(unittest.TestCase):
             ]
         )
 
-        report = races_report(source, today=D)
+    def test_rich_history_uses_the_trial_prediction(self):
+        report = races_report(self._rich_source(), today=D)
 
         self.assertIn("## Race prediction", report)
         self.assertIn("current potential", report)
@@ -736,6 +737,23 @@ class RaceReportTests(unittest.TestCase):
         )
         self.assertIn("Trail, ultra, relay and hill races are excluded", report)
         self.assertNotIn("## Riegel estimate", report)
+
+    def test_dashboard_uses_the_trial_model_in_both_plots(self):
+        from hobbyjogging_report.dashboard.performance import (
+            build_performance_section,
+        )
+
+        section = build_performance_section(
+            self._rich_source(),
+            today=D,
+        )
+
+        self.assertIn("Race prediction", section.chart_html)
+        self.assertIn("prediction band", section.chart_html)
+        self.assertIn("5k model", section.pb_html)
+        self.assertIn("Race prediction", section.equivalent_html)
+        self.assertIn("Range", section.equivalent_html)
+        self.assertNotIn("Riegel exponent", section.equivalent_html)
 
     def test_trail_only_filter_prints_no_riegel_block(self):
         source = FakeSource([

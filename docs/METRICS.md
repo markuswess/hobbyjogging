@@ -220,7 +220,7 @@ greps prose would be more fragile than the drift it prevents.
 | Recovery bands (HRV, resting HR, sleep) from robust medians | `analysis/baseline.py`, `analysis/recovery.py` | recovery tab and report |
 | Effective VO2max (all runs and steady 40–75), 42/182-day EWMAs; Garmin by device, Runalyze and race VDOT beside it | `analysis/vo2max.py` | overview axis, Performance methods card, `vo2max` chart; compare keeps raw Garmin |
 | Race bucket and PB qualification (2 % of standard distance) | `analysis/races.py` | races report, Performance tab |
-| Riegel fit (road races only; trail results excluded), reference anchoring and equivalent times | `analysis/races.py` | race chart, equivalents table |
+| Race prediction: time-weighted Riegel exponent and best-to-last 10k anchor band (trial); road races only, trail/ultra/relay/hill excluded; free Riegel fit fallback | `analysis/race_prediction.py`, `analysis/races.py` | races report, Performance charts and table |
 | Official race pair preferred over measured values | `analysis/races.py` | races report, PB tables |
 | subT work-rep selection and rep-level efficiency | `analysis/subt.py` | subT report and chart |
 | subT weighted-efficiency EWMA | `analysis/subt_ewma.py` | subT EWMA report and panel |

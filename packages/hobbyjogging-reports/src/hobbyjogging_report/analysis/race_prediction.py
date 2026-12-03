@@ -243,6 +243,36 @@ def race_prediction(
     )
 
 
+def prediction_series(
+    results: list[RaceResult],
+    *,
+    today: date | None = None,
+) -> dict[str, list[tuple[date, float]]]:
+    """Walk-forward predicted times per distance bucket at each race date.
+
+    Each point uses the model after that day's races, so the line shows how
+    the current potential moved as results arrived. ``today`` adds a final
+    point at the current model when it is later than the last race.
+    """
+    dates = sorted({result.activity.date for result in results})
+
+    if today is not None and (not dates or today > dates[-1]):
+        dates.append(today)
+
+    series = {label: [] for label, _km in PREDICTION_DISTANCES}
+
+    for day in dates:
+        model = race_prediction(results, as_of=day + timedelta(days=1))
+
+        if model is None:
+            continue
+
+        for label, km in PREDICTION_DISTANCES:
+            series[label].append((day, model.predicted_s(km)))
+
+    return series
+
+
 @dataclass(frozen=True)
 class PredictionError:
     """One walk-forward race prediction and its error, in seconds."""
