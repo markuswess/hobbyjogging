@@ -5,6 +5,19 @@ on.
 
 ## Done
 
+- **Sport specificity and the generic placeholder.** A sport disagreement now
+  goes through `sports.sport_precedence`: a generic incoming value (`other`,
+  `training`, `workout`) never displaces a specific owner, a specific sport
+  fills a pure placeholder, and a more specific child refines its family base
+  (`ride` ← `virtual_ride`/`mtb_ride`/`gravel_ride`, `run` ←
+  `track_run`/`treadmill_run`/`trail_run`/`virtual_run`) while a base never
+  replaces its child. A cross-family change, an equally specific change, or a
+  value outside `CANONICAL_SPORTS` still opens one conflict, and manual wins.
+  Replaying athlete2's 120 open sport conflicts through the rule: 59 refine in
+  place and 21 generic values yield (80 resolved), leaving 40 — the 24
+  judgment cases, the 15 `mountaineering` (root item 87) and
+  `wassersport → kayaking`, which the item counted as a refinement but is a
+  non-canonical owner awaiting the root-87 vocabulary decision.
 - **FIT matching checks distance.** `FitImporter` used to take any single
   temporal overlap, so the repaired athlete2 file (13.58 km, 1:10:56) linked to
   a Runalyze row of 2.06 km / 10:14 that merely overlapped its last 8 minutes.
@@ -362,51 +375,6 @@ on.
 
 ## Next
 
-- **Strava shoes with an empty `Schuhname` (athlete2 hand-over).** The athlete2
-  Strava export has 34 rows in `shoes.csv`, but 32 have an empty `Schuhname`;
-  the name is only in `Schuhmarke` + `Schuhmodell` (e.g. `Lunge` +
-  `Classic Run Gelb`, `Nike` + `Zoom Structure 22`). `_parse_gear` skips every
-  row without a name, so only the two named shoes exist
-  (`Wanderbock`, `mit 'pitzen`) and **0 of 1,764 runs have a shoe link**; the
-  five bikes (all named) link 1,340 activities correctly.
-  Fix:
-  1. When `Schuhname` is empty, build the name from `brand + model` (keep the
-     brand/model columns).
-  2. Index alternate reference keys, because `activities.csv` writes the full
-     gear string: `name`, `brand + model`, and `brand + model + name` (e.g.
-     `Lowa Orange Wanderbock`, `Brooks Hyperion Elite mit 'pitzen`). Use them
-     in `_equipment_index`/`_resolve_gear`; the two existing short-named rows
-     must be linked, not duplicated.
-  3. Re-run `hobbyjogging-import strava <zip>`.
-  Acceptance: the dry run reports the 34 shoes (33 used by runs), the live DB
-  links ~1,622 run activities with a shoe, the 1,340 bike links are unchanged,
-  and no duplicate equipment rows appear. No schema change.
-- **Sport specificity and the generic placeholder (athlete2 hand-over).** The
-  2026-12-04 bulk FIT import left 120 open `sport` conflicts, all owner-vs-FIT:
-  - **60 same-family refinements** with a canonical FIT value: 49
-    `ride → virtual_ride`, 6 `run → track_run`, 2 `ride → mtb_ride`, 2
-    `run → treadmill_run`, 1 `wassersport → kayaking`.
-  - **21 generic FIT values** over a specific owner: 15 `yoga → training`,
-    5 `strength_training → training`, 1 `soccer → training`.
-  - **15 non-canonical** `hike → mountaineering` (root item 87).
-  - **24 genuine mismatches** (`ride → run` 10, `walk/hike → run` 6,
-    `run → ride`, `surfing → run`, `handbike → ride`, `klettern → ride/run`,
-    `soccer → virtual_ride`, `hike → walk`, `training → run`).
-  Change: (1) treat generic incoming sports (`training`, and decide
-  `workout`/`generic`) like the existing `other` placeholder, so a generic
-  value never overrides a specific owner; (2) add a same-family specificity
-  rule so a more specific canonical child silently refines the family base
-  (`ride` ← `virtual_ride`/`mtb_ride`/`gravel_ride`, `run` ←
-  `track_run`/`treadmill_run`/`trail_run`/`virtual_run`). Cross-family stays a
-  conflict; manual still wins. Do not accept a value outside
-  `CANONICAL_SPORTS`; `mountaineering`, `klettern`, `handbike` and
-  `wassersport` are root item 87.
-  Tests: generic does not override specific; a specific child replaces the
-  base silently; cross-family still opens one item; manual wins; a
-  non-canonical incoming value never wins. Acceptance: re-run the 2022 FIT
-  pilot (or the athlete2 bulk copy) → the 60 + 21 resolve automatically and
-  only the 24 judgment cases remain (plus the 15 mountaineering until root 87);
-  four suites green. No schema change.
 - **Consistency audit** (`review scan --rules consistency`). A dataset-wide
   scan for contradictions between the stored classification and the evidence,
   producing `consistency` review items (info, non-hiding) with a suggestion in

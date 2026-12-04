@@ -27,7 +27,7 @@ from hobbyjogging_core.import_rules import (
     authority_rank,
     metric_authority_rank,
 )
-from hobbyjogging_core.sports import NO_DISTANCE_SPORTS, is_known_sport
+from hobbyjogging_core.sports import NO_DISTANCE_SPORTS, sport_precedence
 
 ACTIVITY_COLUMNS = {
     "local_date",
@@ -533,12 +533,13 @@ class TrainingWriter:
                 return "write", current_source
             return "agree", current_source
 
-        if rule is not None and rule.placeholder:
-            # "generic"/"other" is a placeholder, not a competing claim: a
-            # specific sport fills it, and never conflicts with it.
-            if not is_known_sport(value) and is_known_sport(current_value):
+        if field_name == "sport":
+            # Same-family specifics refine, generic incoming values yield, and
+            # a cross-family change stays a conflict for a human.
+            decision = sport_precedence(current_value, value)
+            if decision == "current":
                 return "agree", current_source
-            if is_known_sport(value) and not is_known_sport(current_value):
+            if decision == "incoming":
                 return "write", current_source
 
         if (

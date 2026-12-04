@@ -27,6 +27,27 @@ SNOW_SPORTS = frozenset(
 )
 STRENGTH_SPORTS = frozenset({"training"})
 
+# Buckets that name no specific activity. ``training`` and ``workout`` are real
+# buckets for strength/generic sessions, so they only yield as an incoming
+# value: a FIT ``training`` never displaces a ``yoga`` or ``soccer`` owner, but
+# a stored ``training`` still conflicts with a specific incoming sport, which
+# is a judgment call rather than a rule.
+GENERIC_SPORTS = UNKNOWN_SPORTS | frozenset({"training", "workout"})
+
+# Within a family a more specific canonical child refines the base. A base
+# never replaces its child, and a cross-family change stays a conflict.
+SPORT_FAMILIES = {
+    "run": frozenset(
+        {"track_run", "treadmill_run", "trail_run", "virtual_run"}
+    ),
+    "ride": frozenset({"virtual_ride", "mtb_ride", "gravel_ride"}),
+}
+SPORT_FAMILY_BASE = {
+    child: base
+    for base, children in SPORT_FAMILIES.items()
+    for child in children
+}
+
 CANONICAL_SPORTS = frozenset(
     RUN_SPORTS
     | RIDE_SPORTS
@@ -213,3 +234,34 @@ def is_known_sport(value: object) -> bool:
     """True when a sport value is specific (not a placeholder/unknown)."""
     token = normalize_token(value)
     return bool(token) and token not in UNKNOWN_SPORTS
+
+
+def sport_precedence(current: object, incoming: object) -> str:
+    """Resolve a sport disagreement: ``incoming``, ``current`` or ``conflict``.
+
+    A generic incoming value (``other``, ``training``, ``workout``, ...) never
+    displaces a specific owner, and a specific sport fills a pure placeholder.
+    Within a family a more specific canonical child refines the base
+    (``ride`` <- ``virtual_ride``) while a base never replaces its child.
+    Everything else — including a value outside ``CANONICAL_SPORTS`` — stays a
+    conflict for a human to settle.
+    """
+    current_token = normalize_token(current)
+    incoming_token = normalize_token(incoming)
+
+    if current_token == incoming_token:
+        return "current"
+    if (
+        incoming_token in GENERIC_SPORTS
+        and current_token not in GENERIC_SPORTS
+    ):
+        return "current"
+    if incoming_token not in CANONICAL_SPORTS:
+        return "conflict"
+    if current_token in UNKNOWN_SPORTS:
+        return "incoming"
+    if SPORT_FAMILY_BASE.get(incoming_token) == current_token:
+        return "incoming"
+    if SPORT_FAMILY_BASE.get(current_token) == incoming_token:
+        return "current"
+    return "conflict"

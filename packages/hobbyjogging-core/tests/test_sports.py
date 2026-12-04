@@ -10,6 +10,7 @@ from hobbyjogging_core.sports import (
     canonical_sport,
     is_known_sport,
     normalize_token,
+    sport_precedence,
 )
 
 
@@ -149,6 +150,51 @@ class CanonicalSportTests(unittest.TestCase):
 
     def test_every_canonical_sport_has_a_label(self):
         self.assertTrue(CANONICAL_SPORTS <= set(SPORT_LABELS))
+
+
+class SportPrecedenceTests(unittest.TestCase):
+
+    def test_a_generic_incoming_never_displaces_a_specific_owner(self):
+        for current, incoming in (
+            ("yoga", "training"),
+            ("soccer", "training"),
+            ("run", "other"),
+            ("ride", "workout"),
+            ("run", "generic"),
+        ):
+            with self.subTest(current=current, incoming=incoming):
+                self.assertEqual(
+                    "current", sport_precedence(current, incoming)
+                )
+
+    def test_a_specific_sport_fills_a_placeholder(self):
+        self.assertEqual("incoming", sport_precedence("other", "run"))
+        self.assertEqual("incoming", sport_precedence("", "run"))
+
+    def test_a_child_refines_its_family_base(self):
+        self.assertEqual("incoming", sport_precedence("ride", "virtual_ride"))
+        self.assertEqual("incoming", sport_precedence("ride", "mtb_ride"))
+        self.assertEqual("incoming", sport_precedence("run", "treadmill_run"))
+        self.assertEqual("incoming", sport_precedence("run", "track_run"))
+
+    def test_a_base_never_replaces_its_child(self):
+        self.assertEqual("current", sport_precedence("virtual_ride", "ride"))
+        self.assertEqual("current", sport_precedence("track_run", "run"))
+
+    def test_cross_family_stays_a_conflict(self):
+        self.assertEqual("conflict", sport_precedence("ride", "run"))
+        self.assertEqual("conflict", sport_precedence("hike", "walk"))
+        self.assertEqual("conflict", sport_precedence("soccer", "yoga"))
+
+    def test_a_stored_training_still_conflicts_with_a_run(self):
+        self.assertEqual("conflict", sport_precedence("training", "run"))
+
+    def test_a_non_canonical_incoming_never_wins(self):
+        self.assertEqual(
+            "conflict", sport_precedence("hike", "mountaineering")
+        )
+        self.assertEqual("conflict", sport_precedence("ride", "klettern"))
+        self.assertEqual("conflict", sport_precedence("run", "wassersport"))
 
 
 if __name__ == "__main__":

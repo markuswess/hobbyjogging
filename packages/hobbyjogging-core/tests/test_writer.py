@@ -648,7 +648,7 @@ class TrainingWriterTests(unittest.TestCase):
         ).fetchone()
         self.assertEqual("soccer", row["sport"])
 
-    def test_different_specific_sports_conflict(self):
+    def test_a_base_sport_does_not_replace_its_child(self):
         fit_source = self._source("fit-a1", "checksum-f")
         self.writer.upsert_activity(
             "a1",
@@ -664,8 +664,11 @@ class TrainingWriterTests(unittest.TestCase):
             source_record_id=fit_source,
         )
 
-        self.assertEqual(1, len(conflicts))
-        self.assertEqual("sport", conflicts[0].field_name)
+        self.assertEqual([], conflicts)
+        row = self.conn.execute(
+            "SELECT sport FROM activities WHERE id = 'a1'"
+        ).fetchone()
+        self.assertEqual("trail_run", row["sport"])
 
     def test_activity_source_links_have_one_primary(self):
         self.conn.execute(
@@ -1134,6 +1137,121 @@ class TrainingWriterTests(unittest.TestCase):
             "SELECT tz_offset_min FROM activities WHERE id = 'a1'"
         ).fetchone()
         self.assertEqual(60, row["tz_offset_min"])
+
+    def test_a_family_child_refines_the_stored_base(self):
+        strava_id = self._source_for("strava", "s1", "c-strava")
+        fit_id = self._source_for("fit", "f1", "c-fit")
+        self.writer.upsert_activity(
+            "a1",
+            {"local_date": "2026-10-01", "sport": "ride"},
+            source="strava",
+            source_record_id=strava_id,
+        )
+
+        conflicts = self.writer.upsert_activity(
+            "a1",
+            {"sport": "virtual_ride"},
+            source="fit",
+            source_record_id=fit_id,
+        )
+
+        self.assertEqual([], conflicts)
+        row = self.conn.execute(
+            "SELECT sport FROM activities WHERE id = 'a1'"
+        ).fetchone()
+        self.assertEqual("virtual_ride", row["sport"])
+        owner = self.conn.execute(
+            "SELECT source FROM activity_field_sources "
+            "WHERE activity_id = 'a1' AND field_name = 'sport'"
+        ).fetchone()
+        self.assertEqual("fit", owner["source"])
+
+    def test_a_generic_incoming_sport_keeps_the_specific_owner(self):
+        strava_id = self._source_for("strava", "s1", "c-strava")
+        fit_id = self._source_for("fit", "f1", "c-fit")
+        self.writer.upsert_activity(
+            "a1",
+            {"local_date": "2026-10-01", "sport": "yoga"},
+            source="strava",
+            source_record_id=strava_id,
+        )
+
+        conflicts = self.writer.upsert_activity(
+            "a1",
+            {"sport": "training"},
+            source="fit",
+            source_record_id=fit_id,
+        )
+
+        self.assertEqual([], conflicts)
+        row = self.conn.execute(
+            "SELECT sport FROM activities WHERE id = 'a1'"
+        ).fetchone()
+        self.assertEqual("yoga", row["sport"])
+
+    def test_a_cross_family_sport_stays_a_conflict(self):
+        strava_id = self._source_for("strava", "s1", "c-strava")
+        fit_id = self._source_for("fit", "f1", "c-fit")
+        self.writer.upsert_activity(
+            "a1",
+            {"local_date": "2026-10-01", "sport": "run"},
+            source="strava",
+            source_record_id=strava_id,
+        )
+
+        conflicts = self.writer.upsert_activity(
+            "a1",
+            {"sport": "ride"},
+            source="fit",
+            source_record_id=fit_id,
+        )
+
+        self.assertEqual(["sport"], [c.field_name for c in conflicts])
+        row = self.conn.execute(
+            "SELECT sport FROM activities WHERE id = 'a1'"
+        ).fetchone()
+        self.assertEqual("run", row["sport"])
+
+    def test_a_manual_sport_survives_a_refinement(self):
+        fit_id = self._source_for("fit", "f1", "c-fit")
+        self.writer.upsert_activity(
+            "a1",
+            {"local_date": "2026-10-01", "sport": "ride"},
+            source="fit",
+            source_record_id=fit_id,
+        )
+        self.writer.set_manual_field("a1", "sport", "ride")
+
+        self.writer.upsert_activity(
+            "a1",
+            {"sport": "virtual_ride"},
+            source="fit",
+            source_record_id=fit_id,
+        )
+
+        row = self.conn.execute(
+            "SELECT sport FROM activities WHERE id = 'a1'"
+        ).fetchone()
+        self.assertEqual("ride", row["sport"])
+
+    def test_a_stored_training_still_conflicts_with_a_run(self):
+        strava_id = self._source_for("strava", "s1", "c-strava")
+        fit_id = self._source_for("fit", "f1", "c-fit")
+        self.writer.upsert_activity(
+            "a1",
+            {"local_date": "2026-10-01", "sport": "training"},
+            source="strava",
+            source_record_id=strava_id,
+        )
+
+        conflicts = self.writer.upsert_activity(
+            "a1",
+            {"sport": "run"},
+            source="fit",
+            source_record_id=fit_id,
+        )
+
+        self.assertEqual(["sport"], [c.field_name for c in conflicts])
 
     def test_wellness_and_event_upserts(self):
         self.writer.upsert_wellness(
