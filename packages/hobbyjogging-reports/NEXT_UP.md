@@ -5,7 +5,7 @@ Updated 2026-12-03.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line CI budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea, and 16–18 are small follow-ups.
+14 is an open idea, and 16–19 are small follow-ups.
 
 ## Done
 
@@ -863,6 +863,21 @@ promotes it).
     - **Tests**: no wellness sample → efficiency with the estimated flag; a
       measured sample overrides the fallback; a fallback outside 35–70 is
       rejected; the aggregates exclude it.
+
+19. **Separate km scales for shoes and bikes on the gear mileage chart.**
+    `plot_equipment` draws every item on one horizontal km axis, so a bike
+    with thousands of km compresses every shoe (~800 km) into a sliver. Split
+    the chart into one panel per category (shoe/bike/other) with its own km
+    axis, or render one figure per category; keep the category colours, the
+    retired fade and the per-item target markers. The per-item
+    monthly/cumulative chart is single-item and stays as is.
+    - **Parity**: the Gear tab and `charts.sh equipment` render the same
+      panels; the CLI may write one figure with stacked subplots or one image
+      per category, as long as the numbers and grouping match.
+    - **Tests**: each category gets its own axis/panel; a shoe and a bike do
+      not share an x-range; the target marker stays on its item; a category
+      with one item still renders.
+    - **No schema.**
 
 ## Tests and docs
 
