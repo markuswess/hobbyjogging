@@ -402,6 +402,29 @@ on.
 
 ## Next
 
+- **Intervals activity tags are dropped.** The activity payload carries `tags`
+  (the 2026-12-04 `5x5' subT medium` has `["sub Threshold; 5';"]`), but
+  `_import_activity` never calls `replace_activity_tags`; `activity_tags` has
+  only `runalyze` and `sheet` rows. Add the per-source call
+  (`source="intervals"`, the activity's source record) so a re-sync writes
+  them; manual, sheet and Runalyze sets survive because they are separate
+  sources, and the session report already renders `Tags:`. Tests: payload tags
+  land under `intervals`; manual tags survive; a reimport replaces only the
+  Intervals set. Note: `sub Threshold; 5';` normalizes to the whole string and
+  the lexicon only knows exact `sub threshold`, so it shows but does not
+  classify until a rep-suffix rule is added — keep that as a separate small
+  lexicon item if wanted. No schema change.
+- **Intervals gear/shoes are not imported.** The activity payload carries
+  `gear: {id, name: null, primary: null, distance: null}` — an id, no name —
+  and the client has no gear endpoint; `activity_equipment` has no `intervals`
+  rows. Add a gear pass: resolve the id through the Intervals gear endpoint
+  (new client method) to a name, then create/link `intervals:gear:<id>` (or
+  match an existing row by name) as primary or secondary, never overwriting a
+  sheet or manual link; ambiguity opens a non-hiding item. A test shoe on the
+  main athlete's Intervals activity should then appear on the session.
+  Acceptance: the test shoe links, no duplicate equipment rows, sheet/manual
+  links untouched, a re-run is a no-op. Reuse the Runalyze equipment-link
+  model, so no schema change unless that model needs a new key.
 - **Consistency audit** (`review scan --rules consistency`). A dataset-wide
   scan for contradictions between the stored classification and the evidence,
   producing `consistency` review items (info, non-hiding) with a suggestion in
