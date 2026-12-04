@@ -1,6 +1,6 @@
 # Status and next steps
 
-Updated 2026-12-02.
+Updated 2026-12-04.
 
 ## Done
 
@@ -9,6 +9,12 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md), metric cards in
 [METRICS.md](METRICS.md), and each package's own list in
 `packages/*/NEXT_UP.md`.
 
+- **Local-time authority (2026-12-04).** `tz_offset_min` and `local_date`
+  rank Intervals, FIT, Runalyze, then Strava, so a device offset replaces a
+  Strava export's account timezone (0 for a UTC account) and the local day
+  follows; a manual value still wins and Strava can never displace a device.
+  `started_at_utc` is unchanged. The rule is in `AGENTS.md`; the athlete2
+  pilot acceptance waits on the clone's FIT archive (import queue).
 - **Strava German export aliases (2026-12-02).** The German `activities.csv`
   headers map now: `Aktivitätsart` → sport, `Distanz` → distance (both
   copies), `Max. Herzfrequenz` → max HR, `Höhenzunahme` → elevation and
@@ -412,7 +418,12 @@ four cross-package bugs. **82** (Runalyze transient timeouts), **83**
 (recompute-canonical NULL required fields), **84** (subT derived-rep grouping)
 and **85** (Strava text ownership) are fixed and tested. Item 85 needed the
 `import_rules` authority in code; setting `title`/`description` in
-`sources.toml` alone could not displace the Garmin owner.
+`sources.toml` alone could not displace the Garmin owner. A later pilot
+finding, Strava's account timezone, is fixed by the
+`tz_offset_min`/`local_date` authority (2026-12-04, see the Done entry): a UTC
+account wrote offset 0 and a bulk FIT import would have opened ~2,000
+conflicts. The pilot acceptance waits on the clone's missing FIT files
+(import queue, "Waiting on").
 
 ### Phase 4: durable and more reach
 
