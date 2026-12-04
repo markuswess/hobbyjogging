@@ -5,6 +5,13 @@ on.
 
 ## Done
 
+- **A pure placeholder never displaces a real sport bucket.** The sport rule
+  left 18 `training → other` conflicts because `other` is canonical and slipped
+  past the generic check. An incoming `UNKNOWN_SPORTS` value (`other`,
+  `generic`, `unknown`, empty) now keeps any non-placeholder owner, including
+  `training` and `workout`; `other → training` still fills and
+  `training → run` stays a judgment conflict. The live athlete2 set of 40
+  sport conflicts replays unchanged.
 - **Garmin wellness survives a non-JSON body.** `GarminClient.get_json` now
   raises `RuntimeError` with a body excerpt when a 200 response carries no
   JSON: `requests.JSONDecodeError` is a `ValueError`, and the raw exception
@@ -395,17 +402,6 @@ on.
 
 ## Next
 
-- **`sport_precedence` conflicts on two generic values (athlete2 hand-over).**
-  The full FIT replay of the new sport rule left 18 new `training → other`
-  conflicts: `sport_precedence("training", "other")` returns `conflict`.
-  `other` is a pure placeholder and must never displace the real `training`
-  bucket; the previous placeholder logic kept `training`. Fix: an incoming
-  `UNKNOWN_SPORTS` value (`other`/`generic`/`unknown`/empty) never displaces a
-  non-placeholder current, including `training`/`workout`; keep the current.
-  `other → training` must still write `training`, and `training → run` stays a
-  judgment conflict. Tests for all three. Acceptance: re-run the athlete2 FIT
-  import on a copy → the 18 disappear, the 40 intended conflicts remain, four
-  suites green. No schema change.
 - **Consistency audit** (`review scan --rules consistency`). A dataset-wide
   scan for contradictions between the stored classification and the evidence,
   producing `consistency` review items (info, non-hiding) with a suggestion in

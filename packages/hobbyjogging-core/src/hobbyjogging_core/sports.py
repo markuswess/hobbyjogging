@@ -253,6 +253,13 @@ def sport_precedence(current: object, incoming: object) -> str:
     if current_token == incoming_token:
         return "current"
     if (
+        incoming_token in UNKNOWN_SPORTS
+        and current_token not in UNKNOWN_SPORTS
+    ):
+        # A pure placeholder (other/generic/unknown/empty) never displaces a
+        # real bucket, and ``training``/``workout`` are real buckets.
+        return "current"
+    if (
         incoming_token in GENERIC_SPORTS
         and current_token not in GENERIC_SPORTS
     ):

@@ -190,6 +190,21 @@ class SportPrecedenceTests(unittest.TestCase):
     def test_a_stored_training_still_conflicts_with_a_run(self):
         self.assertEqual("conflict", sport_precedence("training", "run"))
 
+    def test_a_pure_placeholder_never_displaces_a_real_bucket(self):
+        for current, incoming in (
+            ("training", "other"),
+            ("workout", "generic"),
+            ("training", "unknown"),
+            ("training", ""),
+        ):
+            with self.subTest(current=current, incoming=incoming):
+                self.assertEqual(
+                    "current", sport_precedence(current, incoming)
+                )
+
+    def test_a_real_bucket_fills_a_pure_placeholder(self):
+        self.assertEqual("incoming", sport_precedence("other", "training"))
+
     def test_a_non_canonical_incoming_never_wins(self):
         self.assertEqual(
             "conflict", sport_precedence("hike", "mountaineering")
