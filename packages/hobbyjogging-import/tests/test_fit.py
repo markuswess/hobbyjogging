@@ -6,9 +6,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
+import fitdecode
+from fitdecode.utils import compute_crc
+
 from hobbyjogging_import.cli import build_parser
 from hobbyjogging_import.config import default_fit_dir, resolve_fit_path
 from hobbyjogging_import.fit import (
+    FitDataProcessor,
     canonical_sport,
     fit_file_to_dict,
     format_duration,
@@ -500,6 +504,132 @@ class FitSampleTests(unittest.TestCase):
         self.assertAlmostEqual(48.185733, session.start_latitude, places=6)
         self.assertAlmostEqual(16.36302, session.start_longitude, places=5)
         self.assertEqual(10624.38, session.distance_m)
+
+
+class HrArrayMessageTests(unittest.TestCase):
+    """A Garmin ``hr`` message with an array-valued event_timestamp."""
+
+    def test_the_hr_array_timestamp_parses(self):
+        path = self._fit_file()
+
+        summary = parse_fit_file(path)
+        file_id = read_fit_file_id(path)
+
+        self.assertEqual("activity", summary.file_type)
+        self.assertEqual("garmin", summary.manufacturer)
+        self.assertEqual("activity", file_id["type"])
+
+    def test_the_fixture_really_carries_an_array_timestamp(self):
+        path = self._fit_file()
+
+        arrays = [
+            field.value
+            for frame in self._frames(path)
+            if frame.frame_type == fitdecode.FIT_FRAME_DATA
+            and frame.name == "hr"
+            for field in frame.fields
+            if field.name == "event_timestamp"
+            and isinstance(field.value, tuple)
+        ]
+
+        self.assertEqual(1, len(arrays))
+        self.assertEqual(8, len(arrays[0]))
+
+    def _frames(self, path):
+        with fitdecode.FitReader(
+            str(path), processor=FitDataProcessor()
+        ) as fit:
+            return list(fit)
+
+    def _fit_file(self) -> Path:
+        target = tempfile.NamedTemporaryFile(suffix=".fit", delete=False)
+        target.write(
+            _fit_bytes(
+                _file_id_frames(),
+                _record_frames(),
+                _hr_scalar_frames(),
+                _hr_array_frames(),
+            )
+        )
+        target.close()
+        self.addCleanup(os.unlink, target.name)
+        return Path(target.name)
+
+
+def _crc(data: bytes) -> bytes:
+    return compute_crc(data).to_bytes(2, "little")
+
+
+def _fit_bytes(*frames: bytes) -> bytes:
+    """Wrap decoded messages in a FIT header and CRC footer."""
+    body = b"".join(frames)
+    header = (
+        bytes([14, 0x10])
+        + (2132).to_bytes(2, "little")
+        + len(body).to_bytes(4, "little")
+        + b".FIT"
+    )
+    header += _crc(header)
+    body = header + body
+    return body + _crc(body)
+
+
+def _definition(local: int, global_num: int, fields) -> bytes:
+    out = bytes([0x40 | local, 0, 0]) + global_num.to_bytes(2, "little")
+    out += bytes([len(fields)])
+    for number, size, base_type in fields:
+        out += bytes([number, size, base_type])
+    return out
+
+
+def _data(local: int, payload: bytes) -> bytes:
+    return bytes([local]) + payload
+
+
+def _file_id_frames() -> bytes:
+    definition = _definition(
+        0,
+        0,
+        [
+            (0, 1, 0x00),
+            (1, 2, 0x84),
+            (2, 2, 0x84),
+            (3, 4, 0x8C),
+            (4, 4, 0x86),
+        ],
+    )
+    payload = (
+        bytes([4])
+        + (1).to_bytes(2, "little")
+        + (1).to_bytes(2, "little")
+        + (12345).to_bytes(4, "little")
+        + (1000000000).to_bytes(4, "little")
+    )
+    return definition + _data(0, payload)
+
+
+def _record_frames() -> bytes:
+    definition = _definition(3, 20, [(253, 4, 0x86)])
+    return definition + _data(3, (1000000000).to_bytes(4, "little"))
+
+
+def _hr_scalar_frames() -> bytes:
+    definition = _definition(1, 132, [(9, 4, 0x86)])
+    return definition + _data(1, (1000000000).to_bytes(4, "little"))
+
+
+def _hr_array_frames() -> bytes:
+    definition = _definition(
+        1,
+        132,
+        [(10, 12, 0x0D), (9, 32, 0x86), (6, 8, 0x02)],
+    )
+    payload = (
+        bytes(range(12))
+        + b"".join((3208589 + i).to_bytes(4, "little") for i in range(8))
+        + bytes([140] * 8)
+    )
+    return definition + _data(1, payload)
 
 
 if __name__ == "__main__":

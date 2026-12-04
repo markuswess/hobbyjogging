@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import fitdecode
+from fitdecode import profile
 
 from hobbyjogging_core.sports import (
     RIDE_SPORTS,
@@ -25,6 +26,29 @@ from hobbyjogging_core.sports import (
 # Personal API FIT; the JSON activity summary's `vO2MaxValue` is null.
 VO2MAX_MESSAGE = 140
 VO2MAX_RAW_SCALE = 3.5 / 65536
+
+
+class FitDataProcessor(fitdecode.DefaultDataProcessor):
+    """The default processor, tolerant of array-valued HR timestamps.
+
+    A few exports carry a Garmin ``hr`` message whose ``event_timestamp`` is an
+    array instead of one field per sample. fitdecode's default processor adds
+    ``FIT_UTC_REFERENCE`` to the value and raises on a tuple, which aborts the
+    whole file. The summary never reads ``hr`` messages, so a multi-valued
+    timestamp is left as decoded.
+    """
+
+    def process_message_hr(self, reader, data_message):
+        timestamps = data_message.get_fields(
+            profile.FIELD_NUM_HR_EVENT_TIMESTAMP
+        )
+        if any(
+            isinstance(field.value, (tuple, list))
+            for field in timestamps
+            if field is not None
+        ):
+            return
+        super().process_message_hr(reader, data_message)
 
 
 @dataclass
@@ -97,7 +121,9 @@ def read_fit_file_id(path: str | Path) -> dict[str, Any]:
     """Read only the FIT file_id message, for cheap activity prefiltering."""
     file_path = Path(path).expanduser()
 
-    with fitdecode.FitReader(str(file_path)) as fit:
+    with fitdecode.FitReader(
+        str(file_path), processor=FitDataProcessor()
+    ) as fit:
         for frame in fit:
             if (
                 frame.frame_type == fitdecode.FIT_FRAME_DATA
@@ -123,7 +149,9 @@ def parse_fit_file(path: str | Path) -> FitFileSummary:
     record_count = 0
     first_record_position: tuple[float, float] | None = None
 
-    with fitdecode.FitReader(str(file_path)) as fit:
+    with fitdecode.FitReader(
+        str(file_path), processor=FitDataProcessor()
+    ) as fit:
         for frame in fit:
             if frame.frame_type != fitdecode.FIT_FRAME_DATA:
                 continue

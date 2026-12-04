@@ -5,6 +5,18 @@ on.
 
 ## Done
 
+- **FIT parse failure on an array-valued HR timestamp.** One athlete2 export
+  file (`data/fit/strava/20815667695.fit`) aborted the whole parse: a Garmin
+  `hr` message carried its `event_timestamp` as an array, and fitdecode's
+  default processor adds the FIT epoch to the value and raises on a tuple.
+  `fit.FitDataProcessor` keeps every default conversion but leaves a
+  multi-valued HR timestamp as decoded — the summary never reads `hr`
+  messages — and both `parse_fit_file` and `read_fit_file_id` use it.
+  `fit --inspect` now prints the summary (Garmin Fr945, 1,594 records, 15
+  laps, 13.58 km) instead of erroring. fitdecode 0.11.0 is the current
+  release, so the guard is local. Regression: a 147-byte synthetic FIT that
+  reproduces the upstream `TypeError` under the default processor and parses
+  under ours; the private file stays out of the repo.
 - **Timezone offset and local day authority.** `tz_offset_min` and
   `local_date` now rank Intervals, FIT, Runalyze, then Strava
   (`TIME_OF_DAY_AUTHORITY` in `import_rules`), so a device offset silently
@@ -340,20 +352,15 @@ on.
 
 ## Next
 
-- **FIT parse failure on one export file (athlete2 hand-over).** The athlete2
-  bulk import of 2,770 FIT files from the Strava export failed on exactly one
-  file: `data/fit/strava/20815667695.fit` raises
-  `unsupported operand type(s) for +: 'int' and 'tuple'`. The other 2,769
-  imported; the import continues past the error. `fit --inspect` on the same
-  file reproduces it. The file is private (`data/` is gitignored), so do not
-  commit it; add a minimized synthetic fixture or a unit test for the
-  offending field shape (an edge-case or multi-sport message is the likely
-  source of the tuple).
-  Reproduce: `uv run --env-file .env hobbyjogging-import fit --inspect
-  data/fit/strava/20815667695.fit`.
-  Acceptance: `--inspect` prints a summary and the importer handles the file
-  or reports it clearly instead of raising; a regression test covers it. No
-  schema change.
+- **FIT matching has no distance guard.** Importing the repaired
+  `20815667695.fit` (2026-08-10, 13.58 km, 1:10:56) into a copy of the
+  athlete2 DB linked it to a Runalyze row of 2.06 km / 10:14 that starts 68
+  minutes in, because the two windows overlap for 8 minutes. The Runalyze
+  matcher checks distance; `FitImporter` takes any single temporal overlap, so
+  a tail split or a same-day short session can capture a long activity. Decide
+  whether FIT gets the same distance tolerance before the athlete2 bulk import
+  (and whether that 2.06 km row is a split of the session, which would make the
+  pair ambiguous rather than a match).
 - **Consistency audit** (`review scan --rules consistency`). A dataset-wide
   scan for contradictions between the stored classification and the evidence,
   producing `consistency` review items (info, non-hiding) with a suggestion in
