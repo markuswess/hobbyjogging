@@ -9,6 +9,8 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
+from requests.exceptions import JSONDecodeError
+
 from hobbyjogging_core import connect, migrate
 from hobbyjogging_import.cli import build_parser
 from hobbyjogging_import.garmin import (
@@ -259,17 +261,21 @@ class FakeResponse:
         content=b"",
         text="",
         json_data=None,
+        json_error=None,
     ):
         self.status_code = status_code
         self.content = content
         self.text = text
         self._json = json_data
+        self._json_error = json_error
 
     @property
     def ok(self):
         return 200 <= self.status_code < 300
 
     def json(self):
+        if self._json_error is not None:
+            raise self._json_error
         return self._json
 
 
@@ -334,6 +340,26 @@ class GarminClientTests(unittest.TestCase):
         cached = json.loads(self.cache.read_text())
         self.assertEqual(token, cached["access_token"])
         self.assertEqual(10_000, cached["expires_at"])
+
+    def test_a_non_json_body_raises_a_runtime_error(self):
+        token = _jwt(10_000)
+        session = FakeSession(
+            [
+                FakeResponse(text=token),
+                FakeResponse(
+                    text="<html>not json</html>",
+                    json_error=JSONDecodeError(
+                        "Expecting value", "<html>not json</html>", 0
+                    ),
+                ),
+            ]
+        )
+
+        with self.assertRaises(RuntimeError) as caught:
+            self._client(session).get_json("/hrv-service/hrv/2026-10-01")
+
+        self.assertIn("returned no JSON", str(caught.exception))
+        self.assertIn("not json", str(caught.exception))
 
     def test_cached_token_is_reused(self):
         token = _jwt(10_000)

@@ -1,6 +1,8 @@
 import unittest
 from datetime import date
 
+from requests.exceptions import JSONDecodeError
+
 from hobbyjogging_core import connect, migrate
 
 from hobbyjogging_import.garmin_wellness import (
@@ -12,6 +14,8 @@ from hobbyjogging_import.garmin_wellness import (
 class FakeGarminWellnessClient:
 
     hrv_fails = False
+    hrv_non_json = False
+    summary_non_json = False
     no_activities = False
 
     def __init__(self):
@@ -25,6 +29,10 @@ class FakeGarminWellnessClient:
     def get_json(self, path, params=None):
         self.calls.append((path, params))
         if path.startswith("/usersummary-service"):
+            if type(self).summary_non_json:
+                raise JSONDecodeError(
+                    "Expecting value", "<html>daily</html>", 0
+                )
             day = params["calendarDate"]
             return {
                 "calendarDate": day,
@@ -35,6 +43,8 @@ class FakeGarminWellnessClient:
                 "averageSpo2": 96.0,
             }
         if path.startswith("/hrv-service"):
+            if type(self).hrv_non_json:
+                raise JSONDecodeError("Expecting value", "<html>hrv</html>", 0)
             if type(self).hrv_fails:
                 raise RuntimeError("HRV is not exposed")
             return {"hrvSummary": {"lastNightAvg": 59, "weeklyAvg": 48}}
@@ -65,6 +75,8 @@ class GarminWellnessTests(unittest.TestCase):
             client=self.client,
         )
         FakeGarminWellnessClient.hrv_fails = False
+        FakeGarminWellnessClient.hrv_non_json = False
+        FakeGarminWellnessClient.summary_non_json = False
         FakeGarminWellnessClient.no_activities = False
 
     def _rows(self):
@@ -166,6 +178,39 @@ class GarminWellnessTests(unittest.TestCase):
             48.0,
             self._rows()["2026-11-20"]["resting_hr"],
         )
+
+    def test_a_non_json_hrv_body_still_writes_the_summary(self):
+        FakeGarminWellnessClient.hrv_non_json = True
+
+        summary = self.importer.import_range(
+            date(2026, 11, 20),
+            date(2026, 11, 20),
+        )
+
+        self.assertEqual(1, summary.written)
+        self.assertEqual(0, summary.hrv_days)
+        self.assertTrue(any("hrv" in error for error in summary.errors))
+        row = self._rows()["2026-11-20"]
+        self.assertEqual(48.0, row["resting_hr"])
+        self.assertEqual(20049, row["steps"])
+        self.assertIsNone(row["hrv"])
+
+    def test_a_non_json_summary_is_a_warning_not_a_rollback(self):
+        FakeGarminWellnessClient.summary_non_json = True
+
+        summary = self.importer.import_range(
+            date(2026, 11, 20),
+            date(2026, 11, 21),
+        )
+
+        self.assertEqual(2, summary.days)
+        self.assertEqual(0, summary.written)
+        self.assertEqual(2, len(summary.errors))
+        self.assertEqual({}, self._rows())
+        run = self.conn.execute(
+            "SELECT status FROM import_runs ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        self.assertEqual("success", run["status"])
 
     def test_no_activity_means_no_user_id(self):
         FakeGarminWellnessClient.no_activities = True

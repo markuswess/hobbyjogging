@@ -98,7 +98,7 @@ class GarminWellnessImporter:
 
                 try:
                     summary_json = self._summary(user, day)
-                except RuntimeError as exc:
+                except (RuntimeError, ValueError) as exc:
                     summary.errors.append(f"{day}: {exc}")
                     day += timedelta(days=1)
                     continue
@@ -108,7 +108,7 @@ class GarminWellnessImporter:
 
                 try:
                     hrv = self._hrv(user, day)
-                except RuntimeError as exc:
+                except (RuntimeError, ValueError) as exc:
                     # HRV is not exposed on every account; it must not block
                     # the resting HR and steps of the same day.
                     summary.errors.append(f"{day} hrv: {exc}")
@@ -192,7 +192,7 @@ class GarminWellnessImporter:
                 ),
                 {"user": user},
             )
-        except RuntimeError:
+        except (RuntimeError, ValueError):
             return {}
 
         if not isinstance(payload, dict):

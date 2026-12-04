@@ -144,9 +144,20 @@ class GarminClient:
         path: str,
         params: dict | None = None,
     ) -> object:
-        """Read any personal-API JSON endpoint with the bearer token."""
+        """Read any personal-API JSON endpoint with the bearer token.
+
+        A 200 with a non-JSON body is reported as a ``RuntimeError`` like any
+        other failed request: callers guard optional endpoints with that, and
+        a raw ``JSONDecodeError`` would escape and roll back a whole run.
+        """
         response = self._get(path, params=params)
-        return response.json()
+        try:
+            return response.json()
+        except ValueError as exc:
+            detail = str(response.text or "")[:200]
+            raise RuntimeError(
+                f"Garmin request {path} returned no JSON: {detail}"
+            ) from exc
 
     def _get(
         self,

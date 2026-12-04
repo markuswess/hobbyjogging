@@ -5,6 +5,15 @@ on.
 
 ## Done
 
+- **Garmin wellness survives a non-JSON body.** `GarminClient.get_json` now
+  raises `RuntimeError` with a body excerpt when a 200 response carries no
+  JSON: `requests.JSONDecodeError` is a `ValueError`, and the raw exception
+  escaped the wellness guards and rolled the whole run back. The wellness day
+  loop also catches `ValueError` beside `RuntimeError` for the summary, HRV and
+  weight reads, so a broken optional endpoint is a warning. Tests: a non-JSON
+  body from `get_json`; a non-JSON HRV response still writes resting HR, steps
+  and sleep; a non-JSON summary skips the day and still finishes the run
+  `success`.
 - **Strava shoes without a `Schuhname`.** 32 of athlete2's 34 `shoes.csv` rows
   carry the name only in `Schuhmarke` + `Schuhmodell`, and `_parse_gear` skipped
   them, so 0 of 1,764 runs had a shoe. A nameless row is now named by brand and
@@ -386,22 +395,6 @@ on.
 
 ## Next
 
-- **Garmin wellness aborts on a non-JSON HRV response (athlete2 hand-over).**
-  `garmin wellness` reads the daily summary successfully (2026-12-03:
-  `restingHeartRate: 47`, 19,681 steps, 21,300 s sleep), then calls
-  `/hrv-service/hrv/{day}`. That endpoint returns a non-JSON 200 body on this
-  account; `GarminClient.get_json` raises
-  `requests.exceptions.JSONDecodeError`, which is not a `RuntimeError`, so the
-  `except RuntimeError` around `_hrv` does not catch it. The whole run rolls
-  back and `wellness_days` stays empty — the three failed runs on 2026-11-28/29
-  are "Expecting value: line 1 column 1". Fix: treat a non-JSON/HTTP failure
-  from HRV (and the weight range) as a warning and write the day's resting HR,
-  steps and sleep anyway, as the module docstring promises. Catch the JSON /
-  requests error in `_hrv`, or make `get_json` raise `RuntimeError` on a
-  non-JSON body. Tests: a client returning non-JSON for HRV still writes the
-  day's summary fields; a non-JSON summary is a warning, never a rollback.
-  Acceptance: `garmin wellness --days 3` writes three RHR days without HRV;
-  no schema change.
 - **`sport_precedence` conflicts on two generic values (athlete2 hand-over).**
   The full FIT replay of the new sport rule left 18 new `training → other`
   conflicts: `sport_precedence("training", "other")` returns `conflict`.
