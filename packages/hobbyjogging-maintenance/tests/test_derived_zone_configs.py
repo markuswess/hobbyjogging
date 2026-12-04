@@ -165,6 +165,29 @@ class DerivedZoneConfigTests(unittest.TestCase):
             self._zone_times(activity_id, "pace"),
         )
 
+    def test_an_existing_local_config_keeps_its_boundaries(self):
+        self._threshold()
+        activity_id = self._activity()
+        self._run()
+        before_hr = self._zone_times(activity_id, "hr")
+        before_pace = self._zone_times(activity_id, "pace")
+
+        # Editing the snapshot must not silently re-zone an activity whose
+        # config is already assigned; the times belong to that config.
+        self.writer.set_manual_threshold(
+            "2026-01-01",
+            "run",
+            lthr=130,
+            threshold_pace_mps=2.0,
+        )
+        self.conn.commit()
+
+        run = self._run()
+
+        self.assertEqual(0, run.counts["zone_times"])
+        self.assertEqual(before_hr, self._zone_times(activity_id, "hr"))
+        self.assertEqual(before_pace, self._zone_times(activity_id, "pace"))
+
     def test_a_date_before_the_threshold_stays_unzoned(self):
         self.writer.set_manual_threshold(
             "2027-01-01",

@@ -20,6 +20,7 @@ configs and times always win.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from datetime import date
 
@@ -78,11 +79,13 @@ def derived_zone_configs_current(context: TaskContext) -> None:
         hr_id = current["hr_zone_config_id"]
         pace_id = current["pace_zone_config_id"]
 
-        sources = _config_sources(context.connection, hr_id, pace_id)
+        configs = _config_details(context.connection, hr_id, pace_id)
         wanted_hr = hr_id is None
         wanted_pace = pace_id is None
-        local_hr = sources.get(hr_id) == SOURCE
-        local_pace = sources.get(pace_id) == SOURCE
+        hr_source, hr_boundaries = configs.get(hr_id, ("", []))
+        pace_source, pace_boundaries = configs.get(pace_id, ("", []))
+        local_hr = hr_source == SOURCE
+        local_pace = pace_source == SOURCE
 
         if (
             not wanted_hr
@@ -105,22 +108,22 @@ def derived_zone_configs_current(context: TaskContext) -> None:
         changed = False
 
         if wanted_hr:
-            boundaries = _hr_boundaries(threshold)
-            if boundaries:
+            hr_boundaries = _hr_boundaries(threshold)
+            if hr_boundaries:
                 hr_id = context.writer.upsert_zone_config(
                     kind="hr",
-                    boundaries=boundaries,
+                    boundaries=hr_boundaries,
                     source=SOURCE,
                 )
                 context.count("configs")
                 changed = True
 
         if wanted_pace:
-            boundaries = _pace_boundaries(threshold)
-            if boundaries:
+            pace_boundaries = _pace_boundaries(threshold)
+            if pace_boundaries:
                 pace_id = context.writer.upsert_zone_config(
                     kind="pace",
-                    boundaries=boundaries,
+                    boundaries=pace_boundaries,
                     source=SOURCE,
                 )
                 context.count("configs")
@@ -138,10 +141,18 @@ def derived_zone_configs_current(context: TaskContext) -> None:
             changed = True
 
         # A local config's times depend on the laps, which an import may add
-        # after the config was assigned. Refresh them on every run; an Intervals
-        # config and its times stay untouched.
-        want_hr_times = hr_id is not None and (wanted_hr or local_hr)
-        want_pace_times = pace_id is not None and (wanted_pace or local_pace)
+        # after the config was assigned. Refresh them on every run from the
+        # stored config; an Intervals config and its times stay untouched.
+        want_hr_times = bool(
+            hr_id is not None
+            and (wanted_hr or local_hr)
+            and hr_boundaries
+        )
+        want_pace_times = bool(
+            pace_id is not None
+            and (wanted_pace or local_pace)
+            and pace_boundaries
+        )
         if not want_hr_times and not want_pace_times:
             if not changed:
                 context.count("unchanged")
@@ -158,7 +169,7 @@ def derived_zone_configs_current(context: TaskContext) -> None:
                 activity,
                 laps,
                 kind="hr",
-                boundaries=_hr_boundaries(threshold),
+                boundaries=hr_boundaries,
             )
         if want_pace_times:
             _write_zone_times(
@@ -166,7 +177,7 @@ def derived_zone_configs_current(context: TaskContext) -> None:
                 activity,
                 laps,
                 kind="pace",
-                boundaries=_pace_boundaries(threshold),
+                boundaries=pace_boundaries,
             )
 
     if context.counts.get("no_threshold"):
@@ -195,23 +206,36 @@ def _threshold_for(
     return max(eligible, key=lambda row: row.effective_from)
 
 
-def _config_sources(
+def _config_details(
     connection: sqlite3.Connection,
     *config_ids: int | None,
-) -> dict[int, str]:
-    """The source of each stored zone config, keyed by id."""
+) -> dict[int, tuple[str, list[float]]]:
+    """The source and stored boundaries of each zone config, by id."""
     ids = [config_id for config_id in config_ids if config_id is not None]
     if not ids:
         return {}
 
     placeholders = ", ".join("?" for _ in ids)
-    return {
-        row["id"]: row["source"]
-        for row in connection.execute(
-            f"SELECT id, source FROM zone_configs WHERE id IN ({placeholders})",
-            ids,
+    details = {}
+    for row in connection.execute(
+        f"""
+        SELECT id, source, boundaries_json
+        FROM zone_configs
+        WHERE id IN ({placeholders})
+        """,
+        ids,
+    ):
+        try:
+            boundaries = json.loads(row["boundaries_json"])
+        except (TypeError, ValueError):
+            boundaries = []
+        details[row["id"]] = (
+            row["source"],
+            [float(value) for value in boundaries]
+            if isinstance(boundaries, list)
+            else [],
         )
-    }
+    return details
 
 
 def _hr_boundaries(threshold: AthleteThreshold) -> list[float]:
