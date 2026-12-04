@@ -89,9 +89,15 @@ Options:
 
 Files are prefiltered by `file_id.type == activity` before full parsing. Each
 session is matched to a canonical activity by temporal overlap, counted with
-`elapsed_s`. Several FIT files may link to one activity; ambiguous one-to-many
-matches are reported rather than merged. Laps are stored per activity,
-tentatively merged by source.
+`elapsed_s`, and then by distance with the same tolerance the Runalyze ladder
+uses (5 % or 100 m). A candidate whose distance disagrees is not linked: it
+becomes an `ambiguous_match` item with `reason=distance_mismatch` and nothing
+is created, so a long run cannot land on a short session that merely overlaps
+it. A contained FIT segment skips the distance check — its distance is smaller
+by definition — and a row without a distance (a treadmill, a non-distance
+sport) keeps every temporal candidate. Several FIT files may link to one
+activity; ambiguous one-to-many matches are reported rather than merged. Laps
+are stored per activity, tentatively merged by source.
 
 Garmin's current VO2max is read from undocumented activity message 140, field
 7 (`raw * 3.5 / 65536`), and stored as `vo2max_garmin` at full precision.

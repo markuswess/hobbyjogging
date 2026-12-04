@@ -6,12 +6,14 @@ from hobbyjogging_import.matching import (
     ActivityMatcher,
     ActivityWindow,
     AmbiguousMatchError,
+    MatchCandidate,
     MatchPolicy,
     decide_match,
     find_matches,
     match_window,
     parse_utc,
     select_unique_match,
+    viable_matches,
 )
 
 UTC = timezone.utc
@@ -263,6 +265,89 @@ class ActivityMatcherTests(unittest.TestCase):
                 elapsed_s=0,
                 duration_s=0,
             ),
+        )
+
+
+class ViableMatchTests(unittest.TestCase):
+    """The distance guard the FIT importer applies to temporal candidates."""
+
+    def setUp(self):
+        self.conn = connect(":memory:")
+        self.addCleanup(self.conn.close)
+        migrate(self.conn)
+        for activity_id, sport, distance in (
+            ("long", "run", 13580.0),
+            ("short", "run", 2060.0),
+            ("treadmill", "treadmill_run", 0.0),
+        ):
+            self.conn.execute(
+                "INSERT INTO activities "
+                "(id, local_date, sport, distance_m) "
+                "VALUES (?, '2026-10-01', ?, ?)",
+                (activity_id, sport, distance),
+            )
+
+    def _match(self, activity_id, method="temporal_overlap"):
+        return MatchCandidate(
+            activity_id=activity_id,
+            match_method=method,
+            confidence=0.9,
+            overlap_s=600.0,
+            shorter_ratio=0.9,
+        )
+
+    def test_a_distance_mismatch_is_dropped(self):
+        self.assertEqual(
+            [],
+            viable_matches(self.conn, 13580.0, [self._match("short")]),
+        )
+
+    def test_a_close_distance_is_kept(self):
+        self.assertEqual(
+            ["long"],
+            [
+                match.activity_id
+                for match in viable_matches(
+                    self.conn, 13000.0, [self._match("long")]
+                )
+            ],
+        )
+
+    def test_a_contained_segment_keeps_its_distance_mismatch(self):
+        self.assertEqual(
+            ["long"],
+            [
+                match.activity_id
+                for match in viable_matches(
+                    self.conn,
+                    8000.0,
+                    [self._match("long", "contained_fit")],
+                )
+            ],
+        )
+
+    def test_a_no_distance_sport_keeps_the_candidate(self):
+        self.assertEqual(
+            ["treadmill"],
+            [
+                match.activity_id
+                for match in viable_matches(
+                    self.conn, 10000.0, [self._match("treadmill")]
+                )
+            ],
+        )
+
+    def test_a_missing_distance_keeps_every_candidate(self):
+        self.assertEqual(
+            ["long", "short"],
+            [
+                match.activity_id
+                for match in viable_matches(
+                    self.conn,
+                    None,
+                    [self._match("long"), self._match("short")],
+                )
+            ],
         )
 
 

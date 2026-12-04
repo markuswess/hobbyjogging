@@ -366,11 +366,14 @@ def record_ambiguous_match(
     external_id: str,
     candidates: list,
     import_run_id: int | None,
+    reason: str = "",
 ) -> int:
     """Persist an ambiguous match as an open review item.
 
     `candidates` is a list of MatchCandidate objects (or objects with
-    activity_id, match_method, and confidence attributes).
+    activity_id, match_method, and confidence attributes). A ``reason`` marks
+    a temporal match that failed the distance check, so the item explains why
+    a single candidate is still not a link.
     """
     context = {
         "external_id": external_id,
@@ -383,13 +386,26 @@ def record_ambiguous_match(
             for candidate in candidates
         ],
     }
-    _, created = writer.record_review_item(
-        category=AMBIGUOUS_MATCH,
-        detail=(
+    if reason:
+        context["reason"] = reason
+
+    if reason:
+        noun = "candidate" if len(candidates) == 1 else "candidates"
+        detail = (
+            f"{reason.replace('_', ' ')}: "
+            f"{len(candidates)} {noun} "
+            f"({', '.join(c.activity_id for c in candidates)})"
+        )
+    else:
+        detail = (
             "ambiguous match: "
             f"{len(candidates)} candidate activities "
             f"({', '.join(c.activity_id for c in candidates)})"
-        ),
+        )
+
+    _, created = writer.record_review_item(
+        category=AMBIGUOUS_MATCH,
+        detail=detail,
         context=context,
         severity="warn",
         fingerprint=review_fingerprint(

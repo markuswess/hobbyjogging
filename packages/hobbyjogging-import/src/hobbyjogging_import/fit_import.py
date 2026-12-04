@@ -26,6 +26,7 @@ from .matching import (
     MatchCandidate,
     linked_activity,
     parse_utc,
+    viable_matches,
 )
 from .metrics import derive_metrics
 from .quality import (
@@ -445,8 +446,42 @@ class FitImporter:
                 elapsed_s=session.elapsed_s,
                 duration_s=session.duration_s,
             )
+            viable = viable_matches(
+                self.connection,
+                session.distance_m,
+                matches,
+            )
 
-            if len(matches) > 1:
+            if len(viable) > 1:
+                summary.activities_skipped += 1
+                if source_record_id is not None:
+                    summary.review_recorded += record_ambiguous_match(
+                        self.writer,
+                        source_record_id=source_record_id,
+                        external_id=external_id,
+                        candidates=viable,
+                        import_run_id=summary.run_id,
+                    )
+                summary.actions.append(
+                    FitImportAction(
+                        path=path,
+                        session_index=session.index,
+                        action="ambiguous",
+                        matches=viable,
+                    )
+                )
+                return False
+
+            if viable:
+                match = viable[0]
+                activity_id = match.activity_id
+                match_method = match.match_method
+                confidence = match.confidence
+                summary.activities_matched += 1
+            elif matches:
+                # The windows overlap but the distance says another session.
+                # Linking would merge a long run into a short one, so the
+                # candidate goes to triage and nothing is created.
                 summary.activities_skipped += 1
                 if source_record_id is not None:
                     summary.review_recorded += record_ambiguous_match(
@@ -455,23 +490,17 @@ class FitImporter:
                         external_id=external_id,
                         candidates=matches,
                         import_run_id=summary.run_id,
+                        reason="distance_mismatch",
                     )
                 summary.actions.append(
                     FitImportAction(
                         path=path,
                         session_index=session.index,
-                        action="ambiguous",
+                        action="distance_mismatch",
                         matches=matches,
                     )
                 )
                 return False
-
-            if matches:
-                match = matches[0]
-                activity_id = match.activity_id
-                match_method = match.match_method
-                confidence = match.confidence
-                summary.activities_matched += 1
             else:
                 activity_id = _stable_activity_id(external_id)
                 match_method = "created"

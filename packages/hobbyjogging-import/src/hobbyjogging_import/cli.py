@@ -798,7 +798,7 @@ def _print_fit_summary(
         )
     else:
         for action in summary.actions:
-            if action.action == "ambiguous":
+            if action.action in ("ambiguous", "distance_mismatch"):
                 print(_format_fit_action(action))
 
         print(
@@ -833,6 +833,17 @@ def _format_fit_action(action: FitImportAction) -> str:
             for match in action.matches
         )
         return f"AMBIGUOUS {location} -> {candidates}"
+
+    if action.action == "distance_mismatch":
+        candidates = ", ".join(
+            f"{match.activity_id} ({match.match_method}, "
+            f"{match.confidence:.3f})"
+            for match in action.matches
+        )
+        return (
+            f"DISTANCE MISMATCH {location} -> {candidates} "
+            "(link it or import a new session)"
+        )
 
     if action.action == "skip":
         return f"SKIP {location} ({action.match_method})"

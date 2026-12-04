@@ -514,6 +514,28 @@ def _match_mode(source: str) -> str:
         return "contained_fit" if source == "fit" else "temporal"
 
 
+def viable_matches(
+    connection: sqlite3.Connection,
+    distance_m: float | None,
+    matches: list[MatchCandidate],
+    *,
+    policy: MatchPolicy = MatchPolicy(),
+) -> list[MatchCandidate]:
+    """Temporal matches whose recorded distance agrees with the imported row.
+
+    A contained FIT is a segment of a larger recording, so its own distance is
+    expected to be smaller; the containment rule already made that decision.
+    A row that carries no distance (a treadmill, a non-distance sport) keeps
+    every temporal candidate.
+    """
+    return [
+        match
+        for match in matches
+        if match.match_method == "contained_fit"
+        or _distance_agrees(connection, distance_m, match, policy)
+    ]
+
+
 def _distance_agrees(
     connection: sqlite3.Connection,
     distance_m: float | None,

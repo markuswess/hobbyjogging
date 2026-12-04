@@ -591,6 +591,74 @@ class FitImporterTests(unittest.TestCase):
             ),
         )
 
+    def test_a_distance_mismatch_goes_to_review_instead_of_linking(self):
+        existing_id = "short-row"
+        run_id = self.importer.writer.start_import_run("runalyze")
+        source_id = self.importer.writer.upsert_source_record(
+            source="runalyze",
+            record_type="activity",
+            external_id="r1",
+            checksum="runalyze-checksum",
+            import_run_id=run_id,
+        )
+        self.importer.writer.upsert_activity(
+            existing_id,
+            {
+                "local_date": "2026-10-01",
+                "started_at_utc": START_UTC,
+                "sport": "run",
+                "name": "Short run",
+                "duration_s": 600,
+                "elapsed_s": 600,
+                "distance_m": 2060,
+            },
+            source="runalyze",
+            source_record_id=source_id,
+        )
+        self.importer.writer.link_activity_source(
+            existing_id,
+            source_id,
+            match_method="created",
+        )
+
+        path = self._file("long.fit", b"long")
+        summary = self._import(
+            [
+                _summary(
+                    path,
+                    duration_s=4200,
+                    elapsed_s=4602,
+                    distance_m=13580,
+                )
+            ]
+        )
+
+        self.assertEqual(0, summary.activities_matched)
+        self.assertEqual(0, summary.activities_created)
+        self.assertEqual(1, summary.activities_skipped)
+        self.assertEqual(
+            [existing_id],
+            [activity.id for activity in self._activities()],
+        )
+        items = self.importer.writer.review_items(
+            category="ambiguous_match",
+            status="open",
+        )
+        self.assertEqual(1, len(items))
+        context = json.loads(items[0]["context_json"])
+        self.assertEqual("distance_mismatch", context["reason"])
+        self.assertEqual(
+            [existing_id],
+            [candidate["activity_id"] for candidate in context["candidates"]],
+        )
+        self.assertEqual(
+            [],
+            self.importer.writer.review_items(
+                category="field_conflict",
+                status="open",
+            ),
+        )
+
     def test_ambiguous_match_is_reported_and_not_merged(self):
         for activity_id in ("a1", "a2"):
             self.conn.execute(

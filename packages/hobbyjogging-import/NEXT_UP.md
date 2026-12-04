@@ -5,6 +5,16 @@ on.
 
 ## Done
 
+- **FIT matching checks distance.** `FitImporter` used to take any single
+  temporal overlap, so the repaired athlete2 file (13.58 km, 1:10:56) linked to
+  a Runalyze row of 2.06 km / 10:14 that merely overlapped its last 8 minutes.
+  Candidates now go through `matching.viable_matches` (5 % or 100 m, the
+  Runalyze ladder's tolerance): one agreeing candidate links, several stay
+  ambiguous, and a distance mismatch opens an `ambiguous_match` item with
+  `reason=distance_mismatch` and skips the file instead of creating a
+  duplicate. A contained FIT segment skips the check (its distance is smaller
+  by definition) and a row without distance keeps every candidate. Triage
+  `(1-N)` links the record, then the importer applies its fields.
 - **FIT parse failure on an array-valued HR timestamp.** One athlete2 export
   file (`data/fit/strava/20815667695.fit`) aborted the whole parse: a Garmin
   `hr` message carried its `event_timestamp` as an array, and fitdecode's
@@ -352,15 +362,6 @@ on.
 
 ## Next
 
-- **FIT matching has no distance guard.** Importing the repaired
-  `20815667695.fit` (2026-08-10, 13.58 km, 1:10:56) into a copy of the
-  athlete2 DB linked it to a Runalyze row of 2.06 km / 10:14 that starts 68
-  minutes in, because the two windows overlap for 8 minutes. The Runalyze
-  matcher checks distance; `FitImporter` takes any single temporal overlap, so
-  a tail split or a same-day short session can capture a long activity. Decide
-  whether FIT gets the same distance tolerance before the athlete2 bulk import
-  (and whether that 2.06 km row is a split of the session, which would make the
-  pair ambiguous rather than a match).
 - **Consistency audit** (`review scan --rules consistency`). A dataset-wide
   scan for contradictions between the stored classification and the evidence,
   producing `consistency` review items (info, non-hiding) with a suggestion in
