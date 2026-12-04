@@ -194,6 +194,10 @@ no API app, OAuth token or Strava subscription.
   `Verstrichene Zeit`, `Bewegungszeit`, `Distanz`, `Max. Herzfrequenz` and
   `Höhenzunahme`. A missing alias for id, date, title, sport or distance
   produces a warning instead of an empty column.
+- The German activity type `Wassersport` maps to `kayaking` in
+  `hobbyjogging_core.sports`; the linked FIT file for the one such activity
+  reports `kayaking`, so the Strava label is a translation rather than a
+  guess.
 - The 2026 export is **wide**: `Distance` and `Elapsed Time` appear twice, and
   the second `Distance` (German `Distanz`) is always metres (the first is km
   for runs and rides, metres for swims and rowing). Gear lives in

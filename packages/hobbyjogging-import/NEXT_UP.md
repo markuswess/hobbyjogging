@@ -23,11 +23,12 @@ on.
   `track_run`/`treadmill_run`/`trail_run`/`virtual_run`) while a base never
   replaces its child. A cross-family change, an equally specific change, or a
   value outside `CANONICAL_SPORTS` still opens one conflict, and manual wins.
-  Replaying athlete2's 120 open sport conflicts through the rule: 59 refine in
-  place and 21 generic values yield (80 resolved), leaving 40 — the 24
-  judgment cases, the 15 `mountaineering` (root item 87) and
-  `wassersport → kayaking`, which the item counted as a refinement but is a
-  non-canonical owner awaiting the root-87 vocabulary decision.
+  Replaying athlete2's 120 open sport conflicts through the rule: 60 refine in
+  place and 21 generic values yield (81 resolved), leaving 39 — the 24
+  judgment cases and the 15 `mountaineering` (root item 87). `wassersport`
+  now maps to `kayaking` in the vocabulary (the linked FIT file reports
+  `kayaking`), so the replay resolves it and a recompute canonicalizes the
+  stored value.
 - **FIT matching checks distance.** `FitImporter` used to take any single
   temporal overlap, so the repaired athlete2 file (13.58 km, 1:10:56) linked to
   a Runalyze row of 2.06 km / 10:14 that merely overlapped its last 8 minutes.

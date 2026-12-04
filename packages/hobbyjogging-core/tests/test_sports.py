@@ -109,6 +109,7 @@ class CanonicalSportTests(unittest.TestCase):
         self.assertEqual("soccer", canonical_sport("Fußball"))
         self.assertEqual("soccer", canonical_sport("Fussball"))
         self.assertEqual("kayaking", canonical_sport("Kajak fahren"))
+        self.assertEqual("kayaking", canonical_sport("Wassersport"))
         self.assertEqual("alpine_skiing", canonical_sport("Ski Alpin"))
         self.assertEqual(
             "cross_country_skiing",
@@ -194,7 +195,7 @@ class SportPrecedenceTests(unittest.TestCase):
             "conflict", sport_precedence("hike", "mountaineering")
         )
         self.assertEqual("conflict", sport_precedence("ride", "klettern"))
-        self.assertEqual("conflict", sport_precedence("run", "wassersport"))
+        self.assertEqual("conflict", sport_precedence("run", "einrad"))
 
 
 if __name__ == "__main__":

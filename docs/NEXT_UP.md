@@ -721,18 +721,21 @@ reports item; 28 is the recurring cleanup.
       explicit target wins; a reimport keeps a manual category; the Gear tab
       groups by subcategory; existing totals do not change.
 
-87. **Non-canonical sport values from the athlete2 FIT import** (core + reports;
-    small). The 2026-12-04 bulk import produced `mountaineering` (15),
-    `klettern`, `handbike` and `wassersport`. `canonical_sport` passes an
-    unknown token through normalized, so they sit outside `CANONICAL_SPORTS`
+87. **Non-canonical sport values from the athlete2 bulk import** (core +
+    reports; small). The 2026-12-04 import produced `mountaineering` (15 open
+    conflicts), `klettern`, `handbike` and `wassersport`. `wassersport` is
+    settled: Strava's German label maps to `kayaking` in `sports.py` (the
+    linked FIT file reports `kayaking`), so a recompute canonicalizes the
+    stored value and the conflict closes. `canonical_sport` still passes the
+    other three through normalized, so they sit outside `CANONICAL_SPORTS`
     and the reports and quality rules do not recognize them. Decide each: add
     a canonical sport (label, groups, no-distance flag) or map it to an
-    existing one (`handbike` → ride, `mountaineering` → hike, `wassersport` →
-    other are candidates; `klettern` has no canonical home). Do not guess
-    silently: record the decision in `sports.py` with a test, or list the value
-    as an accepted passthrough in the audit. The import sport-specificity item
-    must not accept these values until this is settled.
-    - **Acceptance**: every value the athlete2 FIT import produced is
+    existing one (`handbike` → ride and `mountaineering` → hike are
+    candidates; `klettern` has no canonical home). Do not guess silently:
+    record the decision in `sports.py` with a test, or list the value as an
+    accepted passthrough in the audit. The import sport-specificity item must
+    not accept the remaining values until they are settled.
+    - **Acceptance**: every value the athlete2 bulk import produced is
       canonical, mapped, or an explicit accepted passthrough; the sport audit
       has no unexplained values; reports group them consistently.
 

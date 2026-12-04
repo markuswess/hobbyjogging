@@ -169,6 +169,7 @@ SPORT_ALIASES = {
     "fußball": "soccer",
     "fussball": "soccer",
     "kajak_fahren": "kayaking",
+    "wassersport": "kayaking",
     "ski_alpin": "alpine_skiing",
     "skilanglaufen": "cross_country_skiing",
     "stand_up_paddeln": "sup",
