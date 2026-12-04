@@ -11,13 +11,16 @@ threshold snapshot that applies to the activity:
   speed (m/s), so a faster lap lands in a higher zone.
 
 Boundaries are stored in their native unit (bpm, m/s). Zone times are summed
-from device laps where a lap carries an average HR or a pace; an activity with
-no zone config, or no threshold that applies to its date, stays unzoned rather
-than borrowing a later guess. Existing Intervals configs and times always win.
+from device laps where a lap carries an average HR or a pace; a local config is
+refreshed on every run because an import may add laps after the config was
+assigned. An activity with no zone config, or no threshold that applies to its
+date, stays unzoned rather than borrowing a later guess. Existing Intervals
+configs and times always win.
 """
 
 from __future__ import annotations
 
+import sqlite3
 from datetime import date
 
 from hobbyjogging_core.model import Activity, AthleteThreshold, Lap
@@ -75,9 +78,18 @@ def derived_zone_configs_current(context: TaskContext) -> None:
         hr_id = current["hr_zone_config_id"]
         pace_id = current["pace_zone_config_id"]
 
+        sources = _config_sources(context.connection, hr_id, pace_id)
         wanted_hr = hr_id is None
         wanted_pace = pace_id is None
-        if not wanted_hr and not wanted_pace:
+        local_hr = sources.get(hr_id) == SOURCE
+        local_pace = sources.get(pace_id) == SOURCE
+
+        if (
+            not wanted_hr
+            and not wanted_pace
+            and not local_hr
+            and not local_pace
+        ):
             context.count("already")
             continue
 
@@ -90,6 +102,8 @@ def derived_zone_configs_current(context: TaskContext) -> None:
             context.count("no_threshold")
             continue
 
+        changed = False
+
         if wanted_hr:
             boundaries = _hr_boundaries(threshold)
             if boundaries:
@@ -99,6 +113,7 @@ def derived_zone_configs_current(context: TaskContext) -> None:
                     source=SOURCE,
                 )
                 context.count("configs")
+                changed = True
 
         if wanted_pace:
             boundaries = _pace_boundaries(threshold)
@@ -109,25 +124,35 @@ def derived_zone_configs_current(context: TaskContext) -> None:
                     source=SOURCE,
                 )
                 context.count("configs")
+                changed = True
 
-        if hr_id == current["hr_zone_config_id"] and pace_id == current[
-            "pace_zone_config_id"
-        ]:
-            context.count("unchanged")
+        if (
+            hr_id != current["hr_zone_config_id"]
+            or pace_id != current["pace_zone_config_id"]
+        ):
+            context.writer.set_activity_zone_configs(
+                activity.id,
+                hr_zone_config_id=hr_id,
+                pace_zone_config_id=pace_id,
+            )
+            changed = True
+
+        # A local config's times depend on the laps, which an import may add
+        # after the config was assigned. Refresh them on every run; an Intervals
+        # config and its times stay untouched.
+        want_hr_times = hr_id is not None and (wanted_hr or local_hr)
+        want_pace_times = pace_id is not None and (wanted_pace or local_pace)
+        if not want_hr_times and not want_pace_times:
+            if not changed:
+                context.count("unchanged")
             continue
-
-        context.writer.set_activity_zone_configs(
-            activity.id,
-            hr_zone_config_id=hr_id,
-            pace_zone_config_id=pace_id,
-        )
 
         laps = context.repository.activity_laps(activity.id)
         if not laps:
             context.count("no_laps")
             continue
 
-        if wanted_hr and hr_id is not None:
+        if want_hr_times:
             _write_zone_times(
                 context,
                 activity,
@@ -135,7 +160,7 @@ def derived_zone_configs_current(context: TaskContext) -> None:
                 kind="hr",
                 boundaries=_hr_boundaries(threshold),
             )
-        if wanted_pace and pace_id is not None:
+        if want_pace_times:
             _write_zone_times(
                 context,
                 activity,
@@ -168,6 +193,25 @@ def _threshold_for(
     if not eligible:
         return None
     return max(eligible, key=lambda row: row.effective_from)
+
+
+def _config_sources(
+    connection: sqlite3.Connection,
+    *config_ids: int | None,
+) -> dict[int, str]:
+    """The source of each stored zone config, keyed by id."""
+    ids = [config_id for config_id in config_ids if config_id is not None]
+    if not ids:
+        return {}
+
+    placeholders = ", ".join("?" for _ in ids)
+    return {
+        row["id"]: row["source"]
+        for row in connection.execute(
+            f"SELECT id, source FROM zone_configs WHERE id IN ({placeholders})",
+            ids,
+        )
+    }
 
 
 def _hr_boundaries(threshold: AthleteThreshold) -> list[float]:

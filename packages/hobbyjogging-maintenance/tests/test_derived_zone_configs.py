@@ -129,10 +129,40 @@ class DerivedZoneConfigTests(unittest.TestCase):
 
         second = self._run()
 
-        self.assertEqual(1, second.counts["already"])
+        self.assertEqual(2, second.counts["unchanged"])
+        self.assertEqual(0, second.counts["zone_times"])
         self.assertEqual(
             [(1, 600), (3, 200)],
             self._zone_times(activity_id, "hr"),
+        )
+
+    def test_laps_added_after_the_config_refresh_the_zone_times(self):
+        self._threshold()
+        activity_id = self._activity(laps=False)
+        self._run()
+        configs = self._configs(activity_id)
+        self.assertIsNotNone(configs[0])
+        self.assertEqual([], self._zone_times(activity_id, "hr"))
+
+        # A bulk FIT import adds laps to an activity whose configs were
+        # already assigned.
+        self.writer.replace_activity_laps(
+            activity_id,
+            [
+                Lap(index=1, duration_s=600, distance_m=1000, avg_hr=120),
+                Lap(index=2, duration_s=200, distance_m=1000, avg_hr=165),
+            ],
+        )
+        self.conn.commit()
+
+        run = self._run()
+
+        self.assertEqual(configs, self._configs(activity_id))
+        self.assertEqual(2, run.counts["zone_times"])
+        self.assertEqual([(1, 600), (3, 200)], self._zone_times(activity_id, "hr"))
+        self.assertEqual(
+            [(1, 600), (4, 200)],
+            self._zone_times(activity_id, "pace"),
         )
 
     def test_a_date_before_the_threshold_stays_unzoned(self):
@@ -178,6 +208,7 @@ class DerivedZoneConfigTests(unittest.TestCase):
         hr_id, pace_id = self._configs(activity_id)
         self.assertEqual(config_id, hr_id)
         self.assertIsNotNone(pace_id)
+        self.assertEqual([], self._zone_times(activity_id, "hr"))
 
     def test_no_laps_still_sets_the_configs_without_zone_times(self):
         self._threshold()
