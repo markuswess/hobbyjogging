@@ -5,6 +5,16 @@ on.
 
 ## Done
 
+- **Strava shoes without a `Schuhname`.** 32 of athlete2's 34 `shoes.csv` rows
+  carry the name only in `Schuhmarke` + `Schuhmodell`, and `_parse_gear` skipped
+  them, so 0 of 1,764 runs had a shoe. A nameless row is now named by brand and
+  model (brand/model stay as columns), and an activity's gear string resolves
+  against three labels — the short name, `brand model`, and the full
+  `brand model name` — in both the equipment index and the gear map. On a copy
+  of the athlete2 DB: 34 shoes (was 2), 1,710 shoe links, 1,629 of 1,764 runs
+  covered, 0 ambiguous, no duplicate rows; bike links went 1,340 → 1,343
+  because three rides now resolve through their full label too. The live
+  athlete2 write is still to be run in that clone.
 - **Sport specificity and the generic placeholder.** A sport disagreement now
   goes through `sports.sport_precedence`: a generic incoming value (`other`,
   `training`, `workout`) never displaces a specific owner, a specific sport

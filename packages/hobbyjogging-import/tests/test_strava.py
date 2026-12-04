@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 
 from hobbyjogging_core import connect, migrate
-from hobbyjogging_import.strava import read_export
+from hobbyjogging_import.strava import gear_keys, read_export
 from hobbyjogging_import.strava_import import StravaCsvImporter
 
 ACTIVITIES_HEADER = (
@@ -128,6 +128,42 @@ class StravaExportTests(unittest.TestCase):
 
         self.assertEqual("Pegasus", export.gear[0].name)
         self.assertEqual("Nike", export.gear[0].brand)
+
+    def test_a_shoe_without_a_name_is_named_by_brand_and_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "activities.csv").write_text(
+                ACTIVITIES_HEADER + _activity_row(),
+                encoding="utf-8",
+            )
+            (root / "shoes.csv").write_text(
+                "Schuhname,Schuhmarke,Schuhmodell\n"
+                ",Lunge,Classic Run Gelb\n"
+                ",,\n",
+                encoding="utf-8",
+            )
+
+            export = read_export(root)
+
+        self.assertEqual(1, len(export.gear))
+        shoe = export.gear[0]
+        self.assertEqual("Lunge Classic Run Gelb", shoe.name)
+        self.assertEqual("Lunge", shoe.brand)
+        self.assertEqual("Classic Run Gelb", shoe.model)
+
+    def test_gear_keys_cover_the_short_and_full_labels(self):
+        self.assertEqual(
+            [
+                "name:wanderbock",
+                "name:lowa orange",
+                "name:lowa orange wanderbock",
+            ],
+            gear_keys("Wanderbock", "Lowa", "Orange"),
+        )
+        self.assertEqual(
+            ["name:lunge classic run gelb"],
+            gear_keys("Lunge Classic Run Gelb"),
+        )
 
     def test_reads_german_activity_headers(self):
         # The German export puts the gear *name* in Aktivitätsausrüstung and a
@@ -352,6 +388,66 @@ class StravaImportTests(unittest.TestCase):
             "WHERE activity_id = 'a1' AND source = 'strava'"
         ).fetchone()
         self.assertEqual("sheet:equipment:1", link["equipment_id"])
+
+    def test_an_empty_name_shoe_is_created_from_brand_and_model(self):
+        row = _activity_row(gear="Lunge Classic Run Gelb")
+        shoes = (
+            "Shoe Name,Shoe Brand,Shoe Model\n"
+            ",Lunge,Classic Run Gelb\n"
+        )
+        summary = StravaCsvImporter(self.conn).import_export(
+            self._export(row, shoes=shoes)
+        )
+
+        self.assertEqual(1, summary.gear_created)
+        gear = self.conn.execute(
+            "SELECT type, name, brand, model FROM equipment "
+            "WHERE id = 'strava:gear:lunge-classic-run-gelb'"
+        ).fetchone()
+        self.assertEqual("shoe", gear["type"])
+        self.assertEqual("Lunge Classic Run Gelb", gear["name"])
+        self.assertEqual("Lunge", gear["brand"])
+        self.assertEqual("Classic Run Gelb", gear["model"])
+
+        link = self.conn.execute(
+            "SELECT equipment_id FROM activity_equipment "
+            "WHERE activity_id = 'a1' AND source = 'strava'"
+        ).fetchone()
+        self.assertEqual(
+            "strava:gear:lunge-classic-run-gelb",
+            link["equipment_id"],
+        )
+
+    def test_a_short_named_shoe_links_through_its_full_activity_label(self):
+        self.conn.execute(
+            """
+            INSERT INTO equipment (id, type, name, brand, model)
+            VALUES (
+                'strava:gear:wanderbock', 'shoe', 'Wanderbock',
+                'Lowa', 'Orange'
+            )
+            """
+        )
+        row = _activity_row(gear="Lowa Orange Wanderbock")
+        shoes = (
+            "Shoe Name,Shoe Brand,Shoe Model\n"
+            "Wanderbock,Lowa,Orange\n"
+        )
+        summary = StravaCsvImporter(self.conn).import_export(
+            self._export(row, shoes=shoes)
+        )
+
+        self.assertEqual(1, summary.gear_linked)
+        self.assertEqual(0, summary.gear_created)
+        self.assertEqual(
+            1,
+            self.conn.execute("SELECT COUNT(*) FROM equipment").fetchone()[0],
+        )
+        link = self.conn.execute(
+            "SELECT equipment_id FROM activity_equipment "
+            "WHERE activity_id = 'a1' AND source = 'strava'"
+        ).fetchone()
+        self.assertEqual("strava:gear:wanderbock", link["equipment_id"])
 
     def test_unknown_gear_creates_a_row_and_links_the_activity(self):
         row = _activity_row(gear="Cloudsurfer")

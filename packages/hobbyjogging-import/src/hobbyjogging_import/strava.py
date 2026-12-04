@@ -230,6 +230,26 @@ def _parse_activities(text: str, *, distance_unit: str) -> list[StravaActivity]:
     return rows
 
 
+def gear_keys(name: str, brand: str = "", model: str = "") -> list[str]:
+    """Every label an activity may use for one gear row.
+
+    The export names a shoe by ``Schuhname`` when it has one and by
+    ``Schuhmarke`` + ``Schuhmodell`` when it does not, while an activity
+    references it as the short name, the brand/model label, or the full label
+    (``Lowa Orange Wanderbock``).
+    """
+    labels = (name, f"{brand} {model}", f"{brand} {model} {name}")
+    keys: list[str] = []
+    for label in labels:
+        collapsed = re.sub(r"\s+", " ", label.strip())
+        if not collapsed:
+            continue
+        key = gear_key(collapsed)
+        if key not in keys:
+            keys.append(key)
+    return keys
+
+
 def _parse_gear(rows: str, kind: str) -> list[StravaGear]:
     name_headers = _BIKE_NAME if kind == "bike" else _SHOE_NAME
     brand_headers = _BIKE_BRAND if kind == "bike" else _SHOE_BRAND
@@ -238,6 +258,11 @@ def _parse_gear(rows: str, kind: str) -> list[StravaGear]:
     gear = []
     for raw in _rows(rows):
         name = _pick(raw, name_headers).strip()
+        brand = _pick(raw, brand_headers).strip()
+        model = _pick(raw, model_headers).strip()
+        if not name:
+            # Many shoes carry no name at all; brand and model name them.
+            name = " ".join(part for part in (brand, model) if part)
         if not name:
             continue
         gear.append(
@@ -245,8 +270,8 @@ def _parse_gear(rows: str, kind: str) -> list[StravaGear]:
                 external_id=gear_key(name),
                 type=kind,
                 name=name,
-                brand=_pick(raw, brand_headers).strip(),
-                model=_pick(raw, model_headers).strip(),
+                brand=brand,
+                model=model,
             )
         )
     return gear

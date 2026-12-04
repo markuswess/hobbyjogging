@@ -18,7 +18,7 @@ from .matching import MatchPolicy, decide_match
 from .strava import (
     StravaActivity,
     StravaGear,
-    gear_key,
+    gear_keys,
     gear_ref_key,
     gear_slug,
     payload_json,
@@ -162,7 +162,12 @@ class StravaCsvImporter:
 
         for item in gear:
             summary.gear_seen += 1
-            matches = index.get(item.external_id, [])
+            keys = gear_keys(item.name, item.brand, item.model)
+            matches: list[str] = []
+            for key in keys:
+                for equipment_id in index.get(key, []):
+                    if equipment_id not in matches:
+                        matches.append(equipment_id)
 
             if len(matches) > 1:
                 summary.gear_ambiguous += 1
@@ -177,7 +182,8 @@ class StravaCsvImporter:
                         source_record_id,
                     )
                 summary.gear_linked += 1
-                resolved[item.external_id] = equipment_id
+                for key in keys:
+                    resolved[key] = equipment_id
                 continue
 
             equipment_id = f"strava:gear:{gear_slug(item.name)}"
@@ -200,7 +206,8 @@ class StravaCsvImporter:
                         source_record_id=source_record_id,
                     )
                 summary.gear_created += 1
-            resolved[item.external_id] = equipment_id
+            for key in keys:
+                resolved[key] = equipment_id
 
         return resolved
 
@@ -515,9 +522,14 @@ class StravaCsvImporter:
     def _equipment_index(self) -> dict[str, list[str]]:
         index: dict[str, list[str]] = {}
         for row in self.connection.execute(
-            "SELECT id, name FROM equipment ORDER BY id"
+            "SELECT id, name, brand, model FROM equipment ORDER BY id"
         ):
-            index.setdefault(gear_key(row["name"]), []).append(row["id"])
+            for key in gear_keys(
+                row["name"],
+                row["brand"],
+                row["model"],
+            ):
+                index.setdefault(key, []).append(row["id"])
         return index
 
     def _equipment_ids(self) -> list[str]:

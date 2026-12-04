@@ -598,11 +598,13 @@ Social text goes to `activity_social(source='strava')`; the default target is
 social only, and a per-source setting may promote it to `name`/`description`.
 With that target set, Strava owns the canonical text
 (`authority=("strava",)`) and a later Garmin, Intervals or Runalyze import
-cannot displace it; a manual value still wins. Gear is matched by exact
-normalized name; an existing
-equipment row is only linked, never rewritten, and an unknown name creates
-`strava:gear:<slug>` with the CSV brand/model. A re-run refreshes the same
-rows instead of duplicating them.
+cannot displace it; a manual value still wins. Gear is matched by the
+normalized labels an activity may use — the short name, `brand model`, and the
+full `brand model name` — so a shoe with an empty `Schuhname` is named by its
+brand and model and still links the activities that reference it in full; an
+existing equipment row is only linked, never rewritten, and an unknown name
+creates `strava:gear:<slug>` with the CSV brand/model. A re-run refreshes the
+same rows instead of duplicating them.
 
 The API is deferred: creating a Strava app now requires a Strava
 subscription, and single-player reads are limited to 100 per 15 minutes and
@@ -725,8 +727,12 @@ differently is not worth a review item.
 Sports are normalized through `hobbyjogging_core.sports` before writing, so
 FIT sub-sports and Intervals types map to the same canonical names (for
 example `cycling/gravel_cycling` and `GravelRide` both become `gravel_ride`).
-Placeholder sports (`generic`, `other`, `unknown`) never conflict with a
-specific sport; a specific value fills the placeholder.
+`sport_precedence` settles a disagreement: a generic incoming value
+(`generic`, `other`, `training`, `workout`) never displaces a specific owner,
+a specific sport fills a pure placeholder, and within a family a more specific
+child refines the base (`ride` → `virtual_ride`, `run` → `treadmill_run`)
+while a base never replaces its child. Everything else — a cross-family change
+or a value outside `CANONICAL_SPORTS` — stays a `field_conflict`.
 
 Beyond the ranked authority, the only exception to owner-based precedence is
 an explicit human decision: triage `(t)` re-imports a single Intervals
