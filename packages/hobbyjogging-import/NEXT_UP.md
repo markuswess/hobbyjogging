@@ -386,6 +386,33 @@ on.
 
 ## Next
 
+- **Garmin wellness aborts on a non-JSON HRV response (athlete2 hand-over).**
+  `garmin wellness` reads the daily summary successfully (2026-12-03:
+  `restingHeartRate: 47`, 19,681 steps, 21,300 s sleep), then calls
+  `/hrv-service/hrv/{day}`. That endpoint returns a non-JSON 200 body on this
+  account; `GarminClient.get_json` raises
+  `requests.exceptions.JSONDecodeError`, which is not a `RuntimeError`, so the
+  `except RuntimeError` around `_hrv` does not catch it. The whole run rolls
+  back and `wellness_days` stays empty — the three failed runs on 2026-11-28/29
+  are "Expecting value: line 1 column 1". Fix: treat a non-JSON/HTTP failure
+  from HRV (and the weight range) as a warning and write the day's resting HR,
+  steps and sleep anyway, as the module docstring promises. Catch the JSON /
+  requests error in `_hrv`, or make `get_json` raise `RuntimeError` on a
+  non-JSON body. Tests: a client returning non-JSON for HRV still writes the
+  day's summary fields; a non-JSON summary is a warning, never a rollback.
+  Acceptance: `garmin wellness --days 3` writes three RHR days without HRV;
+  no schema change.
+- **`sport_precedence` conflicts on two generic values (athlete2 hand-over).**
+  The full FIT replay of the new sport rule left 18 new `training → other`
+  conflicts: `sport_precedence("training", "other")` returns `conflict`.
+  `other` is a pure placeholder and must never displace the real `training`
+  bucket; the previous placeholder logic kept `training`. Fix: an incoming
+  `UNKNOWN_SPORTS` value (`other`/`generic`/`unknown`/empty) never displaces a
+  non-placeholder current, including `training`/`workout`; keep the current.
+  `other → training` must still write `training`, and `training → run` stays a
+  judgment conflict. Tests for all three. Acceptance: re-run the athlete2 FIT
+  import on a copy → the 18 disappear, the 40 intended conflicts remain, four
+  suites green. No schema change.
 - **Consistency audit** (`review scan --rules consistency`). A dataset-wide
   scan for contradictions between the stored classification and the evidence,
   producing `consistency` review items (info, non-hiding) with a suggestion in
