@@ -53,7 +53,8 @@ Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
   import a blank column.
 - The German activity type `Wassersport` maps to `kayaking` in the core sport
   vocabulary; the linked FIT file for that activity reports `kayaking`, so a
-  recompute canonicalizes the stored value and the Strava/FIT conflict closes.
+  recompute canonicalizes the stored value and the Strava/FIT disagreement
+  disappears.
 
 ### Athlete-2 P1 fixes
 

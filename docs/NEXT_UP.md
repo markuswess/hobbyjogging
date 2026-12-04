@@ -726,9 +726,10 @@ reports item; 28 is the recurring cleanup.
     conflicts), `klettern`, `handbike` and `wassersport`. `wassersport` is
     settled: Strava's German label maps to `kayaking` in `sports.py` (the
     linked FIT file reports `kayaking`), so a recompute canonicalizes the
-    stored value and the conflict closes. `canonical_sport` still passes the
-    other three through normalized, so they sit outside `CANONICAL_SPORTS`
-    and the reports and quality rules do not recognize them. Decide each: add
+    stored value and the source disagreement disappears. `canonical_sport`
+    still passes the other three through normalized, so they sit outside
+    `CANONICAL_SPORTS` and the reports and quality rules do not recognize
+    them. Decide each: add
     a canonical sport (label, groups, no-distance flag) or map it to an
     existing one (`handbike` → ride and `mountaineering` → hike are
     candidates; `klettern` has no canonical home). Do not guess silently:

@@ -634,7 +634,24 @@ this list keeps the recent decisions only.
 
 ## Bugs
 
-_None._
+- **The analysis averages dip on a day with no run yet.** The daily EWMA
+  series end at `end` (today), so an activity-free today is a measured zero:
+  on the live DB (2026-12-04, no run) the 7-day average drops 9.83 → 8.52,
+  the 42-day 10.27 → 10.02 and the 182-day 9.97 → 9.91, then the projected
+  plan starts from that dip. The Analysis tab reads it as a real drop.
+  - **Fix**: while today has no activity, end the measured series at
+    yesterday (or carry the previous value) and start the projection from
+    tomorrow; include today as soon as it has an activity. Keep the weekly
+    bars showing today. A quiet day earlier in the window still counts as
+    zero.
+  - **Scope**: `distance_averages`, `time_averages`, `zone_time_averages`
+    and `load_metrics` (the load chart has the same incomplete-day dip), so
+    the CLI charts and the dashboard agree. No schema.
+  - **Repro**: a DB with runs through yesterday and none today; the Analysis
+    tab and `charts.sh volume|time|load` show the right-edge dip.
+  - **Tests**: no activity today → the last measured point is yesterday (or
+    unchanged) and the projection starts tomorrow; an activity today → today
+    is included; a zero day inside the window still counts.
 
 ## Handed off: device identity
 
