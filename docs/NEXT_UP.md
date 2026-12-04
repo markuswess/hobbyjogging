@@ -1004,8 +1004,14 @@ reports item; 28 is the recurring cleanup.
     - **Backward fill**: for a date before the first sample, use the earliest
       available 365-day median (the first baseline) instead of `None`. It is
       data-driven and continuous at the boundary, with no invented number.
-    - **Last resort**: a configured default (for example 50 bpm) only when the
-      wellness table has no resting HR at all, printed as an assumption.
+    - **Last resort**: a configured resting HR only when the wellness table has
+      no resting HR at all (an athlete with no recovery metrics), set the same
+      way as the threshold snapshots — a documented default or a manual/dated
+      value — not a hard-coded number buried in the renderer. The default needs
+      no schema; a manual snapshot would add `resting_hr` to
+      `athlete_thresholds` and the `threshold add` surface.
+      `resting_hr_baselines` already accepts `fallback`, but no caller passes
+      it, so wiring it is part of this item. Print it as an assumption.
     - **Mark it estimated**: the lookup returns the value plus an `estimated`
       flag, so the session report and the activities column can say "estimated
       baseline" while the trend aggregates keep using measured baselines only —
@@ -1015,8 +1021,10 @@ reports item; 28 is the recurring cleanup.
     - **Card**: the efficiency card records the fallback, when it applies, and
       why the trends stay measured-only.
     - **Tests**: an activity before the first wellness day gets a value with the
-      estimated flag; the compare and overview aggregates still exclude it; a
-      fallback of 0 or 200 is rejected.
+      estimated flag; a database with no resting HR at all gets the configured
+      fallback, also flagged estimated, and a manual resting-HR value wins over
+      it; the compare and overview aggregates still exclude both; a fallback of
+      0 or 200 is rejected.
 
 34. **Manual-layer export and rebuild check** (maintenance + core; done
     2026-11-24, the safety gate). The raw layer is preserved and SQLite stays

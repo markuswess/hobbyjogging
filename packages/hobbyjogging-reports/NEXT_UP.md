@@ -5,7 +5,7 @@ Updated 2026-12-03.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line CI budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea, and 16/17 are small follow-ups.
+14 is an open idea, and 16–18 are small follow-ups.
 
 ## Done
 
@@ -831,6 +831,22 @@ promotes it).
     - **Docs**: `DATA_BRUSH.md` source loop and the `corrections.py` line in
       `ARCHITECTURE.md`; the private TODO points at the file instead of keeping
       a second list.
+
+18. **Resting-HR fallback for athletes without recovery metrics.**
+    `resting_hr_baselines` accepts a `fallback`, but no caller passes it, so an
+    athlete with no wellness resting HR still gets `eff = -` everywhere. Wire
+    it when the wellness table has no resting HR at all, using the configured
+    value from root item 33 (a documented default or a manual/dated
+    resting-HR setting, the same pattern as the threshold snapshots, not a
+    constant in the renderer), and mark it `estimated`; the period, overview
+    and compare aggregates stay measured-only. The session line and the `eff`
+    column say "estimated". The default needs no schema; a manual snapshot is
+    a core/import extension, so start with the default unless the root session
+    adds the field.
+    - **Tests**: no wellness sample → efficiency with the estimated flag; a
+      measured sample overrides the fallback; a fallback outside 35–70 is
+      rejected; the aggregates exclude it.
+
 ## Tests and docs
 
 Covered now:
