@@ -340,6 +340,20 @@ on.
 
 ## Next
 
+- **FIT parse failure on one export file (athlete2 hand-over).** The athlete2
+  bulk import of 2,770 FIT files from the Strava export failed on exactly one
+  file: `data/fit/strava/20815667695.fit` raises
+  `unsupported operand type(s) for +: 'int' and 'tuple'`. The other 2,769
+  imported; the import continues past the error. `fit --inspect` on the same
+  file reproduces it. The file is private (`data/` is gitignored), so do not
+  commit it; add a minimized synthetic fixture or a unit test for the
+  offending field shape (an edge-case or multi-sport message is the likely
+  source of the tuple).
+  Reproduce: `uv run --env-file .env hobbyjogging-import fit --inspect
+  data/fit/strava/20815667695.fit`.
+  Acceptance: `--inspect` prints a summary and the importer handles the file
+  or reports it clearly instead of raising; a regression test covers it. No
+  schema change.
 - **Consistency audit** (`review scan --rules consistency`). A dataset-wide
   scan for contradictions between the stored classification and the evidence,
   producing `consistency` review items (info, non-hiding) with a suggestion in

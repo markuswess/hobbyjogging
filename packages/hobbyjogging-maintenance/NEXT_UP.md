@@ -156,6 +156,21 @@ This file records what the package is still waiting on.
 
 ## Next
 
+- **Zone times after a FIT import (athlete2 hand-over).**
+  `derived_zone_configs_current` sets `wanted_hr = hr_id is None` and
+  `wanted_pace = pace_id is None`, then `continue`s as "already" when both
+  configs are present — before the laps/zone-time block. A bulk FIT import
+  adds laps to activities whose configs were assigned earlier, so their zone
+  times stay empty: on athlete2, 1,454 runs have laps but only 425 have
+  `activity_zone_times`. On a copy, clearing the config pointers for the
+  1,029 affected runs and re-running the task lifted that to 1,453 activities
+  (2,044 zone rows written). Fix: refresh zone times whenever the activity has
+  a config and laps, whether or not the config was just assigned; a second
+  run must be a no-op. No schema change.
+  Acceptance: with laps already imported and configs present, run the task
+  without clearing pointers — zone-time activities 425 -> 1,453, second run
+  unchanged, `verify_canonical` drift 0.
+
 - **`thresholds_from_races_v1`** (backfill, idea — the race links exist now;
   still blocked on the lab work settling the derivation). Derive per-era threshold pace
   and LTHR from linked race results, fill the activities where Intervals has
