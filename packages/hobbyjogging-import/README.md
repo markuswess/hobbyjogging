@@ -679,7 +679,13 @@ measurement:
 - `moving_s` and `elapsed_s`: Intervals, then FIT (the second athlete has no
   Intervals);
 - `device_id` and `vo2max_garmin`: FIT, which carries the serial and the
-  Garmin estimate.
+  Garmin estimate;
+- `tz_offset_min` and `local_date`: Intervals, FIT, Runalyze, then Strava. A
+  provider export carries the account's timezone — Strava writes 0 for a UTC
+  account — while the device knows the athlete's offset and local day. Strava
+  is ranked explicitly last rather than left unranked, because a ranked source
+  replaces an unranked owner only at the top rank; otherwise a bulk FIT import
+  would keep offset 0 and merely stop reporting the disagreement.
 
 The authoritative value replaces another source's value silently and never
 opens a review item; manual values still win.
