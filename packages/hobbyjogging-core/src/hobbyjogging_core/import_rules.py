@@ -28,6 +28,13 @@ from dataclasses import dataclass
 DEFAULT_NUMERIC_TOLERANCE = (0.01, 0.5)
 START_TOLERANCE_S = 15.0
 
+# The device or the service that knows the athlete's local time outranks a
+# provider whose export carries the account timezone. Strava is ranked last
+# instead of left unranked because the writer lets a ranked source replace an
+# unranked owner only at the top rank, and a bulk FIT import must be able to
+# correct a Strava-created activity (a UTC account writes offset 0).
+TIME_OF_DAY_AUTHORITY = ("intervals", "fit", "runalyze", "strava")
+
 
 @dataclass(frozen=True)
 class FieldRule:
@@ -99,8 +106,16 @@ FIELD_RULES: dict[str, FieldRule] = {
         manual=True,
         datetime=True,
     ),
-    "local_date": FieldRule(conflict=True, manual=True),
-    "tz_offset_min": FieldRule(conflict=True, manual=True),
+    "local_date": FieldRule(
+        conflict=True,
+        manual=True,
+        authority=TIME_OF_DAY_AUTHORITY,
+    ),
+    "tz_offset_min": FieldRule(
+        conflict=True,
+        manual=True,
+        authority=TIME_OF_DAY_AUTHORITY,
+    ),
     "sport": FieldRule(conflict=True, manual=True, placeholder=True),
     "training_load": FieldRule(
         conflict=True,

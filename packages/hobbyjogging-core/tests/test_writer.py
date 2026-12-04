@@ -1032,6 +1032,109 @@ class TrainingWriterTests(unittest.TestCase):
         ).fetchone()
         self.assertEqual("Manual title", row["name"])
 
+    def test_a_device_offset_replaces_a_stravas_account_timezone(self):
+        strava_id = self._source_for("strava", "s1", "c-strava")
+        fit_id = self._source_for("fit", "f1", "c-fit")
+        self.writer.upsert_activity(
+            "a1",
+            {
+                "local_date": "2026-11-01",
+                "started_at_utc": "2026-11-01T22:30:00Z",
+                "tz_offset_min": 0,
+                "sport": "run",
+            },
+            source="strava",
+            source_record_id=strava_id,
+        )
+
+        conflicts = self.writer.upsert_activity(
+            "a1",
+            {
+                "local_date": "2026-11-02",
+                "started_at_utc": "2026-11-01T22:30:00Z",
+                "tz_offset_min": 120,
+                "sport": "run",
+            },
+            source="fit",
+            source_record_id=fit_id,
+        )
+
+        self.assertEqual([], conflicts)
+        row = self.conn.execute(
+            "SELECT local_date, tz_offset_min FROM activities WHERE id = 'a1'"
+        ).fetchone()
+        self.assertEqual("2026-11-02", row["local_date"])
+        self.assertEqual(120, row["tz_offset_min"])
+        owners = {
+            source_row["field_name"]: source_row["source"]
+            for source_row in self.conn.execute(
+                "SELECT field_name, source FROM activity_field_sources "
+                "WHERE activity_id = 'a1'"
+            )
+        }
+        self.assertEqual("fit", owners["tz_offset_min"])
+        self.assertEqual("fit", owners["local_date"])
+
+    def test_strava_cannot_displace_a_device_offset(self):
+        fit_id = self._source_for("fit", "f1", "c-fit")
+        strava_id = self._source_for("strava", "s1", "c-strava")
+        self.writer.upsert_activity(
+            "a1",
+            {
+                "local_date": "2026-11-02",
+                "started_at_utc": "2026-11-01T22:30:00Z",
+                "tz_offset_min": 120,
+                "sport": "run",
+            },
+            source="fit",
+            source_record_id=fit_id,
+        )
+
+        conflicts = self.writer.upsert_activity(
+            "a1",
+            {
+                "local_date": "2026-11-01",
+                "started_at_utc": "2026-11-01T22:30:00Z",
+                "tz_offset_min": 0,
+                "sport": "run",
+            },
+            source="strava",
+            source_record_id=strava_id,
+        )
+
+        self.assertEqual([], conflicts)
+        row = self.conn.execute(
+            "SELECT local_date, tz_offset_min FROM activities WHERE id = 'a1'"
+        ).fetchone()
+        self.assertEqual("2026-11-02", row["local_date"])
+        self.assertEqual(120, row["tz_offset_min"])
+
+    def test_a_manual_offset_still_beats_the_device(self):
+        fit_id = self._source_for("fit", "f1", "c-fit")
+        self.writer.upsert_activity(
+            "a1",
+            {
+                "local_date": "2026-11-02",
+                "tz_offset_min": 120,
+                "sport": "run",
+            },
+            source="fit",
+            source_record_id=fit_id,
+        )
+        self.writer.set_manual_field("a1", "tz_offset_min", 60)
+
+        self.writer.upsert_activity(
+            "a1",
+            {"tz_offset_min": 120},
+            source="fit",
+            source_record_id=fit_id,
+        )
+
+        row = self.conn.execute(
+            "SELECT tz_offset_min FROM activities WHERE id = 'a1'"
+        ).fetchone()
+        self.assertEqual(60, row["tz_offset_min"])
+
     def test_wellness_and_event_upserts(self):
         self.writer.upsert_wellness(
             local_date="2026-10-01",

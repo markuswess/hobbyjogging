@@ -5,6 +5,18 @@ on.
 
 ## Done
 
+- **Timezone offset and local day authority.** `tz_offset_min` and
+  `local_date` now rank Intervals, FIT, Runalyze, then Strava
+  (`TIME_OF_DAY_AUTHORITY` in `import_rules`), so a device offset silently
+  replaces a Strava export's account timezone (0 for a UTC account) and the
+  local day follows; a manual value still wins and Strava can never displace a
+  device. Strava is ranked last rather than left unranked because the writer
+  lets a ranked source replace an unranked owner only at the top rank, so
+  `("intervals", "fit", "runalyze")` alone would have marked FIT and Runalyze
+  as agreeing while keeping offset 0. `started_at_utc` gets no authority: the
+  15 s start tolerance already absorbs the pilot's drift. Tests: the writer
+  rule (replace, one-way, manual) and a FIT import onto a Strava-created
+  evening activity that moves it to the correct local day with no conflict.
 - **Manual write coverage, equipment and selectors.** `race-result`,
   `threshold`, `period` and `equipment` append an `edit_log` row per changed
   field and have a `history` command; triage `(v)`/`(t)` log too.
@@ -378,6 +390,13 @@ on.
 
 ## Waiting on
 
+- **Athlete2 timezone pilot.** The rule and its tests are done; the acceptance
+  runs in the athlete2 clone, whose database and FIT archive live there.
+  Re-run the 2022 pilot on a copy: tz conflicts 192 → 0, elevation and timing
+  unchanged, `verify_canonical` drift 0, manual offsets still win — then the
+  bulk FIT import can run year by year. Evidence and caveats:
+  `docs/ATHLETE2_RUNBOOK.md` finding 1 and section 2c in that clone (a bulk
+  FIT import still needs the missing archive files from finding 3).
 - **Historical refurbishment.** The read-only audit is done; the
   comment/tag workout proposals and triage actions start after the Runalyze
   import settles.

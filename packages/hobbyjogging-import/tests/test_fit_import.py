@@ -536,6 +536,61 @@ class FitImporterTests(unittest.TestCase):
         self.assertEqual(0, links[1]["is_primary"])
         self.assertEqual("temporal_overlap", links[1]["match_method"])
 
+    def test_a_fit_import_corrects_a_stravas_utc_day_and_offset(self):
+        strava_id = self.importer.writer.upsert_source_record(
+            source="strava",
+            record_type="activity",
+            external_id="strava-1",
+            checksum="strava-checksum",
+            import_run_id=self.importer.writer.start_import_run("strava"),
+        )
+        self.importer.writer.upsert_activity(
+            "strava-1",
+            {
+                "local_date": "2026-10-01",
+                "started_at_utc": "2026-10-01T22:30:00Z",
+                "tz_offset_min": 0,
+                "sport": "run",
+                "name": "Evening run",
+                "duration_s": 3600,
+                "elapsed_s": 3700,
+                "distance_m": 10000,
+            },
+            source="strava",
+            source_record_id=strava_id,
+        )
+        self.importer.writer.link_activity_source(
+            "strava-1",
+            strava_id,
+            match_method="created",
+        )
+
+        path = self._file("night.fit", b"night")
+        summary = self._import(
+            [
+                _summary(
+                    path,
+                    start_utc="2026-10-01T22:30:00Z",
+                    local_start="2026-10-02T00:30:00+02:00",
+                )
+            ]
+        )
+
+        self.assertEqual(1, summary.activities_matched)
+        row = self.conn.execute(
+            "SELECT local_date, tz_offset_min, name FROM activities"
+        ).fetchone()
+        self.assertEqual("2026-10-02", row["local_date"])
+        self.assertEqual(120, row["tz_offset_min"])
+        self.assertEqual("Evening run", row["name"])
+        self.assertEqual(
+            [],
+            self.importer.writer.review_items(
+                category="field_conflict",
+                status="open",
+            ),
+        )
+
     def test_ambiguous_match_is_reported_and_not_merged(self):
         for activity_id in ("a1", "a2"):
             self.conn.execute(
