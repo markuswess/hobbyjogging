@@ -5,10 +5,18 @@ Updated 2026-12-07.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line CI budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 17–19 are small follow-ups; 20–22 are the next report
+14 is an open idea; 17–18 are small follow-ups; 20–22 are the next report
 features.
 
 ## Done
+
+- **Gear mileage uses one km scale per category.** `plot_equipment` is now a
+  stacked-panel figure: shoes, bikes and other each get their own horizontal
+  km axis, so a high-mileage bike no longer compresses the shoes. Category
+  colours, retired fades, target markers and legend grouping are unchanged;
+  a category with one item still renders. The Gear tab and
+  `charts.sh equipment` share the same figure; the single-item monthly chart
+  is unchanged.
 
 - **Session links use the title, not the description.** The shared session
   renderer now prints `Strava: title (link)`; the description is only a
@@ -689,9 +697,9 @@ primary/secondary role, so the item page names the other gear; exposing
 Numbers are stable identifiers and are not reused:
 `docs/ARCHITECTURE.md` and the import queue point at "reports item 15", so a
 finished item leaves its number empty instead of shifting every later
-pointer. Items 1, 5, 6, 13, 15, 16 and 18 are such gaps (6: the social-text
-policy is settled in `AGENTS.md` — social-only unless a source target
-promotes it).
+pointer. Items 1, 5, 6, 13, 15, 16, 18 and 19 are such gaps (6: the
+social-text policy is settled in `AGENTS.md` — social-only unless a source
+target promotes it).
 
 2. **Route grouping.** Group activities by route so pace, HR and efficiency
    compare like-for-like, with a route page listing its best efforts. The
@@ -855,21 +863,6 @@ promotes it).
       measured sample overrides the fallback; a fallback outside 35–70 is
       rejected; the aggregates exclude it.
 
-19. **Separate km scales for shoes and bikes on the gear mileage chart.**
-    `plot_equipment` draws every item on one horizontal km axis, so a bike
-    with thousands of km compresses every shoe (~800 km) into a sliver. Split
-    the chart into one panel per category (shoe/bike/other) with its own km
-    axis, or render one figure per category; keep the category colours, the
-    retired fade and the per-item target markers. The per-item
-    monthly/cumulative chart is single-item and stays as is.
-    - **Parity**: the Gear tab and `charts.sh equipment` render the same
-      panels; the CLI may write one figure with stacked subplots or one image
-      per category, as long as the numbers and grouping match.
-    - **Tests**: each category gets its own axis/panel; a shoe and a bike do
-      not share an x-range; the target marker stays on its item; a category
-      with one item still renders.
-    - **No schema.**
-
 20. **Marathon build tab.** The Performance tab has a `marathon-builds` table
     (volume · time · fast · quality per week). Promote it to a dedicated tab:
     one card per build with a weekly chart (actual vs planned), the key
@@ -937,6 +930,8 @@ Covered now:
 - execution adjustment: device and sheet splits, the no-split fallback, the
   75 % closure, GAP/gain routes, the weather factor, 5k/10k left actual, and
   the CLI flag's adjusted note;
+- gear chart: one panel and x-axis per category, a single-item category,
+  the target marker on its item's panel, and the retired fade;
 - social links: title plus link only, description-only fallback, a URL-only
   link, and an empty row skipped;
 - incomplete today: distance, time, zone and load series end yesterday, a

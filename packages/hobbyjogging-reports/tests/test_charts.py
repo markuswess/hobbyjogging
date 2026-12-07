@@ -1946,8 +1946,14 @@ class EquipmentChartTests(unittest.TestCase):
             self.assertTrue(output.exists())
 
         html = plot_equipment(stats, "", as_html=True)
+        data = plotly_data(html)
+        bars = [trace for trace in data if trace.get("type") == "bar"]
+        target = next(trace for trace in data if trace.get("name") == "target")
+
         self.assertIn("target", html)
         self.assertIn("Demo Shoe", html)
+        self.assertEqual(bars[0]["xaxis"], target["xaxis"])
+        self.assertEqual([800.0], target["x"])
 
     def test_equipment_chart_groups_categories_with_colours(self):
         stats = [
@@ -1972,13 +1978,12 @@ class EquipmentChartTests(unittest.TestCase):
         data = plotly_data(html)
         traces = [trace for trace in data if trace.get("type") == "bar"]
 
-        # Traces are added bottom-up so shoes sit at the top.
         self.assertEqual(
-            ["Other", "Bikes", "Shoes"],
+            ["Shoes", "Bikes", "Other"],
             [trace["name"] for trace in traces],
         )
         self.assertEqual(
-            ["#9467bd", "#2ca02c", "#1f77b4"],
+            ["#1f77b4", "#2ca02c", "#9467bd"],
             [trace["marker"]["color"][0] for trace in traces],
         )
         self.assertEqual(
@@ -1988,6 +1993,30 @@ class EquipmentChartTests(unittest.TestCase):
                 for trace in traces
             },
         )
+        # Every category has its own panel and km axis.
+        self.assertEqual(
+            ["x", "x2", "x3"],
+            [trace["xaxis"] for trace in traces],
+        )
+
+    def test_equipment_chart_renders_a_single_category(self):
+        stats = [
+            EquipmentStat(
+                equipment=Equipment(id="s", type="shoe", name="Shoe"),
+                sessions=1,
+                distance_m=100000,
+            )
+        ]
+
+        html = plot_equipment(stats, "", as_html=True)
+        bars = [
+            trace
+            for trace in plotly_data(html)
+            if trace.get("type") == "bar"
+        ]
+
+        self.assertEqual(["Shoes"], [trace["name"] for trace in bars])
+        self.assertEqual(["x"], [trace["xaxis"] for trace in bars])
 
     def test_equipment_chart_rejects_empty_data(self):
         with tempfile.TemporaryDirectory() as tmp:

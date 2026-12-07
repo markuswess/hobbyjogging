@@ -33,64 +33,82 @@ def plot_equipment(
     title: str = "Gear mileage by category",
     as_html: bool = False,
 ) -> str:
-    """Horizontal mileage bars grouped and coloured by gear category."""
+    """Horizontal mileage bars, one panel and km axis per gear category."""
     _require_data(stats)
     groups = group_equipment(stats)
     colors_for = EQUIPMENT_CATEGORY_COLORS
     legend_rank = {"shoe": 1, "bike": 2, "other": 3}
-    figure = go.Figure()
+    figure = make_subplots(
+        rows=len(groups),
+        cols=1,
+        shared_xaxes=False,
+        vertical_spacing=0.08,
+        subplot_titles=[label for _key, label, _items in groups],
+    )
+    target_traces = 0
 
-    # Add the groups in reverse so shoes sit at the top of the chart, while
-    # legendrank keeps the legend in shoes/bikes/other order.
-    for key, label, items in reversed(groups):
+    for row, (key, label, items) in enumerate(groups, start=1):
         ordered = list(reversed(items))
         color = colors_for[key]
-        figure.add_bar(
-            x=[stat.distance_m / 1000 for stat in ordered],
-            y=[stat.label for stat in ordered],
-            orientation="h",
-            name=label,
-            marker={
-                "color": [
-                    _fade(color, 0.35) if stat.retired else color
-                    for stat in ordered
-                ],
-            },
-            hovertemplate=(
-                "%{y}<br>%{x:.0f} km<extra></extra>"
-            ),
-            legendrank=legend_rank[key],
-        )
-
-    targets = [stat for stat in stats if stat.target_distance_m]
-    if targets:
         figure.add_trace(
-            go.Scatter(
-                x=[
-                    stat.target_distance_m / 1000
-                    for stat in targets
-                ],
-                y=[stat.label for stat in targets],
-                mode="markers",
-                name="target",
+            go.Bar(
+                x=[stat.distance_m / 1000 for stat in ordered],
+                y=[stat.label for stat in ordered],
+                orientation="h",
+                name=label,
                 marker={
-                    "symbol": "line-ns-open",
-                    "size": 16,
-                    "color": "#111111",
-                    "line": {"width": 2},
+                    "color": [
+                        _fade(color, 0.35) if stat.retired else color
+                        for stat in ordered
+                    ],
                 },
                 hovertemplate=(
-                    "%{y}<br>target %{x:.0f} km<extra></extra>"
+                    "%{y}<br>%{x:.0f} km<extra></extra>"
                 ),
-            )
+                legendrank=legend_rank[key],
+            ),
+            row=row,
+            col=1,
         )
+
+        targets = [
+            stat
+            for stat in items
+            if stat.target_distance_m
+        ]
+
+        if targets:
+            figure.add_trace(
+                go.Scatter(
+                    x=[
+                        stat.target_distance_m / 1000
+                        for stat in targets
+                    ],
+                    y=[stat.label for stat in targets],
+                    mode="markers",
+                    name="target",
+                    showlegend=target_traces == 0,
+                    marker={
+                        "symbol": "line-ns-open",
+                        "size": 16,
+                        "color": "#111111",
+                        "line": {"width": 2},
+                    },
+                    hovertemplate=(
+                        "%{y}<br>target %{x:.0f} km<extra></extra>"
+                    ),
+                ),
+                row=row,
+                col=1,
+            )
+            target_traces += 1
 
     figure.update_xaxes(title_text="km")
     figure.update_layout(
         template="plotly_white",
         title=title,
-        height=max(500, 60 * len(stats) + 180),
-        margin={"l": 170, "r": 30, "t": 70, "b": 100},
+        height=max(600, 60 * len(stats) + 150 * len(groups)),
+        margin={"l": 170, "r": 30, "t": 90, "b": 100},
         legend=_legend_below(),
         hovermode="closest",
     )

@@ -137,8 +137,9 @@ Pages:
   The official race result supplies the distance and time when it has both;
   the measured activity is the fallback and is italicised with a note.
   Results and PBs link to per-race pages with splits and execution details.
-- `gear.html` (Gear) — gear mileage bars grouped and coloured by category
-  (shoes, bikes, other) with target markers and faded retired bars, one table
+- `gear.html` (Gear) — gear mileage bars in one panel per category (shoes,
+  bikes, other) with its own km axis, target markers and faded retired
+  bars, one table
   section per category, per-year coverage with and without gear, a device
   timeline with activity counts, and retirement candidates grouped the same
   way. Every gear row links to `gear/<item>.html`: the item's totals
@@ -377,9 +378,10 @@ stay compact (`1h02`).
   `activity_equipment` → activities: sessions, km, km/month, last used,
   target/wear and retirement candidates, split into shoes, bikes and other
   sections, plus a recording-device table with active periods and activity
-  counts and the same device labels as the Gear tab. The chart groups and
-  colours the same categories; the summary keeps the overall and per-category
-  counts. Shoes without `target_distance_m` use an 800 km default.
+  counts and the same device labels as the Gear tab. The chart keeps the
+  same categories in one panel each with its own km axis; the summary keeps
+  the overall and per-category counts. Shoes without `target_distance_m`
+  use an 800 km default.
   `equipment <item>` (an id or a name substring, ambiguity refused) prints one
   item's page as Markdown: the same totals, a monthly/cumulative mileage
   table, its activities and the co-used gear.
@@ -478,7 +480,7 @@ stay compact (`1h02`).
   rounded away) so one extreme rep cannot flatten the panel; the hover keeps
   the full values.
 - **equipment / devices** — the Gear tab's two charts for all history:
-  mileage grouped by gear category, and the recording-device timeline.
+  mileage in one panel per gear category, and the recording-device timeline.
   `equipment --item NAME` draws one item's monthly bars, cumulative line and
   target instead.
 - **weight** — the body-weight card for every stored measurement: points, the
