@@ -5,7 +5,8 @@ Updated 2026-12-03.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line CI budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea, and 16–19 are small follow-ups.
+14 is an open idea; 16–19 are small follow-ups; 20–21 are the next report
+features.
 
 ## Done
 
@@ -878,6 +879,27 @@ promotes it).
       not share an x-range; the target marker stays on its item; a category
       with one item still renders.
     - **No schema.**
+
+20. **Marathon build tab.** The Performance tab has a `marathon-builds` table
+    (volume · time · fast · quality per week). Promote it to a dedicated tab:
+    one card per build with a weekly chart (actual vs planned), the key
+    long-run/quality sessions and the comparison table; keep the CLI parity
+    (`reports.sh marathon-builds` and a chart command). Reuse `marathon_builds`;
+    no new data.
+    - **Tests**: one card per build; planned weeks marked; the chart and table
+      agree; the CLI emits the same numbers.
+
+21. **Adapted paces in the dashboard race prediction and LT speed.** The
+    execution-adjusted HM/M history (`races --execution-adjusted`) is
+    report-only; the dashboard predicts from the base history and the
+    threshold/LT-speed chart plots the raw official race paces. Use the adapted
+    paces in both dashboard surfaces — the race prediction's anchor/band/table
+    and the threshold/LT-speed points — while keeping the base model
+    selectable. Update the race-prediction card's "dashboard stays on the base
+    model" caveat.
+    - **Tests**: the dashboard prediction uses the adjusted times; the
+      threshold/LT-speed points use the adapted paces; the base model is still
+      selectable; the card and the report agree.
 
 ## Tests and docs
 

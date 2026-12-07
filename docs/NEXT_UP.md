@@ -784,6 +784,32 @@ reports item; 28 is the recurring cleanup.
       child inputs; `settings`/`doctor` show the retired capabilities; the
       Runalyze vo2max series ends at the exit date.
 
+89. **Lactate tests** (lab first, then core + import + reports; may need
+    schema). The log has speed/HR test blocks (`Geschw/Puls Test` and the
+    `Leistungstests` splits) but no lactate layer: no mmol/L stages, no
+    LT1/LT2 derivation and no comparison with the threshold snapshots. Start
+    in the lab with one or two tests: read the stages, derive LT1/LT2 (2/4
+    mmol or baseline+1 — the lab decides), and compare the resulting speed
+    and HR with the threshold in force. If it passes the gate, add the test
+    stages as an input (sheet columns and/or a manual `lactate-test` surface),
+    a small curve/detail report and the threshold comparison. Not small:
+    likely an additive schema and a backfill; never invent a missing lactate
+    value.
+    - **Acceptance**: a test's stages and derived LT1/LT2 are stored and
+      rendered; the comparison names the threshold snapshot; a test without
+      lactate values is reported, not guessed; a re-import is idempotent.
+
+90. **Opt-out races for performance predictions** (core + import + reports;
+    additive schema). A race run as a workout (not all out) still feeds the
+    race prediction and the LT-speed/threshold race-pace points. Add a manual
+    per-result flag (`performance_excluded` 0/1, default 0), settable through
+    the `race-result` surface and preserved by the overlay/rebuild.
+    `race_prediction`, its anchor/fit and the threshold race-pace points skip
+    flagged races; the results and PB tables keep them, labelled "not all
+    out". The decision is manual, never inferred from the split or weather.
+    - **Tests**: the prediction fit ignores a flagged race; the PB keeps it; a
+      rebuild preserves the flag; the label renders; a re-run is a no-op.
+
 23. **Portability for a second user** (core + import + reports + CI; phase 2 —
     the acceptance checklist for the phase-2 exit test). The model is portable
     already: canonical activity, owner-based fields with ranked exceptions, the
