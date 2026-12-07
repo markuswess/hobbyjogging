@@ -11,6 +11,8 @@ from .averages import (
     DEFAULT_AVERAGE_WINDOWS,
     _average_rows,
     _extend_series,
+    _measured_end,
+    _series_cutoff,
     average_warmup_days,
 )
 from .common import RUN_TYPES, week_start
@@ -106,6 +108,7 @@ def load_metrics(
     events: list[Event] | None = None,
     projected_end: date | None = None,
     projection_start: date | None = None,
+    today: date | None = None,
 ) -> list[LoadPoint]:
     """Return daily load with base, fitness, and fatigue EWMAs.
 
@@ -128,12 +131,19 @@ def load_metrics(
         and projected_end is not None
         and projected_end > projection_start
     )
-    series_end = projection_start if projected else end
+    cutoff = _series_cutoff(
+        end,
+        projection_start,
+        projected,
+        today,
+    )
+    measured_end = _measured_end(activities, cutoff, today)
+    planned_start = cutoff + timedelta(days=1)
 
     warm_start = start - timedelta(days=warmup_days)
-    series = daily_run_load(activities, warm_start, series_end)
+    series = daily_run_load(activities, warm_start, measured_end)
     total_by_day = dict(
-        daily_training_load(activities, warm_start, series_end)
+        daily_training_load(activities, warm_start, measured_end)
     )
     cross = [
         (day, max(0.0, total_by_day.get(day, 0.0) - value))
@@ -143,11 +153,21 @@ def load_metrics(
     if projected:
         planned_run, planned_cross = daily_planned_load_split(
             events,
-            series_end + timedelta(days=1),
+            planned_start,
             projected_end,
         )
-        series = _extend_series(series, planned_run, projected_end)
-        cross = _extend_series(cross, planned_cross, projected_end)
+        series = _extend_series(
+            series,
+            planned_run,
+            projected_end,
+            start=planned_start,
+        )
+        cross = _extend_series(
+            cross,
+            planned_cross,
+            projected_end,
+            start=planned_start,
+        )
     else:
         projection_start = None
 
@@ -184,6 +204,7 @@ def distance_averages(
     events: list[Event] | None = None,
     projected_end: date | None = None,
     projection_start: date | None = None,
+    today: date | None = None,
 ) -> list[DistancePoint]:
     """Return daily running distance with its three EWMAs.
 
@@ -202,20 +223,28 @@ def distance_averages(
         and projected_end is not None
         and projected_end > projection_start
     )
-    series_end = projection_start if projected else end
+    cutoff = _series_cutoff(
+        end,
+        projection_start,
+        projected,
+        today,
+    )
+    measured_end = _measured_end(activities, cutoff, today)
+    planned_start = cutoff + timedelta(days=1)
 
     warm_start = start - timedelta(days=warmup_days)
-    series = daily_run_distance(activities, warm_start, series_end)
+    series = daily_run_distance(activities, warm_start, measured_end)
 
     if projected:
         series = _extend_series(
             series,
             daily_planned_distance(
                 events,
-                series_end + timedelta(days=1),
+                planned_start,
                 projected_end,
             ),
             projected_end,
+            start=planned_start,
         )
     else:
         projection_start = None

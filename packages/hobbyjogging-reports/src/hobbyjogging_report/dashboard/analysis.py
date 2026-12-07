@@ -131,6 +131,7 @@ def build_analysis_section(
         events=events,
         projected_end=plan_end,
         projection_start=end,
+        today=end,
     )
     volume_html = (
         plot_volume(
@@ -160,6 +161,7 @@ def build_analysis_section(
         events=events,
         projected_end=plan_end,
         projection_start=end,
+        today=end,
     )
     hard_points = time_averages(
         activities,
@@ -171,6 +173,7 @@ def build_analysis_section(
         projected_end=plan_end,
         projection_start=end,
         zones=(3, 4),
+        today=end,
     )
     time_html = (
         plot_time(
@@ -188,6 +191,7 @@ def build_analysis_section(
                 events=events,
                 projected_end=plan_end,
                 projection_start=end,
+                today=end,
             ),
             zone_window_days=windows.base,
             planned_time=planned_time,
@@ -208,6 +212,7 @@ def build_analysis_section(
         events=events,
         projected_end=plan_end,
         projection_start=end,
+        today=end,
     )
     load_html = (
         plot_load(

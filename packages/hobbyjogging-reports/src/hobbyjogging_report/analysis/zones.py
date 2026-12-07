@@ -11,6 +11,8 @@ from .averages import (
     DEFAULT_AVERAGE_WINDOWS,
     _average_rows,
     _extend_series,
+    _measured_end,
+    _series_cutoff,
     average_warmup_days,
 )
 from .common import (
@@ -95,6 +97,7 @@ def time_averages(
     projected_end: date | None = None,
     projection_start: date | None = None,
     zones: tuple[int, ...] | None = None,
+    today: date | None = None,
 ) -> list[TimePoint]:
     """Return daily running time with its three EWMAs.
 
@@ -116,17 +119,24 @@ def time_averages(
         and projected_end is not None
         and projected_end > projection_start
     )
-    series_end = projection_start if projected else end
+    cutoff = _series_cutoff(
+        end,
+        projection_start,
+        projected,
+        today,
+    )
+    measured_end = _measured_end(activities, cutoff, today)
+    planned_start = cutoff + timedelta(days=1)
 
     warm_start = start - timedelta(days=warmup_days)
 
     if zones is None:
-        series = daily_run_time(activities, warm_start, series_end)
+        series = daily_run_time(activities, warm_start, measured_end)
     else:
         zone_series = daily_zone_time(
             activities,
             warm_start,
-            series_end,
+            measured_end,
             zone_count=max(zones),
         )
         series = [
@@ -138,7 +148,7 @@ def time_averages(
         if zones is None:
             planned = daily_planned_time(
                 events,
-                series_end + timedelta(days=1),
+                planned_start,
                 projected_end,
             )
         else:
@@ -146,13 +156,18 @@ def time_averages(
                 (day, sum(values[index - 1] for index in zones))
                 for day, values in daily_planned_zone_time(
                     events,
-                    series_end + timedelta(days=1),
+                    planned_start,
                     projected_end,
                     zone_count=max(zones),
                 )
             ]
 
-        series = _extend_series(series, planned, projected_end)
+        series = _extend_series(
+            series,
+            planned,
+            projected_end,
+            start=planned_start,
+        )
     else:
         projection_start = None
 
@@ -252,6 +267,7 @@ def zone_time_averages(
     projected_end: date | None = None,
     projection_start: date | None = None,
     kind: str | None = "pace",
+    today: date | None = None,
 ) -> list[ZoneAveragePoint]:
     """Return one EWMA series per pace zone for the selected window.
 
@@ -270,20 +286,27 @@ def zone_time_averages(
         and projected_end is not None
         and projected_end > projection_start
     )
-    series_end = projection_start if projected else end
+    cutoff = _series_cutoff(
+        end,
+        projection_start,
+        projected,
+        today,
+    )
+    measured_end = _measured_end(activities, cutoff, today)
+    planned_start = cutoff + timedelta(days=1)
 
     warm_start = start - timedelta(days=warmup_days)
     series = daily_zone_time(
         activities,
         warm_start,
-        series_end,
+        measured_end,
         zone_count=zone_count,
     )
 
     if projected:
         series = series + daily_planned_zone_time(
             events,
-            series_end + timedelta(days=1),
+            planned_start,
             projected_end,
             kind=kind,
             zone_count=zone_count,

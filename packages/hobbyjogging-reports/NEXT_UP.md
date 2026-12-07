@@ -1,6 +1,6 @@
 # Next up: reports package
 
-Updated 2026-12-03.
+Updated 2026-12-07.
 
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line CI budget), and root
@@ -9,6 +9,16 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 features.
 
 ## Done
+
+- **Incomplete today no longer dips the analysis averages.** The daily
+  distance, time, zone-time and load series now end at yesterday while today
+  has no run yet and start the planned projection tomorrow; an activity today
+  includes today, and a rest day inside the window still counts as zero. The
+  weekly bars keep covering the current week. `build_analysis_section` passes
+  its tab end and the chart commands pass today, so the Analysis tab and
+  `charts.sh volume|time|load` agree; a historical `--to` still includes its
+  own endpoint. Shared helpers `_series_cutoff` and `_measured_end` live in
+  `analysis/averages.py`.
 
 - **Execution-adjusted race history.** `execution_adjusted_time` removes
   pacing, route and temperature from one long race: close 75 % of a positive
@@ -635,24 +645,7 @@ this list keeps the recent decisions only.
 
 ## Bugs
 
-- **The analysis averages dip on a day with no run yet.** The daily EWMA
-  series end at `end` (today), so an activity-free today is a measured zero:
-  on the live DB (2026-12-04, no run) the 7-day average drops 9.83 → 8.52,
-  the 42-day 10.27 → 10.02 and the 182-day 9.97 → 9.91, then the projected
-  plan starts from that dip. The Analysis tab reads it as a real drop.
-  - **Fix**: while today has no activity, end the measured series at
-    yesterday (or carry the previous value) and start the projection from
-    tomorrow; include today as soon as it has an activity. Keep the weekly
-    bars showing today. A quiet day earlier in the window still counts as
-    zero.
-  - **Scope**: `distance_averages`, `time_averages`, `zone_time_averages`
-    and `load_metrics` (the load chart has the same incomplete-day dip), so
-    the CLI charts and the dashboard agree. No schema.
-  - **Repro**: a DB with runs through yesterday and none today; the Analysis
-    tab and `charts.sh volume|time|load` show the right-edge dip.
-  - **Tests**: no activity today → the last measured point is yesterday (or
-    unchanged) and the projection starts tomorrow; an activity today → today
-    is included; a zero day inside the window still counts.
+_None._
 
 ## Handed off: device identity
 
@@ -935,6 +928,9 @@ Covered now:
 - execution adjustment: device and sheet splits, the no-split fallback, the
   75 % closure, GAP/gain routes, the weather factor, 5k/10k left actual, and
   the CLI flag's adjusted note;
+- incomplete today: distance, time, zone and load series end yesterday, a
+  run today is included, an inner rest day still counts, and the
+  projection starts tomorrow;
 - race prediction: the synthetic exponent/anchor recovery, band ordering,
   sparse history, no long race, trail/ultra/relay/hill exclusion, unknown
   elevation, the 5k-PB shock, and the report's trial-vs-fallback switch;

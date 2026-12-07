@@ -61,7 +61,10 @@ Pages:
   (`--analysis-days`, default 731). Runs with stored ambient weather carry the
   temperature and wind in their hover and the chart notes how many runs have
   it and the range those cover. A row without an ambient temperature is not
-  drawn, so the watch reading never becomes a weather point. The next 42 days are drawn as well: planned
+  drawn, so the watch reading never becomes a weather point. While today
+  has no run yet, the measured lines end yesterday and the plan projection
+  starts tomorrow; the weekly bars still include the current week. The
+  next 42 days are drawn as well: planned
   weeks as faded, hatched bars in the running-volume colour (stacked on the
   current week's actual bar), planned zone bars in the same faded zone colours
   as the actuals in both the time and share panels (the current week's plan

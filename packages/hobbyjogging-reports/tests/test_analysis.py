@@ -1861,5 +1861,147 @@ class Vo2maxComparisonTests(unittest.TestCase):
         self.assertEqual([], methods.races)
 
 
+class IncompleteCurrentDayTests(unittest.TestCase):
+    """Today without a run must not update the measured daily averages."""
+
+    def _run(self, day, **overrides):
+        values = {
+            "id": f"run-{day}",
+            "date": day,
+            "type": "run",
+            "distance_m": 10000,
+            "duration_s": 3600,
+            "training_load": 100,
+            "pace_zone_times": [900, 900, 900, 900],
+        }
+        values.update(overrides)
+        return Activity(**values)
+
+    def test_distance_averages_end_yesterday_when_today_is_empty(self):
+        today = D + timedelta(days=2)
+        points = distance_averages(
+            [self._run(D), self._run(D + timedelta(days=1))],
+            D,
+            today,
+            warmup_days=10,
+            today=today,
+        )
+
+        self.assertEqual(
+            [D, D + timedelta(days=1)],
+            [point.date for point in points],
+        )
+
+    def test_distance_averages_include_today_with_a_run(self):
+        today = D + timedelta(days=2)
+        points = distance_averages(
+            [self._run(D), self._run(D + timedelta(days=1)), self._run(today)],
+            D,
+            today,
+            warmup_days=10,
+            today=today,
+        )
+
+        self.assertEqual(today, points[-1].date)
+        self.assertEqual(10.0, points[-1].distance_km)
+
+    def test_an_inner_rest_day_still_counts_as_zero(self):
+        today = D + timedelta(days=3)
+        points = distance_averages(
+            [
+                self._run(D),
+                self._run(D + timedelta(days=2)),
+            ],
+            D,
+            today,
+            warmup_days=10,
+            today=today,
+        )
+
+        self.assertEqual(D + timedelta(days=1), points[1].date)
+        self.assertEqual(0.0, points[1].distance_km)
+        self.assertNotIn(today, [point.date for point in points])
+
+    def test_projection_starts_after_an_empty_today(self):
+        today = D + timedelta(days=2)
+        events = [
+            Event(date=today, type="run", distance_m=10000),
+            Event(
+                date=today + timedelta(days=1),
+                type="run",
+                distance_m=10000,
+            ),
+        ]
+        points = distance_averages(
+            [self._run(D), self._run(D + timedelta(days=1))],
+            D,
+            today,
+            warmup_days=10,
+            events=events,
+            projected_end=today + timedelta(days=1),
+            projection_start=today,
+            today=today,
+        )
+
+        dates = [point.date for point in points]
+        self.assertNotIn(today, dates)
+        self.assertTrue(points[-1].projected)
+        self.assertEqual(today + timedelta(days=1), points[-1].date)
+
+    def test_an_empty_plan_still_projects_from_tomorrow(self):
+        today = D + timedelta(days=2)
+        points = distance_averages(
+            [self._run(D), self._run(D + timedelta(days=1))],
+            D,
+            today,
+            warmup_days=10,
+            events=[],
+            projected_end=today + timedelta(days=1),
+            projection_start=today,
+            today=today,
+        )
+
+        self.assertNotIn(today, [point.date for point in points])
+        self.assertEqual(today + timedelta(days=1), points[-1].date)
+        self.assertTrue(points[-1].projected)
+
+    def test_time_averages_end_yesterday_when_today_is_empty(self):
+        today = D + timedelta(days=2)
+        points = time_averages(
+            [self._run(D), self._run(D + timedelta(days=1))],
+            D,
+            today,
+            warmup_days=10,
+            today=today,
+        )
+
+        self.assertEqual(D + timedelta(days=1), points[-1].date)
+
+    def test_zone_time_averages_end_yesterday_when_today_is_empty(self):
+        today = D + timedelta(days=2)
+        points = zone_time_averages(
+            [self._run(D), self._run(D + timedelta(days=1))],
+            D,
+            today,
+            window_days=7,
+            warmup_days=10,
+            today=today,
+        )
+
+        self.assertEqual(D + timedelta(days=1), points[-1].date)
+
+    def test_load_metrics_end_yesterday_when_today_is_empty(self):
+        today = D + timedelta(days=2)
+        points = load_metrics(
+            [self._run(D), self._run(D + timedelta(days=1))],
+            D,
+            today,
+            warmup_days=10,
+            today=today,
+        )
+
+        self.assertEqual(D + timedelta(days=1), points[-1].date)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -60,6 +60,7 @@ def run_volume_chart(
         events=events,
         projected_end=planned_chart_end,
         projection_start=end,
+        today=date.today(),
     )
 
     path = plot_volume(
@@ -161,6 +162,7 @@ def run_time_chart(
         events=events,
         projected_end=planned_chart_end,
         projection_start=end,
+        today=date.today(),
     )
     hard_points = time_averages(
         activities,
@@ -169,6 +171,7 @@ def run_time_chart(
         windows=windows,
         warmup_days=warmup_days,
         zones=(3, 4),
+        today=date.today(),
     )
     zone_window_days = getattr(windows, zone_window)
     zone_points = zone_time_averages(
@@ -182,6 +185,7 @@ def run_time_chart(
         projected_end=planned_chart_end,
         projection_start=end,
         kind=TIME_ZONE_KIND,
+        today=date.today(),
     )
     planned_zone_weeks = weekly_planned_time_by_zone(
         events,
@@ -348,6 +352,7 @@ def run_load_chart(
         warmup_days=warmup_days,
         events=events,
         projected_end=planned_end,
+        today=date.today(),
     )
 
     planned_run, planned_cross = daily_planned_load_split(

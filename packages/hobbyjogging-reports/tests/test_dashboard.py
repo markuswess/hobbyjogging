@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import unittest
@@ -33,6 +34,12 @@ from support import FakeSource, activity_factory, make_interval
 
 TODAY = date(2026, 11, 9)
 activity = activity_factory()
+
+
+def _plotly_data(html):
+    index = html.index("Plotly.newPlot(")
+    data, _ = json.JSONDecoder().raw_decode(html[html.index("[", index):])
+    return data
 
 
 def _source(*, weight=78.0, retired=False):
@@ -796,6 +803,42 @@ class DashboardBuildTests(unittest.TestCase):
             recovery,
         )
         self.assertIn("2 of 60 days have wellness data", recovery)
+
+    def test_analysis_averages_stop_at_yesterday_without_a_run(self):
+        activities = [
+            activity(
+                id="yesterday",
+                date=TODAY - timedelta(days=1),
+                duration_s=3600,
+                distance_m=10000,
+                training_load=50,
+            )
+        ]
+
+        section = build_analysis_section(
+            FakeSource(activities=activities),
+            start=TODAY - timedelta(days=30),
+            end=TODAY,
+        )
+
+        for html, name in (
+            (section.volume_html, "182d avg (weekly)"),
+            (section.time_html, "182d avg (weekly)"),
+            (section.load_html, "Base (182d)"),
+        ):
+            traces = [
+                trace
+                for trace in _plotly_data(html)
+                if trace.get("name") == name
+                and trace.get("x")
+                and trace["x"][-1] <= TODAY.isoformat()
+            ]
+            self.assertTrue(traces, name)
+            self.assertEqual(
+                (TODAY - timedelta(days=1)).isoformat(),
+                traces[0]["x"][-1],
+                name,
+            )
 
     def test_analysis_streaks_use_all_history(self):
         old_start = TODAY - timedelta(days=100)
