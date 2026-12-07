@@ -9,7 +9,7 @@ Compatibility is stated as "requires schema ≥ N, migrates to M". The database
 records its own `PRAGMA user_version`, migrations are forward-only, and
 `migrate()` refuses a database newer than the code.
 
-## Unreleased — 0.3.1
+## 0.3.1 — 2026-12-07
 
 Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
 
@@ -55,6 +55,25 @@ Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
   vocabulary; the linked FIT file for that activity reports `kayaking`, so a
   recompute canonicalizes the stored value and the Strava/FIT disagreement
   disappears.
+- `tz_offset_min` and `local_date` rank Intervals, FIT, Runalyze, then
+  Strava. A bulk FIT import replaces a Strava export's account timezone (0 for
+  a UTC account) and moves the local day; manual values still win and Strava
+  can never displace a device. `started_at_utc` is unchanged.
+- A Strava shoe row with an empty `Schuhname` is named from brand + model,
+  and an activity's gear string resolves against the short name, `brand
+  model` and the full label. On the athlete2 copy: 34 shoes (was 2), 1,710
+  shoe links, 0 duplicate rows.
+
+### FIT import
+
+- A multi-valued HR `event_timestamp` no longer aborts the parse: the custom
+  data processor leaves the timestamp as decoded, so `--inspect` and the
+  importer read the file. A 147-byte synthetic FIT covers the upstream
+  `TypeError`.
+- FIT matching applies the Runalyze distance ladder (5 % or 100 m): one
+  agreeing candidate links, several stay ambiguous, a mismatch opens
+  `ambiguous_match` with `reason=distance_mismatch`, and a contained segment
+  or a row without distance keeps every candidate.
 
 ### Athlete-2 P1 fixes
 
@@ -111,6 +130,12 @@ Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
 - `workout_classification_evidence_v1` applies that policy once. On the copy
   it accepted 276 tag refinements, closed 273 items by policy, and left 0
   open `workout_classification` items; a second run is a no-op.
+- Sport precedence: a generic incoming sport (`other`, `training`, `workout`)
+  never displaces a specific owner, a specific child refines its family base
+  (`ride` ← `virtual_ride`/`mtb_ride`/`gravel_ride`, `run` ←
+  `track_run`/`treadmill_run`/`trail_run`/`virtual_run`), a base never
+  replaces its child, and a cross-family or equally specific value stays a
+  conflict. A pure placeholder never displaces `training`.
 
 ### Comments
 
@@ -138,6 +163,12 @@ Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
   real-DB copy found 396 outdoor activities, 385 cells to fetch and 2 missing
   coordinates.
 
+### Wellness
+
+- `garmin wellness` treats a non-JSON HRV or weight-range response as a
+  warning and still writes the day's resting HR, sleep and steps instead of
+  rolling the whole run back.
+
 ### Gear
 
 - `equipment link <activity> <equipment> [--role primary|secondary]` appends a
@@ -152,6 +183,13 @@ Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
   view, so a secondary trailer contributes its sessions and km. The gear
   report already reads all activity links; the view now agrees.
 
+### Data tasks
+
+- `derived_zone_configs_current` refreshes zone times whenever an activity
+  has a config and laps, not only when the config was just assigned. A bulk
+  FIT import now fills the zone times for the athlete2 runs whose configs
+  predated the laps; a second run is a no-op.
+
 ### Reports
 
 - `reports.sh event <id|date>` renders a planned session through the same
@@ -161,6 +199,12 @@ Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
   untyped notes are skipped and review-excluded activities need
   `--include-review`. `match_planned_events` is shared with the activities tab
   and the event pages.
+- The race model is a time-weighted log-log fit with a PB-progression band;
+  the `races` report and the dashboard plots show its anchor and the
+  trial-vs-fallback switch. Trail and Other races stay out of the fit and out
+  of the threshold race-pace markers.
+- `races` gains the execution-adjusted race history (device and sheet splits,
+  the no-split fallback) beside the official result.
 
 ## 0.3.0 — 2026-11-25 (phase 3: trustworthy data)
 

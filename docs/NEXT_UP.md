@@ -1,6 +1,6 @@
 # Status and next steps
 
-Updated 2026-12-04.
+Updated 2026-12-07.
 
 ## Done
 
@@ -9,6 +9,15 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md), metric cards in
 [METRICS.md](METRICS.md), and each package's own list in
 `packages/*/NEXT_UP.md`.
 
+- **Phase 3 close — session 5 (2026-12-07).** The manual overlay was
+  re-exported (137 manual fields, 555 workout sets, 42 equipment links, 39
+  exclusions, 1,365 review answers). `verify_canonical`: 4,135 activities,
+  68,205 fields, 0 drift / dangling / unmapped. The rebuild proof passed:
+  4,135 activities, 90,970 values, 0 drift / missing / extra, 39/39
+  exclusions, 2,881 FIT files present, empty canonical diff. Baseline: 0 open
+  review items, 0 hidden, 4,135 activities; the known coverage gaps (no load
+  1,245, no pace zones 1,137, no HR zones 565, weather 0% in 2018) are
+  unchanged. Tagged **0.3.1**.
 - **Local-time authority (2026-12-04).** `tz_offset_min` and `local_date`
   rank Intervals, FIT, Runalyze, then Strava, so a device offset replaces a
   Strava export's account timezone (0 for a UTC account) and the local day
@@ -364,7 +373,8 @@ passed; its two findings — **55** (subT selection and the derived table) and
 
 ### Phase 3: trustworthy data
 
-Phase 3 is current (since 2026-11-24). **45** (readability baseline), **34**
+Phase 3 is complete (2026-12-07); it was current since 2026-11-24. **45**
+(readability baseline), **34**
 (manual overlay + rebuild proof), **37**'s audit and evidence proposals,
 **43**'s tag lexicon, the CLI write surface, **38/35** (session metrics),
 **21** (sheet leftovers), **42** (duplicates), **47** (time-zone integrity),
@@ -375,8 +385,9 @@ comment evidence **74** is done, Open-Meteo ambient weather **76** is done,
 and Leistungstests **78** is done. Place tags **73** are parked for the lab
 and the bike mapping **77** waits for the browser editor (item 65); neither
 blocks phase 3. The CLI brush ran on 2026-11-27: every pass in
-[DATA_BRUSH.md](DATA_BRUSH.md) is workable through the CLI, and the pass-9
-close (overlay export, rebuild proof, baseline, tag 0.3.1) remains. All four
+[DATA_BRUSH.md](DATA_BRUSH.md) is workable through the CLI, and session 5
+closed the brush on 2026-12-07 (overlay, rebuild proof, baseline, tag 0.3.1 —
+see the Done entry). All four
 athlete-2 bug reports (82–85) are fixed.
 The localhost browser moved to phase 4 (item 65).
 
@@ -410,8 +421,8 @@ takes these root items:
 Manual work stays with the athlete: the bike period mapping for 77 (after the
 browser), the pre-2019 threshold snapshots (`threshold add`), the 41 trail
 and 7 illness decisions, and item 739.
-Close the brush with session 5: `export-manual`, `rebuild --source DB`,
-`verify_canonical`, the new baseline, tag 0.3.1.
+Session 5 closed the brush on 2026-12-07: the overlay, rebuild proof,
+`verify_canonical`, baseline and tag 0.3.1 are recorded in the Done entry.
 
 **Athlete-2 bug reports (2026-11-28).** The second athlete's database exposed
 four cross-package bugs. **82** (Runalyze transient timeouts), **83**
@@ -428,8 +439,8 @@ conflicts. The pilot acceptance waits on the clone's missing FIT files
 ### Phase 4: durable and more reach
 
 Parked: 13 homelab, 14 platform independence, 25 coaching, 27 performance, the
-Strava API, the stream half of 38, and the **localhost write UI** (65). Ordered
-only when phases 1–3 are done.
+Strava API, the stream half of 38, and the **localhost write UI** (65). Phase
+3 is complete, so phase 4 is next; it stays parked until ordered.
 
 Item 40 is closed (see its entry): the recording sources keep `enabled`, so
 there is no create policy to wire. Item 41 (device identity) landed as a bug
