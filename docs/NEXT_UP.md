@@ -810,6 +810,33 @@ reports item; 28 is the recurring cleanup.
     - **Tests**: the prediction fit ignores a flagged race; the PB keeps it; a
       rebuild preserves the flag; the label renders; a re-run is a no-op.
 
+91. **More Garmin recovery metrics** (core + import + reports; additive
+    schema). The Garmin daily summary already carries recovery data the
+    importer drops: body battery (wake, highest, lowest, most recent, during
+    sleep, charged/drained), stress (average, max, qualifier and the
+    rest/low/medium/high durations), respiration (average waking, highest,
+    lowest) and the HRV summary (status, weekly average, baseline, feedback).
+    Sleep score/stages and training readiness are not in the summary; probe
+    the sleep-detail and readiness endpoints on the real account before
+    promising them (the current docstring says sleep detail/score are not
+    exposed).
+    - **Schema**: add the daily scalars to `wellness_days` (nullable, like the
+      existing sleep/SpO2/weight fields), extend `WELLNESS_FIELDS` and the
+      fill-only `upsert_wellness`; keep intraday series in the raw payload. A
+      long `wellness_metrics` table only if the field count grows further.
+      Additive migration. A Garmin sleep score is a different vendor scale, so
+      give it its own column (like `vo2max_garmin`) rather than filling
+      Intervals' `sleep_score`.
+    - **Import**: map the summary fields (Garmin fills NULLs; Intervals stays
+      the day's owner), parse the HRV status/baseline, and add the sleep/
+      readiness endpoints only if the account returns them; a missing endpoint
+      is a warning, not a failed sync.
+    - **Reports**: the Recovery tab/report gains body battery, stress,
+      respiration and HRV status; sleep score/stages/readiness if available.
+      Raw vendor values only, no invented composite; CLI parity.
+    - **Tests**: a summary with the fields fills them; a re-import is a no-op;
+      an Intervals-owned field is not overwritten; missing endpoints warn.
+
 23. **Portability for a second user** (core + import + reports + CI; phase 2 —
     the acceptance checklist for the phase-2 exit test). The model is portable
     already: canonical activity, owner-based fields with ranked exceptions, the
