@@ -5,7 +5,7 @@ Updated 2026-12-07.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line CI budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 17–19 are small follow-ups; 20–21 are the next report
+14 is an open idea; 17–19 are small follow-ups; 20–22 are the next report
 features.
 
 ## Done
@@ -890,6 +890,18 @@ promotes it).
     - **Tests**: the dashboard prediction uses the adjusted times; the
       threshold/LT-speed points use the adapted paces; the base model is still
       selectable; the card and the report agree.
+
+22. **Daniels VDOT in the race tables.** `race_vdot()` already exists in
+    `analysis/vo2max.py` and feeds the VO2max chart, but the race prediction
+    table (`Distance | Predicted | Pace | Range | PB`) and the PB table do
+    not show it. Add a VDOT column: the predicted-time VDOT on every row, and
+    the PB VDOT where a standard-distance PB exists (a compact `pred / PB`
+    column or two columns), in the CLI report and the Performance tab. Only
+    standard road results get a PB VDOT; Trail and Other show `-` because a
+    raw trail time is not a road VDOT. Update the race-prediction card's
+    rendered list.
+    - **Tests**: known 5k/10k/HM/M times map to the expected VDOT; a Trail PB
+      shows `-`; the CLI and dashboard render the same numbers.
 
 ## Tests and docs
 
