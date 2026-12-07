@@ -50,6 +50,10 @@ Rules:
   size. What already exists must be correct before more is added to it.
 - Pick by **impact per unit of effort**, not by list order: the highest-impact,
   lowest-workload item first. The numbering is not a schedule.
+- **Always suggest the next item.** End a finished task or a status report by
+  naming the next item (number and title) from the owning list, chosen by
+  impact per effort; never ask "what next?" without a recommendation. The user
+  still decides.
 - **Small features never wait for a phase.** A bug fix, a dashboard fix, a
   report or column over data already stored, a lab metric that passed the gate,
   or a doc change may be done in its owning package at any time. Not small, so

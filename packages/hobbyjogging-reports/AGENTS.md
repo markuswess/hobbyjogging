@@ -27,3 +27,8 @@ the repo's `docs/AGENTS.md`; this file only adds package workflow.
 - Add or extend the CLI side in the same change and share the
   analysis/formatting code. Never put dashboard-only analysis or formatting
   in the dashboard.
+
+## Reporting
+
+- End a finished task or a status report with the next item from this list
+  (number and title, by impact per effort), not an open question.

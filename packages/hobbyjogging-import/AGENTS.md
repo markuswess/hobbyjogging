@@ -51,3 +51,8 @@ cd packages/hobbyjogging-import/tests && uv run python -m unittest discover -q
 - Test risky operations on a copy (e.g. `/tmp/opencode/`).
 - Keep CLI, importers, and review code consistent with the existing module
   layout (`fit_import.py`, `intervals.py`, `quality.py`, `triage.py`, ...).
+
+## Reporting
+
+- End a finished task or a status report with the next item from this list
+  (number and title, by impact per effort), not an open question.
