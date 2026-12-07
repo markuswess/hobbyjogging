@@ -413,7 +413,8 @@ on.
   Intervals set. Note: `sub Threshold; 5';` normalizes to the whole string and
   the lexicon only knows exact `sub threshold`, so it shows but does not
   classify until a rep-suffix rule is added — keep that as a separate small
-  lexicon item if wanted. No schema change.
+  lexicon item if wanted. No schema change. This is the Runalyze-exit path
+  (root item 88).
 - **Intervals gear/shoes are not imported.** The activity payload carries
   `gear: {id, name: null, primary: null, distance: null}` — an id, no name —
   and the client has no gear endpoint; `activity_equipment` has no `intervals`
@@ -424,7 +425,8 @@ on.
   main athlete's Intervals activity should then appear on the session.
   Acceptance: the test shoe links, no duplicate equipment rows, sheet/manual
   links untouched, a re-run is a no-op. Reuse the Runalyze equipment-link
-  model, so no schema change unless that model needs a new key.
+  model, so no schema change unless that model needs a new key. This is the
+  Runalyze-exit path (root item 88).
 - **Consistency audit** (`review scan --rules consistency`). A dataset-wide
   scan for contradictions between the stored classification and the evidence,
   producing `consistency` review items (info, non-hiding) with a suggestion in

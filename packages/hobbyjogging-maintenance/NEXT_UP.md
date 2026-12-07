@@ -160,6 +160,19 @@ This file records what the package is still waiting on.
 
 ## Next
 
+- **Rebuild child inputs.** The rebuild copies only `import_runs`,
+  `source_records`, `devices`, `equipment`, the activity ids,
+  `activity_sources` and `activity_field_sources`, then applies the manual
+  overlay and recomputes canonical. It does not copy `activity_tags`,
+  `activity_equipment`, `race_results`, `activity_routes`,
+  `activity_workout_methods`/`targets`, `activity_intervals` or
+  `activity_laps`, and the diff only checks canonical fields. A rebuilt
+  database therefore loses the source tags, gear links, race results, routes,
+  workout sets and interval sets; the canonical proof is clean but the clone
+  is not usable. Extend `_copy_structural` and the diff to the child input
+  tables, or document the rebuild as canonical-only. Test that a source tag
+  and a gear link survive a rebuild. No schema change. This is also the
+  Runalyze-exit prerequisite (root item 88).
 - **`thresholds_from_races_v1`** (backfill, idea — the race links exist now;
   still blocked on the lab work settling the derivation). Derive per-era threshold pace
   and LTHR from linked race results, fill the activities where Intervals has

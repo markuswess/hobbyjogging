@@ -440,10 +440,11 @@ conflicts. The pilot acceptance waits on the clone's missing FIT files
 
 Phase 3 was the last gated phase. Work is chunked by urgency:
 
-- **Immediate**: **65** localhost write UI (absorbs **77**), **25** LLM
-  coaching, **27** performance budget, plus the small reports/import items
-  that can land anytime.
-- **Later**: **13** homelab cutover, **14** complete platform independence.
+- **Immediate**: **88** Runalyze exit (tags + gear), **65** localhost write UI
+  (absorbs **77**), **25** LLM coaching, **27** performance budget, plus the
+  small reports/import items that can land anytime.
+- **Later**: **13** homelab cutover, **14** complete platform independence
+  (the Intervals half; the Runalyze half is immediate).
 - **When needed**: the Strava API, per-second streams and extra sources.
 
 Each chunk has its own acceptance; there is no umbrella exit test.
@@ -503,9 +504,10 @@ reports item; 28 is the recurring cleanup.
     streams), so it is backed up beside the database, not instead of it.
 14. **Platform independence** (later; dormant; ingestion unchanged). The
     goal is to stop depending on Intervals.icu as the *system of record* — not
-    to stop using it as transport. The trigger is a paywall or wanting out, so
-    nothing here starts now: Garmin, Intervals and FIT ingestion stay exactly
-    as they are.
+    to stop using it as transport. **The Runalyze tags/gear exit is immediate
+    (item 88); this item covers the remaining Intervals half.** The trigger is
+    a paywall or wanting out, so nothing here starts now: Garmin, Intervals and
+    FIT ingestion stay exactly as they are.
     - **Acceptance test**: for every action taken in Intervals today there is a
       local equivalent, and a reimport cannot undo it.
     - **What is missing**: events are Intervals-authoritative (`upsert_event`
@@ -758,6 +760,29 @@ reports item; 28 is the recurring cleanup.
     - **Acceptance**: every value the athlete2 bulk import produced is
       canonical, mapped, or an explicit accepted passthrough; the sport audit
       has no unexplained values; reports group them consistently.
+
+88. **Runalyze exit: tags and gear** (import + maintenance + reports;
+    immediate chunk). The main athlete still gets tags and gear from Runalyze;
+    Intervals tags and gear are dropped, and Runalyze's vo2max estimate is
+    accepted as lost. The stored Runalyze rows are the historical record, not
+    a live dependency.
+    - **Import the alternatives**: Intervals activity tags and gear (the two
+      import items), so the modern era has a non-Runalyze source; the sheet
+      covers pre-2019 and manual/Strava links the rest.
+    - **Coverage**: audit tags/gear per era; freeze the Runalyze rows as
+      inputs; with Runalyze disabled, a sync must leave the stored coverage
+      unchanged.
+    - **Rebuild**: the child input tables (tags, equipment links, race results,
+      routes, workout sets, intervals/laps) must survive a rebuild, or the
+      rebuild is documented as canonical-only; see the maintenance item.
+    - **Retire**: disable Runalyze `tags`/`gear` in `sources.toml` (then
+      `races`/`vo2max`/`workout_type`/`trimp` as accepted); keep the stored
+      `vo2max_runalyze` series frozen and note it in its metric card. Comments
+      and workout sets are already stored.
+    - **Acceptance**: new activities get tags/gear from Intervals; disabling
+      Runalyze changes no stored tag/gear coverage; the rebuild keeps the
+      child inputs; `settings`/`doctor` show the retired capabilities; the
+      Runalyze vo2max series ends at the exit date.
 
 23. **Portability for a second user** (core + import + reports + CI; phase 2 —
     the acceptance checklist for the phase-2 exit test). The model is portable
