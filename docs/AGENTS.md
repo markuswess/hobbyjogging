@@ -53,7 +53,7 @@ Rules:
 - **Small features never wait for a phase.** A bug fix, a dashboard fix, a
   report or column over data already stored, a lab metric that passed the gate,
   or a doc change may be done in its owning package at any time. Not small, so
-  it follows the phase queue: a schema migration or backfill, a new source, a
+  it follows the ordered queue: a schema migration or backfill, a new source, a
   new write surface, a cross-package contract, or a real-DB write beyond
   triage. A bug fix may still ship an additive, expand-only migration in its
   own session; **bugs first** outranks the queue.

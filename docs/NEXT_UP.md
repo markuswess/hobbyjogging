@@ -389,7 +389,7 @@ blocks phase 3. The CLI brush ran on 2026-11-27: every pass in
 closed the brush on 2026-12-07 (overlay, rebuild proof, baseline, tag 0.3.1 —
 see the Done entry). All four
 athlete-2 bug reports (82–85) are fixed.
-The localhost browser moved to phase 4 (item 65).
+The localhost browser is an immediate chunk (item 65).
 
 Order: **45** (readability baseline, done) → **34** (manual overlay + rebuild
 proof, the safety gate, done) → **37** audit and evidence (done) → the CLI
@@ -436,11 +436,17 @@ account wrote offset 0 and a bulk FIT import would have opened ~2,000
 conflicts. The pilot acceptance waits on the clone's missing FIT files
 (import queue, "Waiting on").
 
-### Phase 4: durable and more reach
+### After phase 3: chunks
 
-Parked: 13 homelab, 14 platform independence, 25 coaching, 27 performance, the
-Strava API, the stream half of 38, and the **localhost write UI** (65). Phase
-3 is complete, so phase 4 is next; it stays parked until ordered.
+Phase 3 was the last gated phase. Work is chunked by urgency:
+
+- **Immediate**: **65** localhost write UI (absorbs **77**), **25** LLM
+  coaching, **27** performance budget, plus the small reports/import items
+  that can land anytime.
+- **Later**: **13** homelab cutover, **14** complete platform independence.
+- **When needed**: the Strava API, per-second streams and extra sources.
+
+Each chunk has its own acceptance; there is no umbrella exit test.
 
 Item 40 is closed (see its entry): the recording sources keep `enabled`, so
 there is no create policy to wire. Item 41 (device identity) landed as a bug
@@ -490,11 +496,12 @@ reports item; 28 is the recurring cleanup.
       the gear category map (two hard-coded IDs that a second athlete does not
       share — root item 23).
 
-13. **Homelab cutover** (phase 4): DB + importer + dashboard generator + static
-    server, periodic backups of the database **and the FIT archive**, Tailscale
+13. **Homelab cutover** (later): DB + importer + dashboard generator +
+    static server, periodic backups of the database **and the FIT archive**,
+    Tailscale
     or basic auth. The archive is the only irreplaceable raw data (per-second
     streams), so it is backed up beside the database, not instead of it.
-14. **Platform independence** (phase 4, dormant; ingestion unchanged). The
+14. **Platform independence** (later; dormant; ingestion unchanged). The
     goal is to stop depending on Intervals.icu as the *system of record* — not
     to stop using it as transport. The trigger is a paywall or wanting out, so
     nothing here starts now: Garmin, Intervals and FIT ingestion stay exactly
@@ -640,9 +647,10 @@ reports item; 28 is the recurring cleanup.
     the review rule only if the steady subset is clean. Evidence belongs in a
     lab script and a metric card first.
 
-65. **Localhost write UI for the data brush** (reports + import; phase 4,
-    after the CLI brush). Phase 3 closes on the CLI; this is the comfort layer
-    for the recurring [data brush](DATA_BRUSH.md), not a general editor.
+65. **Localhost write UI for the data brush** (reports + import; immediate
+    chunk, after the CLI brush). Phase 3 closed on the CLI; this is the
+    comfort layer for the recurring [data brush](DATA_BRUSH.md), not a general
+    editor.
     - **Scope**: queue-first triage (next/skip/resolve/ignore/exclude/accept
       suggestion/pick value/trust source), filters by category/cause/source/
       sport/year and date/name search (item 60), batch actions with a
@@ -851,11 +859,11 @@ reports item; 28 is the recurring cleanup.
       only names the path. Paper references belong to the card that promotes a
       number, not to a shared bibliography; coaching conventions say so.
 
-25. **LLM coaching workflow** (root + reports; phase 4). The workflow exists
-    but lives
-    outside the repo: another model reads the Markdown reports and plans through
-    a terminal agent, discusses them, and writes a coaching note as Markdown
-    that could be shown in the dashboard. Nothing defines where that note lives,
+25. **LLM coaching workflow** (root + reports; immediate chunk). The workflow
+    exists but lives outside the repo: another model reads the Markdown reports
+    and plans through a terminal agent, discusses them, and writes a coaching
+    note as Markdown that could be shown in the dashboard. Nothing defines
+    where that note lives,
     what shape it has, or how the dashboard finds it. ARCHITECTURE already plans
     a deterministic "LLM coaching bundle" and an append-only decision log; this
     item makes the real workflow first-class and feeds that plan.
@@ -905,10 +913,10 @@ reports item; 28 is the recurring cleanup.
       build, a taper, a race, a couple of devices — versus how much to leave
       empty so the "no data" paths stay exercised.
 
-27. **Performance budget** (reports + import; phase 4, watch, do not optimise
-    blindly). Sync and dashboard run times grow with the data. They are not yet
-    a nuisance, so the work is to measure, record and notice — and only
-    optimise when a ceiling is crossed.
+27. **Performance budget** (reports + import; immediate chunk; watch, do not
+    optimise blindly). Sync and dashboard run times grow with the data. They
+    are not yet a nuisance, so the work is to measure, record and notice — and
+    only optimise when a ceiling is crossed.
     - **Baseline** (real DB, 4,136 activities): a full dashboard build takes
       **~5 s and issues 6,803 SQL queries** — 4,457 `activity_intervals` calls,
       219 `activities(start, today)` range loads and 95 lap loads.
@@ -1401,7 +1409,7 @@ owns experimentation, and items 13/14/25 own the eventual home.
   and heat for a race day, from data already stored (lab first, then a card if
   it earns one).
 - **"As-of" reports** — render the log as it looked at a past date; possible
-  because inputs are preserved, expensive, so phase 4 at the earliest.
+  because inputs are preserved, expensive, so later, not an immediate chunk.
 
 ## Notes
 

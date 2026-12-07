@@ -100,11 +100,12 @@ and columns enabled.
 
 ## Where it is going
 
-Four phases, each with an exit test: **works for me** (done), **works for
-someone else** (done — install and configure on a fresh machine), **trustworthy
-data** (current: extract, audit, correct through the CLI) and **durable and
-more reach** (homelab, more sources, streams, the localhost write UI). The
-phase table and the structural rules are in
+Three gated phases, each with an exit test: **works for me** (done), **works
+for someone else** (done — install and configure on a fresh machine) and
+**trustworthy data** (done — extract, audit, correct through the CLI). The work
+after that is chunked: the localhost write UI, the coaching workflow and the
+performance budget can start now; the homelab cutover and platform
+independence come later. The phase table and the structural rules are in
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); the recurring data pass is
 [`docs/DATA_BRUSH.md`](docs/DATA_BRUSH.md); small features and promoted lab
 metrics land whenever they are ready.

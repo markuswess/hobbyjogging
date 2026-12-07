@@ -34,7 +34,13 @@ passed the gate may land in its owning package at any time (see
 | **1. Works for me** | canonical DB, review, every source, reports, dashboard and lab | done 2026-11-19: all imports are in and the reports/dashboard answer the daily questions |
 | **2. Works for someone else** | install and configuration for a second athlete (`init`/`doctor`, `sources.toml` + `.env`, first-run docs, CI, release versioning, lab detach), a declared source-capability matrix, and a usable dashboard without Intervals (source workout type, reps, thresholds/zones, wellness, fallback load) | done 2026-11-24: a fresh clone builds the demo with no credentials, `init`/`doctor`/`sync` cover every configured source, and a Runalyze+Garmin athlete's dashboard renders categories, laps/reps, zones, load, wellness and races — without editing code or SQL |
 | **3. Trustworthy data** | extraction, audit, evidence-gated suggestions, duplicate cleanup and the CLI write surface | done 2026-12-07: every pass in [DATA_BRUSH.md](DATA_BRUSH.md) can be done through the CLI; any activity audited and corrected without SQL; the rebuild yields an empty diff; open items, duplicates and coverage gaps trend down |
-| **4. Durable and more reach** | homelab, more sources, streams, platform independence, LLM coaching, performance, and the localhost write UI | next; parked until ordered (phases 1–3 are complete) |
+
+**Phase 3 was the last gated phase.** The work once called phase 4 is split by
+urgency: the localhost write UI (65), the coaching workflow (25) and the
+performance budget (27) are immediate chunks; the homelab cutover (13) and
+complete platform independence (14) are later; the Strava API, per-second
+streams and extra sources wait until they are needed. Each chunk carries its
+own acceptance; there is no umbrella exit test.
 
 **Phase 1 is complete (2026-11-19):** all sources are imported, the reports,
 dashboard and race pages answer the daily questions, and the lab promotes
@@ -44,8 +50,9 @@ place, validated by the acceptance run; its two findings (subT selection and
 the derived table, threshold coverage) are fixed. **Phase 3 is complete
 (2026-12-07):** it made the stored record trustworthy and correctable through
 the CLI; the session-5 close exported the overlay, passed the rebuild proof
-with an empty diff, reported 0 canonical drift and tagged 0.3.1. **Phase 4**
-is next and stays parked until ordered.
+with an empty diff, reported 0 canonical drift and tagged 0.3.1. The gated
+phases end there; the next work is chunked — immediate: the localhost write
+UI, coaching and performance; later: homelab and platform independence.
 
 A platform is retired **per metadata type, never per platform**: the type gets
 a DB surface first (phase 3), the historical import keeps backfilling, and the
@@ -945,8 +952,7 @@ dashboard: the view models make it cheap to add later.
 ## Status (November 2026)
 
 - **Phase 1 complete; phase 2 code complete (2026-11-24).** All sources are
-  imported and applied on the real DB; the optional Strava API stays deferred
-  to phase 4. The install path (`init`/`doctor`, full-source `sync`, minimal
+  imported and applied on the real DB; the optional Strava API stays deferred. The install path (`init`/`doctor`, full-source `sync`, minimal
   licence, CI) and the Runalyze+Garmin profile (type mapping, derived reps,
   TRIMP load, manual thresholds/zones, Garmin wellness, name labels) are in
   place; the real second-athlete acceptance run remains.
@@ -1006,7 +1012,7 @@ dashboard: the view models make it cheap to add later.
 - No direct remote database access; clients read rendered pages.
 - Generic CSV import remains optional/deferred. Runalyze is covered by its API,
   not by CSV.
-- Per-second activity streams are phase 4 and are not stored as SQLite rows.
+- Per-second activity streams are later work and are not stored as SQLite rows.
   The raw FIT archive is the stream source; a stream index and an on-demand
   reader (or Parquet materialisation) are deferred until then.
 - The Runalyze Garmin-id gap means matching stays temporal; exact linking can

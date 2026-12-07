@@ -3,7 +3,7 @@
 A recurring pass over the stored record, by problem class. It is phase 3's
 exit test and the maintenance cadence afterwards: the review queue is the
 inbox, the health card is the gauge, and the CLI is the reference. The
-localhost UI (phase 4, item 65) automates the same passes and adds no new ones.
+localhost UI (immediate chunk, item 65) automates the same passes and adds no new ones.
 
 ## Before a pass
 
