@@ -620,7 +620,7 @@ class DashboardBuildTests(unittest.TestCase):
                 detail,
             )
             self.assertIn("Morning spin", detail)
-            self.assertIn("Easy along the river", detail)
+            self.assertNotIn("Easy along the river", detail)
             self.assertIn("https://www.strava.com/activities/1", detail)
 
             health = (target / "health.html").read_text()

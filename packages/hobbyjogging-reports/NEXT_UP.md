@@ -5,10 +5,17 @@ Updated 2026-12-07.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line CI budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 16–19 are small follow-ups; 20–21 are the next report
+14 is an open idea; 17–19 are small follow-ups; 20–21 are the next report
 features.
 
 ## Done
+
+- **Session links use the title, not the description.** The shared session
+  renderer now prints `Strava: title (link)`; the description is only a
+  fallback when a social row has no title, and a row with neither text but a
+  URL prints the link alone. The description already appears in the activity
+  text and is no longer duplicated in Links. The CLI, dashboard session page
+  and race page share the renderer.
 
 - **Incomplete today no longer dips the analysis averages.** The daily
   distance, time, zone-time and load series now end at yesterday while today
@@ -682,7 +689,7 @@ primary/secondary role, so the item page names the other gear; exposing
 Numbers are stable identifiers and are not reused:
 `docs/ARCHITECTURE.md` and the import queue point at "reports item 15", so a
 finished item leaves its number empty instead of shifting every later
-pointer. Items 1, 5, 6, 13, 15 and 18 are such gaps (6: the social-text
+pointer. Items 1, 5, 6, 13, 15, 16 and 18 are such gaps (6: the social-text
 policy is settled in `AGENTS.md` — social-only unless a source target
 promotes it).
 
@@ -801,16 +808,6 @@ promotes it).
     layer must stay quiet. The time-axis charts are shaded by the landed
     season/illness bands.
 
-16. **Session links line: title, not description.** The shared session
-    renderer prints the whole social row as `Strava: title — description
-    (link)`. The description can span several lines and already appears in the
-    activity text, so the Links section should carry the title and the link
-    only: `Strava: title (link)`. Keep the generic per-source rendering for a
-    later social source, and fall back to the description when a row has no
-    title. Tests: title + description renders the title and the link only; a
-    description-only row still renders a line; a row with neither text but a
-    URL renders the link.
-
 17. **Platform-actions checklist for the corrections report.** The corrections
     export only lists open conflicts; the platform edits the athlete still has
     to make (2019–2022 thresholds/zones in Intervals, illness periods, sheet
@@ -928,6 +925,8 @@ Covered now:
 - execution adjustment: device and sheet splits, the no-split fallback, the
   75 % closure, GAP/gain routes, the weather factor, 5k/10k left actual, and
   the CLI flag's adjusted note;
+- social links: title plus link only, description-only fallback, a URL-only
+  link, and an empty row skipped;
 - incomplete today: distance, time, zone and load series end yesterday, a
   run today is included, an inner rest day still counts, and the
   projection starts tomorrow;

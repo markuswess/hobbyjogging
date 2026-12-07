@@ -825,7 +825,8 @@ running dynamics (vertical oscillation, stance time and
 balance, vertical ratio, respiration), sub-sport when it is meaningful,
 load/RPE/feel/intensity, efficiency, tags, VO2max, equipment, device and
 route when known, social lines such as
-`Strava: title — description (link)`, pace and HR zones, a fenced description
+`Strava: title (link)` (a description is used only when the row has no
+title), pace and HR zones, a fenced description
 block, the day's planned workout and wellness, one raw segment table, and the
 subT/LT1 work-rep summary when applicable. The bullets are grouped under
 Session, Workout, Recording, Result and Links headings.

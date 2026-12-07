@@ -222,7 +222,7 @@ class Vo2maxLabelTests(unittest.TestCase):
 class SocialLineTests(unittest.TestCase):
     """Social text is rendered beside the workout, never as its name."""
 
-    def test_title_description_and_link(self):
+    def test_title_and_link_omit_the_description(self):
         lines = format_session_activity(
             activity(),
             [],
@@ -238,12 +238,13 @@ class SocialLineTests(unittest.TestCase):
         )
 
         self.assertIn(
-            "- Strava: Bakery run — Race you to the bakery "
+            "- Strava: Bakery run "
             "([123](https://www.strava.com/activities/123))",
             lines,
         )
+        self.assertNotIn("Race you to the bakery", "\n".join(lines))
 
-    def test_multiline_description_stays_on_one_line(self):
+    def test_a_title_without_a_url_still_drops_the_description(self):
         lines = format_session_activity(
             activity(),
             [],
@@ -257,7 +258,46 @@ class SocialLineTests(unittest.TestCase):
             ],
         )
 
-        self.assertIn("- Strava: Bakery run — first line second line", lines)
+        self.assertIn("- Strava: Bakery run", lines)
+        self.assertNotIn("first line second line", "\n".join(lines))
+
+    def test_description_falls_back_when_there_is_no_title(self):
+        lines = format_session_activity(
+            activity(),
+            [],
+            social=[
+                ActivitySocial(
+                    activity_id="a1",
+                    source="strava",
+                    description="first line\r\nsecond line",
+                    url="https://www.strava.com/activities/123",
+                )
+            ],
+        )
+
+        self.assertIn(
+            "- Strava: first line second line "
+            "([123](https://www.strava.com/activities/123))",
+            lines,
+        )
+
+    def test_a_url_only_row_renders_the_link(self):
+        lines = format_session_activity(
+            activity(),
+            [],
+            social=[
+                ActivitySocial(
+                    activity_id="a1",
+                    source="strava",
+                    url="https://www.strava.com/activities/123",
+                )
+            ],
+        )
+
+        self.assertIn(
+            "- Strava: [123](https://www.strava.com/activities/123)",
+            lines,
+        )
 
     def test_empty_social_row_is_skipped(self):
         lines = format_session_activity(

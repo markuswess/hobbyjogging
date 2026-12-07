@@ -1205,17 +1205,26 @@ def format_session_activity(
     )
 
     for entry in social or []:
-        # A Strava description can span lines; keep the one-line social format.
-        text = " — ".join(
-            " ".join(part.split())
-            for part in (entry.title, entry.description)
-            if part
-        )
+        # The title is the link label; a description is only a fallback and
+        # never the whole social line (it already appears in the activity
+        # text and can span several lines).
+        text = " ".join((entry.title or "").split())
+
+        if not text:
+            text = " ".join((entry.description or "").split())
+
         if not text and not entry.url:
             continue
-        line = f"- {entry.source.replace('_', ' ').title()}: {text}"
-        if entry.url:
-            line += f" ({_link(entry.url)})"
+
+        label = entry.source.replace("_", " ").title()
+
+        if text and entry.url:
+            line = f"- {label}: {text} ({_link(entry.url)})"
+        elif text:
+            line = f"- {label}: {text}"
+        else:
+            line = f"- {label}: {_link(entry.url)}"
+
         link_lines.append(line)
 
     for heading, group in (
