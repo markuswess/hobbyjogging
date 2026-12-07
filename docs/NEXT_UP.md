@@ -824,9 +824,9 @@ reports item; 28 is the recurring cleanup.
       existing sleep/SpO2/weight fields), extend `WELLNESS_FIELDS` and the
       fill-only `upsert_wellness`; keep intraday series in the raw payload. A
       long `wellness_metrics` table only if the field count grows further.
-      Additive migration. A Garmin sleep score is a different vendor scale, so
-      give it its own column (like `vo2max_garmin`) rather than filling
-      Intervals' `sleep_score`.
+      Additive migration. The sleep score is Garmin's own value passed through
+      Intervals, so reuse the existing `sleep_score` (and `sleep_quality`
+      where present) rather than adding a separate column.
     - **Import**: map the summary fields (Garmin fills NULLs; Intervals stays
       the day's owner), parse the HRV status/baseline, and add the sleep/
       readiness endpoints only if the account returns them; a missing endpoint
