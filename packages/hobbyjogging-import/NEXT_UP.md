@@ -467,11 +467,6 @@ on.
   reports mark the flagged points later. Using `quality` hides the activity
   until reviewed; decide whether that is wanted or a non-hiding category is
   needed.
-- **Duplicate/overlap detection.** Flag two activities that are the same
-  session: same sport, overlapping start (±15 min) or same day, distance
-  within ~2%, and HR within 5 bpm when both have it. Emit a `duplicate` review
-  item carrying both activity ids; resolve by excluding one. Runs in the
-  quality scan, idempotent by a fingerprint over the sorted pair.
 
 ## Waiting on
 
