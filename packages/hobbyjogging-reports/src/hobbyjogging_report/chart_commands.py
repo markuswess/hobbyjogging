@@ -10,6 +10,7 @@ from .command_support import (
     activity_start,
     print_count_note,
     reviewed_range,
+    reviewed_results,
     warmup_reviewed,
 )
 from .model import AverageWindows
@@ -554,8 +555,14 @@ def run_devices_chart(
 
 def run_threshold_chart(output: str, source: DataSource) -> None:
     """Render the run threshold snapshots and official race paces."""
-    from .analysis import race_pace_points, running_thresholds
+    from .analysis import (
+        official_by_activity,
+        race_pace_points,
+        race_results,
+        running_thresholds,
+    )
     from .charts import plot_thresholds
+    from .execution import execution_adjusted_times
 
     today = date.today()
     activities = source.activities(activity_start(source, today), today)
@@ -564,27 +571,34 @@ def run_threshold_chart(output: str, source: DataSource) -> None:
         for activity in activities
         if activity.type == "trail_run"
     }
+    official = source.race_results()
+    results = race_results(
+        activities,
+        official_by_activity(official),
+    )
+    adjusted = execution_adjusted_times(source, results)
     thresholds = running_thresholds(source.athlete_thresholds())
     races = race_pace_points(
-        source.race_results(),
+        official,
         trail_activity_ids=trail_ids,
     )
-    print(plot_thresholds(thresholds, races, output, today=today))
-
-
-def _reviewed_results(source: DataSource, include_review: bool):
-    from .analysis import official_by_activity, race_results
-
-    today = date.today()
-    activities = reviewed_range(
-        source,
-        activity_start(source, today),
-        today,
-        include_review,
+    adjusted_races = race_pace_points(
+        [
+            result
+            for result in official
+            if result.activity_id in adjusted
+        ],
+        trail_activity_ids=trail_ids,
+        adjusted_times=adjusted,
     )
-    return race_results(
-        activities,
-        official_by_activity(source.race_results()),
+    print(
+        plot_thresholds(
+            thresholds,
+            races,
+            output,
+            today=today,
+            adjusted_races=adjusted_races,
+        )
     )
 
 
@@ -597,14 +611,22 @@ def run_races_chart(
     """Render the log-log race chart for all history."""
     from .analysis import fit_riegel, race_prediction
     from .charts import plot_races
+    from .execution import execution_adjusted_times
 
-    results = _reviewed_results(source, include_review)
+    results = reviewed_results(source, include_review)
+    adjusted = execution_adjusted_times(source, results)
     print(
         plot_races(
             results,
             fit_riegel(results),
             output,
             prediction=race_prediction(results),
+            adjusted_times=adjusted,
+            adjusted_prediction=(
+                race_prediction(results, adjusted_times=adjusted)
+                if adjusted
+                else None
+            ),
         )
     )
 
@@ -618,8 +640,10 @@ def run_pb_chart(
     """Render the PB progression chart for all history."""
     from .analysis import pb_progressions, prediction_series
     from .charts import plot_pb_progressions
+    from .execution import execution_adjusted_times
 
-    results = _reviewed_results(source, include_review)
+    results = reviewed_results(source, include_review)
+    adjusted = execution_adjusted_times(source, results)
     print(
         plot_pb_progressions(
             pb_progressions(results),
@@ -627,6 +651,15 @@ def run_pb_chart(
             prediction_series=prediction_series(
                 results,
                 today=date.today(),
+            ),
+            adjusted_series=(
+                prediction_series(
+                    results,
+                    today=date.today(),
+                    adjusted_times=adjusted,
+                )
+                if adjusted
+                else None
             ),
         )
     )

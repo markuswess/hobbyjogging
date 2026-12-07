@@ -773,7 +773,9 @@ class RaceReportTests(unittest.TestCase):
         )
         adjusted_hm = next(
             line
-            for line in adjusted.split("## Race prediction")[1].splitlines()
+            for line in adjusted.split(
+                "## Race prediction (execution-adjusted)"
+            )[1].splitlines()
             if line.startswith("| HM |")
         )
         self.assertNotEqual(base_hm, adjusted_hm)
@@ -850,16 +852,22 @@ class RaceReportTests(unittest.TestCase):
         )
 
         section = build_performance_section(
-            self._rich_source(),
+            self._adjusted_source(),
             today=D,
         )
 
-        self.assertIn("Race prediction", section.chart_html)
-        self.assertIn("prediction band", section.chart_html)
-        self.assertIn("5k model", section.pb_html)
+        self.assertIn("actual prediction", section.chart_html)
+        self.assertIn("adjusted prediction", section.chart_html)
+        self.assertIn("corrected races", section.chart_html)
+        self.assertIn("5k actual", section.pb_html)
+        self.assertIn("5k adjusted", section.pb_html)
         self.assertIn("tonexty", section.pb_html)
         self.assertIn("band ", section.pb_html)
-        self.assertIn("Race prediction", section.equivalent_html)
+        self.assertIn("Actual history", section.equivalent_html)
+        self.assertIn(
+            "Execution-adjusted HM/M history",
+            section.equivalent_html,
+        )
         self.assertIn("Range", section.equivalent_html)
         self.assertNotIn("Riegel exponent", section.equivalent_html)
 

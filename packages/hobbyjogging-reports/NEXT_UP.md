@@ -5,10 +5,19 @@ Updated 2026-12-07.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line CI budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 17–18 are small follow-ups; 20–21 are the next report
-features.
+14 is an open idea; 17–18 are small follow-ups; 20 is the next report feature.
 
 ## Done
+
+- **Actual and execution-adjusted race charts.** The Performance race chart
+  now draws both the actual and adjusted model lines and best-to-last bands;
+  the PB progression draws actual (dotted) and adjusted (dashed) midpoint
+  lines and bands per bucket; the threshold/LT-speed chart draws actual and
+  adjusted official race paces and both 60 min equivalents. The prediction
+  card shows an actual table and, when splits allow, an execution-adjusted
+  table; `races --execution-adjusted` prints both blocks while the default
+  report stays actual-only. The adjusted data is shared through
+  `execution_adjusted_times`; the base model remains selectable.
 
 - **Daniels VDOT in the race tables.** The prediction table now carries a
   `VDOT (pred / PB)` column: the VDOT of the predicted time and, where a
@@ -704,7 +713,7 @@ primary/secondary role, so the item page names the other gear; exposing
 Numbers are stable identifiers and are not reused:
 `docs/ARCHITECTURE.md` and the import queue point at "reports item 15", so a
 finished item leaves its number empty instead of shifting every later
-pointer. Items 1, 5, 6, 13, 15, 16, 18, 19 and 22 are such gaps (6: the
+pointer. Items 1, 5, 6, 13, 15, 16, 18, 19, 21 and 22 are such gaps (6: the
 social-text policy is settled in `AGENTS.md` — social-only unless a source
 target promotes it).
 
@@ -879,18 +888,6 @@ target promotes it).
     - **Tests**: one card per build; planned weeks marked; the chart and table
       agree; the CLI emits the same numbers.
 
-21. **Adapted paces in the dashboard race prediction and LT speed.** The
-    execution-adjusted HM/M history (`races --execution-adjusted`) is
-    report-only; the dashboard predicts from the base history and the
-    threshold/LT-speed chart plots the raw official race paces. Use the adapted
-    paces in both dashboard surfaces — the race prediction's anchor/band/table
-    and the threshold/LT-speed points — while keeping the base model
-    selectable. Update the race-prediction card's "dashboard stays on the base
-    model" caveat.
-    - **Tests**: the dashboard prediction uses the adjusted times; the
-      threshold/LT-speed points use the adapted paces; the base model is still
-      selectable; the card and the report agree.
-
 ## Tests and docs
 
 Covered now:
@@ -925,6 +922,9 @@ Covered now:
 - execution adjustment: device and sheet splits, the no-split fallback, the
   75 % closure, GAP/gain routes, the weather factor, 5k/10k left actual, and
   the CLI flag's adjusted note;
+- actual/adjusted charts: both model lines and bands, the PB midpoint
+  lines, the threshold race-pace points, the two prediction tables and the
+  report's two blocks;
 - race VDOT: known 5k/10k/HM/M values, a Trail PB showing `-`, and the same
   `predicted / PB` strings in the CLI report and Performance tab;
 - gear chart: one panel and x-axis per category, a single-item category,

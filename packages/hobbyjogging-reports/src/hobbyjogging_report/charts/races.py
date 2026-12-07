@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 
 import plotly.graph_objects as go
 
@@ -75,36 +76,44 @@ def plot_pb_progressions(
     prediction_series: (
         dict[str, list[PredictionPoint]] | None
     ) = None,
+    adjusted_series: (
+        dict[str, list[PredictionPoint]] | None
+    ) = None,
 ) -> str:
     """PB improvements in pace, one connected line per standard bucket.
 
-    ``prediction_series`` adds the trial race model as a dotted line per
-    bucket, using the model after each race date.
+    ``prediction_series`` and ``adjusted_series`` add the actual and
+    execution-adjusted race models as dotted/dashed lines per bucket, using
+    the model after each race date.
     """
     _require_data(progressions)
     bucket_km = dict(PREDICTION_DISTANCES)
     model_rows = []
 
-    for bucket, points in (prediction_series or {}).items():
-        km = bucket_km.get(bucket)
+    for label, series, dash, alpha in (
+        ("actual", prediction_series, "dot", 0.12),
+        ("adjusted", adjusted_series, "dash", 0.07),
+    ):
+        for bucket, points in (series or {}).items():
+            km = bucket_km.get(bucket)
 
-        if not km:
-            continue
-
-        paces = []
-
-        for point in points:
-            anchor = pace_s_per_km(point.anchor_s, km * 1000.0)
-            best = pace_s_per_km(point.best_s, km * 1000.0)
-            last = pace_s_per_km(point.last_s, km * 1000.0)
-
-            if anchor is None or best is None or last is None:
+            if not km:
                 continue
 
-            paces.append((point.date, anchor, best, last))
+            paces = []
 
-        if paces:
-            model_rows.append((bucket, paces))
+            for point in points:
+                anchor = pace_s_per_km(point.anchor_s, km * 1000.0)
+                best = pace_s_per_km(point.best_s, km * 1000.0)
+                last = pace_s_per_km(point.last_s, km * 1000.0)
+
+                if anchor is None or best is None or last is None:
+                    continue
+
+                paces.append((point.date, anchor, best, last))
+
+            if paces:
+                model_rows.append((bucket, paces, label, dash, alpha))
 
     pb_paces = [
         pace
@@ -132,7 +141,7 @@ def plot_pb_progressions(
     ]
     axis_paces = pb_paces + [
         pace
-        for _bucket, paces in model_rows
+        for _bucket, paces, _label, _dash, _alpha in model_rows
         for _day, anchor, best, last in paces
         for pace in (anchor, best, last)
     ]
@@ -145,7 +154,7 @@ def plot_pb_progressions(
     above = [row for row in others if row[1] > top]
     figure = go.Figure()
 
-    for bucket, paces in model_rows:
+    for bucket, paces, _label, _dash, alpha in model_rows:
         color = PB_COLORS[bucket]
         x = [day for day, _anchor, _best, _last in paces]
         figure.add_trace(
@@ -165,7 +174,7 @@ def plot_pb_progressions(
                 mode="lines",
                 line={"width": 0},
                 fill="tonexty",
-                fillcolor=_tint(color, 0.12),
+                fillcolor=_tint(color, alpha),
                 showlegend=False,
                 hoverinfo="skip",
             )
@@ -266,17 +275,17 @@ def plot_pb_progressions(
             font={"size": 10, "color": color},
         )
 
-    for bucket, paces in model_rows:
+    for bucket, paces, label, dash, _alpha in model_rows:
         color = PB_COLORS[bucket]
         figure.add_trace(
             go.Scatter(
                 x=[day for day, _anchor, _best, _last in paces],
                 y=[anchor for _day, anchor, _best, _last in paces],
                 mode="lines",
-                name=f"{bucket} model",
-                line={"width": 2, "color": color, "dash": "dot"},
+                name=f"{bucket} {label}",
+                line={"width": 2, "color": color, "dash": dash},
                 text=[
-                    f"{day} model {format_pace(anchor)}/km"
+                    f"{day} {label} {format_pace(anchor)}/km"
                     f" (band {format_pace(best)}–{format_pace(last)})"
                     for day, anchor, best, last in paces
                 ],
@@ -318,8 +327,10 @@ def plot_races(
     as_html: bool = False,
     *,
     prediction: RacePrediction | None = None,
+    adjusted_prediction: RacePrediction | None = None,
+    adjusted_times: Mapping[str, float] | None = None,
 ) -> str:
-    """Log-log race distance/time scatter with the race model or Riegel fit."""
+    """Log-log race distance/time scatter with the race models or Riegel fit."""
     _require_data(results)
     points = [
         result for result in results
@@ -357,70 +368,133 @@ def plot_races(
             )
         )
 
-    if prediction is not None and points:
+    if adjusted_times:
+        corrected = [
+            result
+            for result in results
+            if result.activity.id in adjusted_times
+            and result.distance_m
+            and result.time_s
+        ]
+
+        if corrected:
+            figure.add_trace(
+                go.Scatter(
+                    x=[result.distance_m / 1000 for result in corrected],
+                    y=[
+                        adjusted_times[result.activity.id] / 60.0
+                        for result in corrected
+                    ],
+                    mode="markers",
+                    name="corrected races",
+                    marker={
+                        "symbol": "diamond-open",
+                        "size": 9,
+                        "color": "#e45756",
+                        "line": {"color": "#e45756", "width": 2},
+                    },
+                    text=[
+                        f"{result.activity.date} "
+                        f"{_race_title(result)}"
+                        f"<br>actual {fmt_clock(result.time_s)} → "
+                        f"corrected "
+                        f"{fmt_clock(adjusted_times[result.activity.id])}"
+                        for result in corrected
+                    ],
+                    hoverinfo="text",
+                )
+            )
+
+    if (prediction is not None or adjusted_prediction is not None) and points:
         low = min(point.distance_m for point in points) / 1000.0
         high = max(point.distance_m for point in points) / 1000.0
-        best = [
-            prediction.best_10k_s * (km / 10.0) ** prediction.exponent / 60.0
-            for km in (low, high)
-        ]
-        last = [
-            prediction.last_10k_s * (km / 10.0) ** prediction.exponent / 60.0
-            for km in (low, high)
-        ]
-        anchor = [
-            prediction.predicted_s(km) / 60.0
-            for km in (low, high)
-        ]
-        figure.add_trace(
-            go.Scatter(
-                x=[low, high],
-                y=best,
-                mode="lines",
-                line={"width": 0},
-                showlegend=False,
-                hoverinfo="skip",
+
+        def add_model(
+            model: RacePrediction,
+            label: str,
+            color: str,
+            fill: str,
+            dash: str,
+            annotation_y: float,
+        ) -> None:
+            best = [
+                model.best_10k_s * (km / 10.0) ** model.exponent / 60.0
+                for km in (low, high)
+            ]
+            last = [
+                model.last_10k_s * (km / 10.0) ** model.exponent / 60.0
+                for km in (low, high)
+            ]
+            anchor = [model.predicted_s(km) / 60.0 for km in (low, high)]
+            figure.add_trace(
+                go.Scatter(
+                    x=[low, high],
+                    y=best,
+                    mode="lines",
+                    line={"width": 0},
+                    showlegend=False,
+                    hoverinfo="skip",
+                )
             )
-        )
-        figure.add_trace(
-            go.Scatter(
-                x=[low, high],
-                y=last,
-                mode="lines",
-                name="prediction band",
-                line={"width": 0},
-                fill="tonexty",
-                fillcolor="rgba(76,120,168,0.16)",
-                hoverinfo="skip",
+            figure.add_trace(
+                go.Scatter(
+                    x=[low, high],
+                    y=last,
+                    mode="lines",
+                    name=f"{label} band",
+                    line={"width": 0},
+                    fill="tonexty",
+                    fillcolor=fill,
+                    hoverinfo="skip",
+                )
             )
-        )
-        figure.add_trace(
-            go.Scatter(
-                x=[low, high],
-                y=anchor,
-                mode="lines",
-                name="Race prediction",
-                line={"color": "#111111", "width": 2, "dash": "dash"},
-                hoverinfo="skip",
+            figure.add_trace(
+                go.Scatter(
+                    x=[low, high],
+                    y=anchor,
+                    mode="lines",
+                    name=label,
+                    line={"color": color, "width": 2, "dash": dash},
+                    hoverinfo="skip",
+                )
             )
-        )
-        figure.add_annotation(
-            text=(
-                f"time ∝ distance^{prediction.exponent:.3f} · "
-                f"{prediction.races} road races"
-                f"<br>10k anchor {fmt_clock(prediction.anchor_10k_s)} "
-                f"(range {fmt_clock(prediction.best_10k_s)}–"
-                f"{fmt_clock(prediction.last_10k_s)})"
-            ),
-            xref="paper",
-            yref="paper",
-            x=0.01,
-            y=0.99,
-            xanchor="left",
-            yanchor="top",
-            showarrow=False,
-            font={"size": 11},
-        )
+            figure.add_annotation(
+                text=(
+                    f"{label}: time ∝ distance^{model.exponent:.3f} · "
+                    f"{model.races} road races"
+                    f"<br>10k anchor {fmt_clock(model.anchor_10k_s)} "
+                    f"(range {fmt_clock(model.best_10k_s)}–"
+                    f"{fmt_clock(model.last_10k_s)})"
+                ),
+                xref="paper",
+                yref="paper",
+                x=0.01,
+                y=annotation_y,
+                xanchor="left",
+                yanchor="top",
+                showarrow=False,
+                font={"size": 11},
+            )
+
+        if prediction is not None:
+            add_model(
+                prediction,
+                "actual prediction",
+                "#111111",
+                "rgba(76,120,168,0.14)",
+                "dash",
+                0.99,
+            )
+
+        if adjusted_prediction is not None:
+            add_model(
+                adjusted_prediction,
+                "adjusted prediction",
+                "#e45756",
+                "rgba(228,87,86,0.14)",
+                "dot",
+                0.90 if prediction is not None else 0.99,
+            )
 
     elif fit is not None and points:
         reference = riegel_reference(results)

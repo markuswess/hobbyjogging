@@ -418,6 +418,7 @@ def prediction_series(
     results: list[RaceResult],
     *,
     today: date | None = None,
+    adjusted_times: Mapping[str, float] | None = None,
 ) -> dict[str, list[PredictionPoint]]:
     """Walk-forward predicted times per distance bucket at each race date.
 
@@ -433,7 +434,11 @@ def prediction_series(
     series = {label: [] for label, _km in PREDICTION_DISTANCES}
 
     for day in dates:
-        model = race_prediction(results, as_of=day + timedelta(days=1))
+        model = race_prediction(
+            results,
+            as_of=day + timedelta(days=1),
+            adjusted_times=adjusted_times,
+        )
 
         if model is None:
             continue

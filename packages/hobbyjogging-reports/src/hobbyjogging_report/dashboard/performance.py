@@ -37,6 +37,7 @@ from ..format import (
     format_place,
     format_vdot,
 )
+from ..execution import execution_adjusted_times
 from ..html import esc, table
 from ..review import exclude_review
 
@@ -88,6 +89,70 @@ def _pb_vdot(result) -> str:
     return format_vdot(race_vdot(result.distance_m, result.time_s))
 
 
+def _prediction_block(
+    prediction,
+    pbs,
+    *,
+    adjusted: bool = False,
+) -> str:
+    """One actual or execution-adjusted prediction table."""
+    pb_by_bucket = {
+        result.bucket: result
+        for result in pbs
+    }
+    rows = []
+
+    for label, km in PREDICTION_DISTANCES:
+        predicted = prediction.predicted_s(km)
+        low, high = prediction.band_s(km)
+        pb = pb_by_bucket.get(label)
+        rows.append(
+            [
+                label,
+                _time(predicted),
+                _pace(predicted / km),
+                f"{_time(low)}–{_time(high)}",
+                _time(pb.time_s) if pb is not None else "-",
+                (
+                    f"{format_vdot(race_vdot(km * 1000.0, predicted))} / "
+                    f"{_pb_vdot(pb) if pb is not None else '-'}"
+                ),
+            ]
+        )
+
+    heading = (
+        "Execution-adjusted HM/M history"
+        if adjusted
+        else "Actual history"
+    )
+    note = (
+        " Current potential, not expected pacing; trail, ultra, relay and "
+        "hill races are excluded."
+        if not adjusted
+        else " 5k/10k stay actual; trail, ultra, relay and hill races are "
+        "excluded."
+    )
+
+    return (
+        f"<p><strong>{heading}</strong>: exponent {prediction.exponent:.3f} "
+        f"({prediction.tau_days}-day kernel), 10k anchor "
+        f"{_time(prediction.anchor_10k_s)} (range "
+        f"{_time(prediction.best_10k_s)}–"
+        f"{_time(prediction.last_10k_s)}).{note}</p>"
+    ) + table(
+        [
+            "Distance",
+            "Predicted",
+            "Pace",
+            "Range",
+            "PB",
+            "VDOT (pred / PB)",
+        ],
+        rows,
+        numeric=(1, 2, 3, 4, 5),
+    )
+
+
 def build_performance_section(
     source: DataSource,
     *,
@@ -114,7 +179,22 @@ def build_performance_section(
     pbs = personal_bests(results)
     progressions = pb_progressions(results)
     prediction = race_prediction(results)
+    adjusted_times = execution_adjusted_times(source, results)
+    adjusted_prediction = (
+        race_prediction(results, adjusted_times=adjusted_times)
+        if adjusted_times
+        else None
+    )
     model_series = prediction_series(results, today=today)
+    adjusted_series = (
+        prediction_series(
+            results,
+            today=today,
+            adjusted_times=adjusted_times,
+        )
+        if adjusted_times
+        else {}
+    )
     predictions = (
         equivalent_times(results, fit)
         if prediction is None
@@ -248,6 +328,8 @@ def build_performance_section(
             "",
             as_html=True,
             prediction=prediction,
+            adjusted_prediction=adjusted_prediction,
+            adjusted_times=adjusted_times,
         )
         if results
         else '<p class="muted">No races to plot.</p>'
@@ -258,6 +340,7 @@ def build_performance_section(
             "",
             as_html=True,
             prediction_series=model_series,
+            adjusted_series=adjusted_series,
         )
         if progressions
         else '<p class="muted">No PB progression yet.</p>'
@@ -266,50 +349,16 @@ def build_performance_section(
     equivalent_html = ""
 
     if prediction is not None:
-        pb_by_bucket = {
-            result.bucket: result
-            for result in pbs
-        }
-        rows = []
+        equivalent_html = _prediction_block(prediction, pbs)
 
-        for label, km in PREDICTION_DISTANCES:
-            predicted = prediction.predicted_s(km)
-            low, high = prediction.band_s(km)
-            pb = pb_by_bucket.get(label)
-            rows.append(
-                [
-                    label,
-                    _time(predicted),
-                    _pace(predicted / km),
-                    f"{_time(low)}–{_time(high)}",
-                    _time(pb.time_s) if pb is not None else "-",
-                    (
-                        f"{format_vdot(race_vdot(km * 1000.0, predicted))} / "
-                        f"{_pb_vdot(pb) if pb is not None else '-'}"
-                    ),
-                ]
+        if adjusted_prediction is not None:
+            equivalent_html += _prediction_block(
+                adjusted_prediction,
+                pbs,
+                adjusted=True,
             )
 
-        equivalent_html = (
-            f"<p>Race prediction: exponent {prediction.exponent:.3f} "
-            f"({prediction.tau_days}-day kernel), 10k anchor "
-            f"{_time(prediction.anchor_10k_s)} (range "
-            f"{_time(prediction.best_10k_s)}–"
-            f"{_time(prediction.last_10k_s)}). Current potential, not "
-            "expected pacing; trail, ultra, relay and hill races are "
-            "excluded.</p>"
-        ) + table(
-            [
-                "Distance",
-                "Predicted",
-                "Pace",
-                "Range",
-                "PB",
-                "VDOT (pred / PB)",
-            ],
-            rows,
-            numeric=(1, 2, 3, 4, 5),
-        ) + (
+        equivalent_html += (
             '<p class="muted">The range is the best-to-last 10k equivalent '
             "scaled to each distance; the point is its geometric "
             "midpoint.</p>"

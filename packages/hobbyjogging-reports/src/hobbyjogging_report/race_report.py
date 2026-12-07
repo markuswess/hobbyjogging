@@ -7,13 +7,11 @@ from datetime import date, timedelta
 from hobbyjogging_core.datasource import DataSource
 
 from .analysis import (
-    EXECUTION_LONG_KM,
     EXECUTION_PACING_CLOSE,
     PREDICTION_DISTANCES,
     TRAIL_BUCKET,
     bucket_label,
     equivalent_times,
-    execution_adjusted_time,
     fit_riegel,
     half_split,
     official_by_activity,
@@ -27,6 +25,7 @@ from .analysis import (
     upcoming_races,
 )
 from .command_support import activity_start, resting_hr_lookup
+from .execution import execution_adjusted_times
 from .format import (
     activity_display_name,
     fmt_clock,
@@ -70,29 +69,65 @@ def _measured(value: str, *, official: bool) -> str:
     return value if official else f"*{value}*"
 
 
-def _execution_adjusted_times(source, results) -> dict[str, float]:
-    """Adjusted HM/M race times for the optional model history."""
-    adjusted = {}
+def _prediction_lines(
+    prediction,
+    pb_by_bucket,
+    *,
+    adjusted: bool = False,
+) -> list[str]:
+    """Markdown for one actual or execution-adjusted prediction block."""
+    heading = (
+        "## Race prediction (execution-adjusted)"
+        if adjusted
+        else "## Race prediction"
+    )
+    lines = [
+        "",
+        heading,
+        "",
+        f"`time = 10k anchor * (distance / 10k)^"
+        f"{prediction.exponent:.3f}` from {prediction.races} "
+        "prior road races; current potential, not expected pacing.",
+        f"- Exponent: {prediction.exponent:.3f} "
+        f"({prediction.tau_days}-day kernel)",
+        f"- 10k anchor: {fmt_clock(prediction.anchor_10k_s)} "
+        f"(range {fmt_clock(prediction.best_10k_s)}"
+        f"–{fmt_clock(prediction.last_10k_s)})",
+        "- Trail, ultra, relay and hill races are excluded; "
+        "unknown elevation is kept.",
+    ]
 
-    for result in results:
-        if result.distance_m / 1000.0 < EXECUTION_LONG_KM:
-            continue
-
-        activity = result.activity
-        value = execution_adjusted_time(
-            activity,
-            source.activity_laps(activity.id),
-            source.activity_test_splits(activity.id),
-            source.activity_metrics(activity.id),
-            source.activity_weather(activity.id),
-            distance_m=result.distance_m,
-            time_s=result.time_s,
+    if adjusted:
+        lines.append(
+            "- Execution-adjusted HM/M history: "
+            f"{EXECUTION_PACING_CLOSE:.0%} positive half-split closure, "
+            "GAP or half-weight gain, 0.27%/°C above 15 °C; 5k/10k actual."
         )
 
-        if value is not None:
-            adjusted[activity.id] = value
+    lines.extend(
+        [
+            "",
+            "| Distance | Predicted | Pace | Range | PB | "
+            "VDOT (pred / PB) |",
+            "|---|---:|---:|---|---:|---:|",
+        ]
+    )
 
-    return adjusted
+    for label, km in PREDICTION_DISTANCES:
+        predicted = prediction.predicted_s(km)
+        low, high = prediction.band_s(km)
+        pb = pb_by_bucket.get(label)
+        predicted_vdot = race_vdot(km * 1000.0, predicted)
+        pb_vdot = _pb_vdot(pb) if pb is not None else "-"
+        lines.append(
+            f"| {label} | {fmt_clock(predicted)} | "
+            f"{_pace(predicted / km)} | "
+            f"{fmt_clock(low)}–{fmt_clock(high)} | "
+            f"{'-' if pb is None else fmt_clock(pb.time_s)} | "
+            f"{format_vdot(predicted_vdot)} / {pb_vdot} |"
+        )
+
+    return lines
 
 
 def races_report(
@@ -135,7 +170,7 @@ def races_report(
     shown = results if limit is None else results[:limit]
 
     adjusted_times = (
-        _execution_adjusted_times(source, all_results)
+        execution_adjusted_times(source, all_results)
         if execution_adjusted and bucket != TRAIL_BUCKET
         else None
     )
@@ -143,9 +178,17 @@ def races_report(
         race_prediction(
             all_results,
             as_of=end + timedelta(days=1) if end is not None else None,
-            adjusted_times=adjusted_times,
         )
         if bucket != TRAIL_BUCKET
+        else None
+    )
+    adjusted_prediction = (
+        race_prediction(
+            all_results,
+            as_of=end + timedelta(days=1) if end is not None else None,
+            adjusted_times=adjusted_times,
+        )
+        if adjusted_times
         else None
     )
     fit = fit_riegel(results) if prediction is None else None
@@ -288,7 +331,7 @@ def races_report(
             "- No race results found.",
         ])
 
-    if prediction is not None:
+    if prediction is not None or adjusted_prediction is not None:
         pb_results = [
             result
             for result in all_results
@@ -298,51 +341,17 @@ def races_report(
             result.bucket: result
             for result in personal_bests(pb_results)
         }
-        adjustment_note = (
-            [
-                "- Execution-adjusted HM/M history: "
-                f"{EXECUTION_PACING_CLOSE:.0%} positive half-split "
-                "closure, GAP or half-weight gain, 0.27%/°C above "
-                "15 °C; 5k/10k actual."
-            ]
-            if adjusted_times
-            else []
-        )
-        lines.extend(
-            [
-                "",
-                "## Race prediction",
-                "",
-                f"`time = 10k anchor * (distance / 10k)^"
-                f"{prediction.exponent:.3f}` from {prediction.races} "
-                "prior road races; current potential, not expected pacing.",
-                f"- Exponent: {prediction.exponent:.3f} "
-                f"({prediction.tau_days}-day kernel)",
-                f"- 10k anchor: {fmt_clock(prediction.anchor_10k_s)} "
-                f"(range {fmt_clock(prediction.best_10k_s)}"
-                f"–{fmt_clock(prediction.last_10k_s)})",
-                "- Trail, ultra, relay and hill races are excluded; "
-                "unknown elevation is kept.",
-                *adjustment_note,
-                "",
-                "| Distance | Predicted | Pace | Range | PB | "
-                "VDOT (pred / PB) |",
-                "|---|---:|---:|---|---:|---:|",
-            ]
-        )
 
-        for label, km in PREDICTION_DISTANCES:
-            predicted = prediction.predicted_s(km)
-            low, high = prediction.band_s(km)
-            pb = pb_by_bucket.get(label)
-            predicted_vdot = race_vdot(km * 1000.0, predicted)
-            pb_vdot = _pb_vdot(pb) if pb is not None else "-"
-            lines.append(
-                f"| {label} | {fmt_clock(predicted)} | "
-                f"{_pace(predicted / km)} | "
-                f"{fmt_clock(low)}–{fmt_clock(high)} | "
-                f"{'-' if pb is None else fmt_clock(pb.time_s)} | "
-                f"{format_vdot(predicted_vdot)} / {pb_vdot} |"
+        if prediction is not None:
+            lines.extend(_prediction_lines(prediction, pb_by_bucket))
+
+        if adjusted_prediction is not None:
+            lines.extend(
+                _prediction_lines(
+                    adjusted_prediction,
+                    pb_by_bucket,
+                    adjusted=True,
+                )
             )
 
         lines.extend(
@@ -351,10 +360,10 @@ def races_report(
                 "The range is the best-to-last 10k equivalent scaled to "
                 "each distance; the point is its geometric midpoint. "
                 + (
-                    "The execution-adjusted history is report-only; the "
-                    "dashboard uses the base history."
-                    if adjusted_times
-                    else "The Performance tab uses the same base model."
+                    "The Performance tab shows both the actual and "
+                    "execution-adjusted predictions."
+                    if adjusted_prediction is not None
+                    else "The Performance tab uses the same actual model."
                 ),
             ]
         )

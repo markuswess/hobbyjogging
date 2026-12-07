@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 
@@ -78,12 +79,14 @@ def race_pace_points(
     results: list[RaceResult],
     *,
     trail_activity_ids: set[str] | None = None,
+    adjusted_times: Mapping[str, float] | None = None,
 ) -> list[RacePacePoint]:
     """Official race results with a usable distance and time.
 
     ``trail_activity_ids`` are the activities stored as ``trail_run``; their
     official results are left off the threshold chart because a trail pace is
-    not a road race-pace marker.
+    not a road race-pace marker. ``adjusted_times`` replaces the time of an
+    HM/M result with its execution-adjusted one.
     """
     points = []
     trail_ids = trail_activity_ids or set()
@@ -96,10 +99,15 @@ def race_pace_points(
         if not result.official_time_s:
             continue
 
-        pace = pace_s_per_km(
-            result.official_time_s,
-            result.official_distance_m,
-        )
+        time_s = result.official_time_s
+
+        if (
+            adjusted_times is not None
+            and result.official_distance_m >= 15000.0
+        ):
+            time_s = adjusted_times.get(result.activity_id, time_s)
+
+        pace = pace_s_per_km(time_s, result.official_distance_m)
 
         if pace is None:
             continue
@@ -112,7 +120,7 @@ def race_pace_points(
                 distance_m=result.official_distance_m,
                 pace_60_s_per_km=riegel_pace_at_duration(
                     result.official_distance_m,
-                    result.official_time_s,
+                    time_s,
                 ),
             )
         )

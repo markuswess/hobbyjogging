@@ -31,6 +31,23 @@ def print_count_note(
     print(f"note: {count} {unit} {verb} {message}")
 
 
+def reviewed_results(source: DataSource, include_review: bool):
+    """Reviewed race results with official pairs for the race charts."""
+    from .analysis import official_by_activity, race_results
+
+    today = date.today()
+    activities = reviewed_range(
+        source,
+        activity_start(source, today),
+        today,
+        include_review,
+    )
+    return race_results(
+        activities,
+        official_by_activity(source.race_results()),
+    )
+
+
 def reviewed_range(
     source: DataSource,
     start: date,

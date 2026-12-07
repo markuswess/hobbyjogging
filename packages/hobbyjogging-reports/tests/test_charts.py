@@ -1783,20 +1783,37 @@ class RaceChartTests(unittest.TestCase):
             last_10k_s=2450.0,
         )
 
+        adjusted = RacePrediction(
+            exponent=1.08,
+            tau_days=547,
+            races=7,
+            peak=D,
+            anchor_10k_s=2380.0,
+            best_10k_s=2300.0,
+            last_10k_s=2460.0,
+        )
+
         html = plot_races(
             results,
             None,
             "",
             as_html=True,
             prediction=model,
+            adjusted_prediction=adjusted,
+            adjusted_times={"1": 1700.0},
         )
         names = {trace.get("name") for trace in plotly_data(html)}
 
-        self.assertIn("Race prediction", names)
-        self.assertIn("prediction band", names)
+        self.assertIn("actual prediction", names)
+        self.assertIn("actual prediction band", names)
+        self.assertIn("adjusted prediction", names)
+        self.assertIn("adjusted prediction band", names)
+        self.assertIn("corrected races", names)
         self.assertNotIn("reference race", names)
         self.assertIn("10k anchor", html)
         self.assertIn("8 road races", html)
+        self.assertIn("actual prediction:", html)
+        self.assertIn("adjusted prediction:", html)
 
     def test_pb_chart_adds_the_model_lines(self):
         activities = [
@@ -1832,16 +1849,34 @@ class RaceChartTests(unittest.TestCase):
                     ),
                 ]
             },
+            adjusted_series={
+                "5k": [
+                    PredictionPoint(
+                        D,
+                        anchor_s=1190.0,
+                        best_s=1170.0,
+                        last_s=1210.0,
+                    ),
+                    PredictionPoint(
+                        D + timedelta(days=3),
+                        anchor_s=1170.0,
+                        best_s=1150.0,
+                        last_s=1190.0,
+                    ),
+                ]
+            },
         )
         data = plotly_data(html)
         names = {trace.get("name") for trace in data}
 
         self.assertIn("5k", names)
-        self.assertIn("5k model", names)
+        self.assertIn("5k actual", names)
+        self.assertIn("5k adjusted", names)
         self.assertTrue(
             any(trace.get("fill") == "tonexty" for trace in data)
         )
-        self.assertIn("band 3:56", html)
+        self.assertIn("actual 4:00", html)
+        self.assertIn("adjusted 3:58", html)
 
     def test_race_chart_draws_the_prediction_line_through_the_reference(self):
         activities = [
@@ -2040,6 +2075,15 @@ class ThresholdChartTests(unittest.TestCase):
                 242.0,
             )
         ]
+        adjusted = [
+            RacePacePoint(
+                date(2026, 10, 1),
+                228.0,
+                "Adjusted autumn 10k",
+                10000.0,
+                240.0,
+            )
+        ]
 
         html = plot_thresholds(
             thresholds,
@@ -2047,6 +2091,7 @@ class ThresholdChartTests(unittest.TestCase):
             "",
             today=date(2026, 11, 1),
             as_html=True,
+            adjusted_races=adjusted,
         )
         data = plotly_data(html)
         traces = {trace.get("name"): trace for trace in data}
@@ -2058,6 +2103,8 @@ class ThresholdChartTests(unittest.TestCase):
                 "Threshold pace",
                 "Official race pace",
                 "Race 60 min pace",
+                "Adjusted race pace",
+                "Adjusted 60 min pace",
             },
             set(traces),
         )
@@ -2066,6 +2113,8 @@ class ThresholdChartTests(unittest.TestCase):
         self.assertEqual([230.0], traces["Official race pace"]["y"])
         self.assertEqual("y2", traces["Race 60 min pace"]["yaxis"])
         self.assertEqual([242.0], traces["Race 60 min pace"]["y"])
+        self.assertEqual([228.0], traces["Adjusted race pace"]["y"])
+        self.assertEqual([240.0], traces["Adjusted 60 min pace"]["y"])
         self.assertIn("Autumn 10k (10.0 km)", html)
         self.assertIn("60 min %{customdata}", html)
         self.assertIn("3:42", html)

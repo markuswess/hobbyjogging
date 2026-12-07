@@ -3,7 +3,9 @@ import unittest
 from datetime import date, timedelta
 
 from hobbyjogging_core.model import (
+    ActivityWeather,
     Event,
+    Lap,
     RaceResult as OfficialRaceResult,
     WellnessDay,
 )
@@ -746,6 +748,42 @@ class CompareRacePaceTests(unittest.TestCase):
 
         self.assertIn("Road 10k", section.threshold_html)
         self.assertNotIn("Trail race", section.threshold_html)
+
+
+    def test_the_threshold_chart_adds_the_adjusted_long_race(self):
+        source = FakeSource(
+            activities=[
+                activity(
+                    id="hm",
+                    date=D,
+                    distance_m=21097.5,
+                    duration_s=5700,
+                    workout_methods=["race"],
+                )
+            ],
+            race_results=[
+                OfficialRaceResult(
+                    activity_id="hm",
+                    date=D,
+                    name="HM race",
+                    official_distance_m=21097.5,
+                    official_time_s=5700,
+                )
+            ],
+            laps={
+                "hm": [
+                    Lap(index=1, duration_s=2790, distance_m=10548.75),
+                    Lap(index=2, duration_s=2910, distance_m=10548.75),
+                ]
+            },
+            weather={"hm": ActivityWeather(temp_c=20.0)},
+        )
+
+        section = build_compare_section(source, today=D, window=42)
+
+        self.assertIn("HM race", section.threshold_html)
+        self.assertIn("Adjusted race pace", section.threshold_html)
+        self.assertIn("Adjusted 60 min pace", section.threshold_html)
 
 
 if __name__ == "__main__":

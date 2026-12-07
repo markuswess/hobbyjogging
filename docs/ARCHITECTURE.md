@@ -337,9 +337,10 @@ Analysis, views, and rendering.
   `streak_report.py`, `equipment_report.py`, `elevation_report.py`,
   `health_report.py` — one Markdown report per file; `report_commands.py`
   dispatches them.
-- `sessions.py`, `recent.py`, `review.py`, `debug.py` — session detail (with
-  the field-provenance block), shared lookback search, the review view, and a
-  dump of the stored raw payloads.
+- `sessions.py`, `recent.py`, `review.py`, `debug.py`, `execution.py` —
+  session detail (with the field-provenance block), shared lookback search,
+  the review view, a dump of the stored raw payloads, and the source-backed
+  execution-adjusted race times.
 - `corrections.py` — the read-only source-side checklist from open
   `field_conflict` items and source-attributable quality findings; Markdown,
   CSV or JSON, grouped by the platform that disagrees.

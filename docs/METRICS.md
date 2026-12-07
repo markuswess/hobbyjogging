@@ -219,10 +219,10 @@ implementation, and the lab drafts the card text.
   a half-weight gain correction for sheet races, and subtract 0.27 %/°C above
   15 °C; 5k/10k stay actual.
 - **Baseline / thresholds**: 2024+ walk-forward races; six prior races and
-  both a short and long race. The base model is the default; the adjusted
-  history is a `races --execution-adjusted` trial and the dashboard stays on
-  the base model. With too little history both fall back to the free Riegel
-  fit and equivalent-time table.
+  both a short and long race. The actual/base model is the default and stays
+  selectable; `races --execution-adjusted` adds the adjusted block, and the
+  dashboard shows both. With too little history both fall back to the free
+  Riegel fit and equivalent-time table.
 - **Informs**: current race potential at 5k/10k/HM/M — the point plus a
   best-to-last band — not a pacing plan and not a confidence interval.
 - **Validation**: base: 45 walk-forward races at 1.69 mean / 0.74 median min,
@@ -241,11 +241,13 @@ implementation, and the lab drafts the card text.
   historical scoring. The 2025 VCM remains a genuine breakthrough, not an
   execution artefact. Sheet splits are pace-only, three early 12–14 km races
   have no split, and wind/rain are unadjusted.
-- **Rendered**: `races` report (base and `--execution-adjusted`), the
-  Performance race chart's dashed midpoint and best-to-last band, the PB
-  progression's dotted midpoint and band per bucket, and the prediction and
-  PB tables with Daniels VDOT (`predicted / PB`) for the standard road
-  buckets.
+- **Rendered**: `races` report (actual, with `--execution-adjusted` adding
+  the adjusted block), the Performance race chart with actual and adjusted
+  midpoints, bands and corrected race points, the PB progression with
+  actual and adjusted midpoint lines and bands, actual and adjusted
+  prediction tables, the actual and
+  adjusted threshold/LT-speed race points, and the PB table with Daniels
+  VDOT (`predicted / PB`) for the standard road buckets.
   Code: `analysis/race_prediction.py`, with the free fit in
   `analysis/races.py` as the fallback.
 

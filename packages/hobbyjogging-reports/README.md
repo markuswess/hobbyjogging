@@ -99,7 +99,8 @@ Pages:
   182), with dashed projected volume/time lines that follow actual values
   through today and then the plan, a Garmin running VO2max line plot with one
   raw value per activity, a threshold chart with LTHR, max HR, the
-  threshold-pace steps and official race paces and their 60 min equivalents, a pace-vs-heart-rate scatter
+  threshold-pace steps and actual plus execution-adjusted race paces and
+  their 60 min equivalents, a pace-vs-heart-rate scatter
   coloured by year with weather in its hover and one dashed steady-efficiency
   line per year (`HR = RHR + v·60/E`, with the yearly `E` values in the chart
   note), plus the year and month comparison reports (which include the period
@@ -125,12 +126,13 @@ Pages:
   race title), overall and age-group placement (no HR or load columns), and
   personal bests, a per-bucket PB progression chart in pace (5k/10k/HM/M
   only, with the races that missed the line as hollow dots in the bucket's
-  colour and slow ones above the axis marked), a dotted model midpoint
-  line and best-to-last band per bucket, a log-log race chart with the
-  trial model's dashed line and best-to-last band, a race-prediction
-  table for 5k/10k/HM/M with the predicted time, pace, range, PB and
-  Daniels VDOT (`predicted / PB`), a personal-bests table with VDOT, a
-  marathon-build table (the 18 weeks before each marathon, compared side by
+  colour and slow ones above the axis marked), actual and adjusted model
+  midpoint lines and best-to-last bands per bucket, a log-log race chart
+  with both models' dashed lines and bands plus actual and corrected race
+  points, actual and adjusted
+  race-prediction tables for 5k/10k/HM/M with predicted time, pace, range,
+  PB and Daniels VDOT (`predicted / PB`), a personal-bests table with VDOT,
+  a marathon-build table (the 18 weeks before each marathon, compared side by
   side, with the next race's planned weeks), and the VO2max methods chart
   (below). The model uses road races only; when there is too little history
   the chart and table fall back to the incumbent Riegel fit and
@@ -333,11 +335,11 @@ stay compact (`1h02`).
   estimate and equivalent times: a road-only exponent fit, a reference race
   (the newest road 10k, else the newest road race) and predictions at 5k,
   7k, 10k, 15k, HM, 30k and the marathon, each with the predicted and PB
-  pace. `--execution-adjusted` replaces the HM/M history with
-  execution-adjusted times (75 % positive half-split closure, GAP or
+  pace. `--execution-adjusted` adds an execution-adjusted HM/M prediction
+  block beside the actual one (75 % positive half-split closure, GAP or
   half-weight gain, 0.27 %/°C above 15 °C); 5k/10k stay actual. The
-  Performance tab uses the base model and the same fallback. The official
-  race result supplies the distance and time when it has both, so the
+  Performance tab shows both models. The official race result supplies the
+  distance and time when it has both, so the
   bucket, PB, fit and tables all rank the same values; the
   measured activity is the fallback. Standard-distance PBs require an
   effective distance within 2% of the standard, so a short measured course
@@ -488,14 +490,14 @@ stay compact (`1h02`).
   target instead.
 - **weight** — the body-weight card for every stored measurement: points, the
   7-day mean, no readiness bands, and gaps left as gaps.
-- **threshold** — the run LTHR/max-HR/threshold-pace steps with official
-  road race paces (trail results are skipped) and, for each race, the
-  60 min pace derived from it by Riegel scaling (open circles, exponent
-  1.06), for all history.
-- **races / pb** — the Performance tab's log-log race chart with the trial
-  race model line and best-to-last band (falling back to the Riegel fit),
-  and the PB progression chart in pace with a dotted model midpoint line
-  and best-to-last band per bucket.
+- **threshold** — the run LTHR/max-HR/threshold-pace steps with actual and
+  execution-adjusted road race paces (trail results are skipped) and, for
+  each race, the 60 min pace derived from it by Riegel scaling (open
+  circles, exponent 1.06), for all history.
+- **races / pb** — the Performance tab's log-log race chart with actual and
+  adjusted model lines, bands and corrected race points (falling back to
+  the Riegel fit), and the PB progression chart in pace with actual and
+  adjusted midpoint lines and bands per bucket.
   Both use the official distance/time when the race result supplies both,
   and their hover shows the official race title when it differs from the
   activity title.

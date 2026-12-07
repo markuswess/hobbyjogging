@@ -208,12 +208,17 @@ def plot_thresholds(
     today: date | None = None,
     title: str = "Threshold and official race pace",
     as_html: bool = False,
+    adjusted_races: list[RacePacePoint] | None = None,
 ) -> str:
-    """Run LTHR/max-HR snapshots with threshold and race pace on the right."""
+    """Run LTHR/max-HR snapshots with actual and adjusted race pace."""
     _require_data(thresholds, races)
     today = today or date.today()
     snapshots = sorted(thresholds, key=lambda point: point.date)
     races = sorted(races or [], key=lambda point: point.date)
+    adjusted_races = sorted(
+        adjusted_races or [],
+        key=lambda point: point.date,
+    )
     figure = go.Figure()
 
     def series(getter):
@@ -338,6 +343,70 @@ def plot_thresholds(
                 )
             )
 
+    if adjusted_races:
+        figure.add_trace(
+            go.Scatter(
+                x=[point.date for point in adjusted_races],
+                y=[point.pace_s_per_km for point in adjusted_races],
+                mode="markers",
+                name="Adjusted race pace",
+                yaxis="y2",
+                marker={
+                    "symbol": "diamond-open",
+                    "size": 10,
+                    "color": "#e45756",
+                    "line": {"color": "#e45756", "width": 2},
+                },
+                text=[
+                    f"{point.name} ({point.distance_m / 1000:.1f} km)"
+                    for point in adjusted_races
+                ],
+                customdata=[
+                    format_pace(point.pace_s_per_km)
+                    for point in adjusted_races
+                ],
+                hovertemplate=(
+                    "%{x}<br>%{text}<br>adjusted %{customdata}<extra></extra>"
+                ),
+            )
+        )
+
+        adjusted_sixty = [
+            point
+            for point in adjusted_races
+            if point.pace_60_s_per_km is not None
+        ]
+
+        if adjusted_sixty:
+            figure.add_trace(
+                go.Scatter(
+                    x=[point.date for point in adjusted_sixty],
+                    y=[point.pace_60_s_per_km for point in adjusted_sixty],
+                    mode="markers",
+                    name="Adjusted 60 min pace",
+                    yaxis="y2",
+                    marker={
+                        "symbol": "circle-open",
+                        "size": 9,
+                        "color": "#e45756",
+                        "line": {"color": "#e45756", "width": 2},
+                    },
+                    text=[
+                        f"{point.name} "
+                        f"({point.distance_m / 1000:.1f} km)"
+                        for point in adjusted_sixty
+                    ],
+                    customdata=[
+                        format_pace(point.pace_60_s_per_km)
+                        for point in adjusted_sixty
+                    ],
+                    hovertemplate=(
+                        "%{x}<br>%{text}<br>adjusted 60 min "
+                        "%{customdata}<extra></extra>"
+                    ),
+                )
+            )
+
     hr_values = [
         value
         for values in (lthr, max_hr)
@@ -360,13 +429,21 @@ def plot_thresholds(
         low = min(pace_values) - 8
         high = max(pace_values) + 8
 
-        if races:
-            race_values = [point.pace_s_per_km for point in races]
-            race_values += [
-                point.pace_60_s_per_km
-                for point in races
-                if point.pace_60_s_per_km is not None
-            ]
+        race_values = [
+            point.pace_s_per_km for point in races
+        ] + [
+            point.pace_60_s_per_km
+            for point in races
+            if point.pace_60_s_per_km is not None
+        ] + [
+            point.pace_s_per_km for point in adjusted_races
+        ] + [
+            point.pace_60_s_per_km
+            for point in adjusted_races
+            if point.pace_60_s_per_km is not None
+        ]
+
+        if race_values:
             low = min(low, min(race_values) - 8)
             high = max(high, max(race_values) + 8)
 
