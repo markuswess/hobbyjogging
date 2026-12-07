@@ -10,6 +10,7 @@ from hobbyjogging_core.model import (
     RaceResult as OfficialRaceResult,
 )
 from hobbyjogging_report.analysis import (
+    PREDICTION_DISTANCES,
     bucket_label,
     equivalent_times,
     fit_riegel,
@@ -18,12 +19,14 @@ from hobbyjogging_report.analysis import (
     pb_progressions,
     personal_bests,
     race_bucket,
+    race_prediction,
     race_results,
+    race_vdot,
     riegel_reference,
     riegel_time,
     upcoming_races,
 )
-from hobbyjogging_report.format import fmt_clock, format_place
+from hobbyjogging_report.format import fmt_clock, format_place, format_vdot
 from hobbyjogging_report.race_report import race_report, races_report
 from support import FakeSource, activity_factory
 
@@ -774,6 +777,72 @@ class RaceReportTests(unittest.TestCase):
             if line.startswith("| HM |")
         )
         self.assertNotEqual(base_hm, adjusted_hm)
+
+    def test_vdot_columns_match_between_report_and_dashboard(self):
+        from hobbyjogging_report.dashboard.performance import (
+            build_performance_section,
+        )
+
+        source = self._rich_source()
+        results = race_results(
+            source.activities(date(2000, 1, 1), D)
+        )
+        model = race_prediction(results)
+        pbs = {
+            result.bucket: result
+            for result in personal_bests(results)
+        }
+        expected = []
+        pb_values = []
+
+        for label, km in PREDICTION_DISTANCES:
+            predicted = format_vdot(
+                race_vdot(km * 1000.0, model.predicted_s(km))
+            )
+            pb = format_vdot(
+                race_vdot(pbs[label].distance_m, pbs[label].time_s)
+            )
+            expected.append(f"{predicted} / {pb}")
+            pb_values.append(pb)
+
+        report = races_report(source, today=D)
+        section = build_performance_section(source, today=D)
+
+        self.assertIn("VDOT (pred / PB)", report)
+        self.assertIn("VDOT (pred / PB)", section.equivalent_html)
+        for value in expected:
+            self.assertIn(value, report)
+            self.assertIn(value, section.equivalent_html)
+        for value in pb_values:
+            self.assertIn(value, section.pbs_html)
+
+    def test_pb_table_blanks_vdot_for_raw_buckets(self):
+        source = FakeSource([
+            _race(id="road", date=D, distance_m=5000, duration_s=1200),
+            _race(
+                id="trail",
+                date=D - timedelta(days=10),
+                type="trail_run",
+                distance_m=25000,
+                duration_s=9000,
+            ),
+            _race(
+                id="other",
+                date=D - timedelta(days=20),
+                distance_m=7000,
+                duration_s=1800,
+            ),
+        ])
+
+        report = races_report(source, today=D)
+
+        for label in ("Trail (raw)", "Other (raw)"):
+            row = next(
+                line
+                for line in report.splitlines()
+                if line.startswith(f"| {label} |")
+            )
+            self.assertTrue(row.endswith("| - |"), row)
 
     def test_dashboard_uses_the_trial_model_in_both_plots(self):
         from hobbyjogging_report.dashboard.performance import (

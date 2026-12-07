@@ -431,6 +431,11 @@ def format_nights(wellness) -> list[str]:
     return lines
 
 
+def format_vdot(value: float | None) -> str:
+    """Format a Daniels VDOT estimate, one decimal."""
+    return "-" if value is None else f"{value:.1f}"
+
+
 def format_pace(seconds):
     """Format seconds/km as M:SS."""
     if seconds is None:

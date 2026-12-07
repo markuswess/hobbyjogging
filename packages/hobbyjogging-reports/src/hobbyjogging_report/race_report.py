@@ -20,6 +20,7 @@ from .analysis import (
     official_pair,
     pace_s_per_km,
     personal_bests,
+    race_vdot,
     race_prediction,
     race_results,
     riegel_reference,
@@ -31,6 +32,7 @@ from .format import (
     fmt_clock,
     format_pace,
     format_place,
+    format_vdot,
     table_text,
 )
 from .review import exclude_review, review_note
@@ -41,8 +43,18 @@ from .sessions import (
 )
 
 
+VDOT_BUCKETS = frozenset({"5k", "10k", "HM", "M"})
+
+
 def _pace(value: float | None) -> str:
     return "-" if value is None else f"{format_pace(value)}/km"
+
+
+def _pb_vdot(result) -> str:
+    """PB VDOT for a standard road bucket; Trail and Other stay blank."""
+    if result.bucket not in VDOT_BUCKETS:
+        return "-"
+    return format_vdot(race_vdot(result.distance_m, result.time_s))
 
 
 def _distance(distance_m: float | None) -> str:
@@ -247,8 +259,9 @@ def races_report(
             "",
             "## Personal bests",
             "",
-            "| Bucket | Date | Session | Race | Distance | Time | Pace |",
-            "|---|---|---|---|---:|---:|---:|",
+            "| Bucket | Date | Session | Race | Distance | Time | Pace | "
+            "VDOT |",
+            "|---|---|---|---|---:|---:|---:|---:|",
         ])
         for result in groups:
             official = result.official_used
@@ -259,7 +272,7 @@ def races_report(
                 f"{table_text(result.official_name) or '-'} | "
                 f"{_measured(_distance(result.distance_m), official=official)} | "
                 f"{_measured(fmt_clock(result.time_s), official=official)} | "
-                f"{_pace(result.pace_s_per_km)} |"
+                f"{_pace(result.pace_s_per_km)} | {_pb_vdot(result)} |"
             )
 
         if any(not result.official_used for result in groups):
@@ -282,7 +295,7 @@ def races_report(
             if end is None or result.activity.date <= end
         ]
         pb_by_bucket = {
-            result.bucket: result.time_s
+            result.bucket: result
             for result in personal_bests(pb_results)
         }
         adjustment_note = (
@@ -312,8 +325,9 @@ def races_report(
                 "unknown elevation is kept.",
                 *adjustment_note,
                 "",
-                "| Distance | Predicted | Pace | Range | PB |",
-                "|---|---:|---:|---|---:|",
+                "| Distance | Predicted | Pace | Range | PB | "
+                "VDOT (pred / PB) |",
+                "|---|---:|---:|---|---:|---:|",
             ]
         )
 
@@ -321,11 +335,14 @@ def races_report(
             predicted = prediction.predicted_s(km)
             low, high = prediction.band_s(km)
             pb = pb_by_bucket.get(label)
+            predicted_vdot = race_vdot(km * 1000.0, predicted)
+            pb_vdot = _pb_vdot(pb) if pb is not None else "-"
             lines.append(
                 f"| {label} | {fmt_clock(predicted)} | "
                 f"{_pace(predicted / km)} | "
                 f"{fmt_clock(low)}–{fmt_clock(high)} | "
-                f"{'-' if pb is None else fmt_clock(pb)} |"
+                f"{'-' if pb is None else fmt_clock(pb.time_s)} | "
+                f"{format_vdot(predicted_vdot)} / {pb_vdot} |"
             )
 
         lines.extend(

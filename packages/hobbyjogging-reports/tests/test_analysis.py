@@ -1804,6 +1804,9 @@ class Vo2maxComparisonTests(unittest.TestCase):
     def test_race_vdot_uses_official_road_results_only(self):
         self.assertIsNone(race_vdot(0, 0))
         self.assertAlmostEqual(49.8, race_vdot(5000, 1200), places=1)
+        self.assertAlmostEqual(51.9, race_vdot(10000, 2400), places=1)
+        self.assertAlmostEqual(51.0, race_vdot(21097.5, 5400), places=1)
+        self.assertAlmostEqual(47.2, race_vdot(42195, 12000), places=1)
 
         race = run(
             id="race",

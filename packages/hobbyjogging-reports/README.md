@@ -128,7 +128,8 @@ Pages:
   colour and slow ones above the axis marked), a dotted model midpoint
   line and best-to-last band per bucket, a log-log race chart with the
   trial model's dashed line and best-to-last band, a race-prediction
-  table for 5k/10k/HM/M with the predicted time, pace, range and PB, a
+  table for 5k/10k/HM/M with the predicted time, pace, range, PB and
+  Daniels VDOT (`predicted / PB`), a personal-bests table with VDOT, a
   marathon-build table (the 18 weeks before each marathon, compared side by
   side, with the next race's planned weeks), and the VO2max methods chart
   (below). The model uses road races only; when there is too little history
@@ -324,7 +325,9 @@ stay compact (`1h02`).
   prediction:
   `time = 10k anchor × (distance / 10k)^exponent`, with a time-weighted
   exponent (547/730/1095-day kernel) and the best-to-last 10k anchor band,
-  for 5k/10k/HM/M with the predicted time, pace, range and all-time PB.
+  for 5k/10k/HM/M with the predicted time, pace, range, all-time PB and
+  Daniels VDOT (`predicted / PB`). The PB table carries its own VDOT
+  column; only 5k/10k/HM/M get a PB VDOT, while Trail and Other show `-`.
   Trail, ultra, relay and hill races are excluded; unknown elevation is
   kept. With less history the report falls back to the incumbent Riegel
   estimate and equivalent times: a road-only exponent fit, a reference race

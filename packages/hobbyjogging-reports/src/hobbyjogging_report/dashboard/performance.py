@@ -23,6 +23,7 @@ from ..analysis import (
     prediction_series,
     race_prediction,
     race_results,
+    race_vdot,
     upcoming_races,
     vo2max_methods,
 )
@@ -34,6 +35,7 @@ from ..format import (
     fmt_clock,
     format_pace,
     format_place,
+    format_vdot,
 )
 from ..html import esc, table
 from ..review import exclude_review
@@ -71,9 +73,19 @@ def _time(value: float | None) -> str:
     return "-" if not value else fmt_clock(value)
 
 
+VDOT_BUCKETS = frozenset({"5k", "10k", "HM", "M"})
+
+
 def _measured(value: str, *, official: bool) -> str:
     """Italicise a measured value; an official value stays plain."""
     return value if official else f"<em>{value}</em>"
+
+
+def _pb_vdot(result) -> str:
+    """PB VDOT for a standard road bucket; Trail and Other stay blank."""
+    if result.bucket not in VDOT_BUCKETS:
+        return "-"
+    return format_vdot(race_vdot(result.distance_m, result.time_s))
 
 
 def build_performance_section(
@@ -195,6 +207,7 @@ def build_performance_section(
             "Distance",
             "Time",
             "Pace",
+            "VDOT",
         ],
         [
             [
@@ -213,10 +226,11 @@ def build_performance_section(
                     official=result.official_used,
                 ),
                 _pace(result.pace_s_per_km),
+                _pb_vdot(result),
             ]
             for result in pbs
         ],
-        numeric=(4, 5, 6),
+        numeric=(4, 5, 6, 7),
         empty="No personal bests yet.",
         collapse="pbs",
     )
@@ -253,7 +267,7 @@ def build_performance_section(
 
     if prediction is not None:
         pb_by_bucket = {
-            result.bucket: result.time_s
+            result.bucket: result
             for result in pbs
         }
         rows = []
@@ -261,13 +275,18 @@ def build_performance_section(
         for label, km in PREDICTION_DISTANCES:
             predicted = prediction.predicted_s(km)
             low, high = prediction.band_s(km)
+            pb = pb_by_bucket.get(label)
             rows.append(
                 [
                     label,
                     _time(predicted),
                     _pace(predicted / km),
                     f"{_time(low)}–{_time(high)}",
-                    _time(pb_by_bucket.get(label)),
+                    _time(pb.time_s) if pb is not None else "-",
+                    (
+                        f"{format_vdot(race_vdot(km * 1000.0, predicted))} / "
+                        f"{_pb_vdot(pb) if pb is not None else '-'}"
+                    ),
                 ]
             )
 
@@ -280,9 +299,16 @@ def build_performance_section(
             "expected pacing; trail, ultra, relay and hill races are "
             "excluded.</p>"
         ) + table(
-            ["Distance", "Predicted", "Pace", "Range", "PB"],
+            [
+                "Distance",
+                "Predicted",
+                "Pace",
+                "Range",
+                "PB",
+                "VDOT (pred / PB)",
+            ],
             rows,
-            numeric=(1, 2, 3, 4),
+            numeric=(1, 2, 3, 4, 5),
         ) + (
             '<p class="muted">The range is the best-to-last 10k equivalent '
             "scaled to each distance; the point is its geometric "

@@ -243,7 +243,9 @@ implementation, and the lab drafts the card text.
   have no split, and wind/rain are unadjusted.
 - **Rendered**: `races` report (base and `--execution-adjusted`), the
   Performance race chart's dashed midpoint and best-to-last band, the PB
-  progression's dotted midpoint and band per bucket, and the prediction table.
+  progression's dotted midpoint and band per bucket, and the prediction and
+  PB tables with Daniels VDOT (`predicted / PB`) for the standard road
+  buckets.
   Code: `analysis/race_prediction.py`, with the free fit in
   `analysis/races.py` as the fallback.
 

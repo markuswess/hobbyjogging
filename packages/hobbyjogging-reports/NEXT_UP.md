@@ -5,10 +5,17 @@ Updated 2026-12-07.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line CI budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 17–18 are small follow-ups; 20–22 are the next report
+14 is an open idea; 17–18 are small follow-ups; 20–21 are the next report
 features.
 
 ## Done
+
+- **Daniels VDOT in the race tables.** The prediction table now carries a
+  `VDOT (pred / PB)` column: the VDOT of the predicted time and, where a
+  standard-distance PB exists, the VDOT of that PB. The PB table has its own
+  VDOT column. Only 5k/10k/HM/M get a PB VDOT; Trail and Other show `-`, since
+  a raw trail/other time is not a road VDOT. The CLI `races` report and the
+  Performance tab share `race_vdot` and the formatter.
 
 - **Gear mileage uses one km scale per category.** `plot_equipment` is now a
   stacked-panel figure: shoes, bikes and other each get their own horizontal
@@ -697,7 +704,7 @@ primary/secondary role, so the item page names the other gear; exposing
 Numbers are stable identifiers and are not reused:
 `docs/ARCHITECTURE.md` and the import queue point at "reports item 15", so a
 finished item leaves its number empty instead of shifting every later
-pointer. Items 1, 5, 6, 13, 15, 16, 18 and 19 are such gaps (6: the
+pointer. Items 1, 5, 6, 13, 15, 16, 18, 19 and 22 are such gaps (6: the
 social-text policy is settled in `AGENTS.md` — social-only unless a source
 target promotes it).
 
@@ -884,18 +891,6 @@ target promotes it).
       threshold/LT-speed points use the adapted paces; the base model is still
       selectable; the card and the report agree.
 
-22. **Daniels VDOT in the race tables.** `race_vdot()` already exists in
-    `analysis/vo2max.py` and feeds the VO2max chart, but the race prediction
-    table (`Distance | Predicted | Pace | Range | PB`) and the PB table do
-    not show it. Add a VDOT column: the predicted-time VDOT on every row, and
-    the PB VDOT where a standard-distance PB exists (a compact `pred / PB`
-    column or two columns), in the CLI report and the Performance tab. Only
-    standard road results get a PB VDOT; Trail and Other show `-` because a
-    raw trail time is not a road VDOT. Update the race-prediction card's
-    rendered list.
-    - **Tests**: known 5k/10k/HM/M times map to the expected VDOT; a Trail PB
-      shows `-`; the CLI and dashboard render the same numbers.
-
 ## Tests and docs
 
 Covered now:
@@ -930,6 +925,8 @@ Covered now:
 - execution adjustment: device and sheet splits, the no-split fallback, the
   75 % closure, GAP/gain routes, the weather factor, 5k/10k left actual, and
   the CLI flag's adjusted note;
+- race VDOT: known 5k/10k/HM/M values, a Trail PB showing `-`, and the same
+  `predicted / PB` strings in the CLI report and Performance tab;
 - gear chart: one panel and x-axis per category, a single-item category,
   the target marker on its item's panel, and the retired fade;
 - social links: title plus link only, description-only fallback, a URL-only
