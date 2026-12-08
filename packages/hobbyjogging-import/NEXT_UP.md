@@ -5,6 +5,18 @@ on.
 
 ## Done
 
+- **Intervals gear.** An activity payload carries only the gear id, so the
+  importer makes one `/athlete/{id}/gear` call per import when a row has one
+  and resolves the id to a name. The name is matched against existing equipment
+  (name or brand + model) and only linked, never rewritten; an unknown name
+  creates `intervals:gear:<id>` with the endpoint's type. The activity link
+  fills the primary slot, or a secondary one when a manual or another source
+  holds it, and an ambiguous name opens a non-hiding `ambiguous_equipment`
+  item. A failed gear call is a warning. Verified on a DB copy: the real
+  `80412` and `b9035458` resolve to the existing `Li-Ning Feidian Challenger 5
+  (schwarz)` and `Katy` rows (no new equipment), both activities link primary
+  with the gear source record, a re-run reports 0 created/0 linked, and no
+  activity gets two primaries.
 - **Intervals activity tags.** `_import_activity` now replaces the activity's
   `source='intervals'` tags from the payload's `tags` list, linked to the
   activity's source record. Manual, sheet and Runalyze rows are separate sets
@@ -409,18 +421,6 @@ on.
 
 ## Next
 
-- **Intervals gear/shoes are not imported.** The activity payload carries
-  `gear: {id, name: null, primary: null, distance: null}` — an id, no name —
-  and the client has no gear endpoint; `activity_equipment` has no `intervals`
-  rows. Add a gear pass: resolve the id through the Intervals gear endpoint
-  (new client method) to a name, then create/link `intervals:gear:<id>` (or
-  match an existing row by name) as primary or secondary, never overwriting a
-  sheet or manual link; ambiguity opens a non-hiding item. A test shoe on the
-  main athlete's Intervals activity should then appear on the session.
-  Acceptance: the test shoe links, no duplicate equipment rows, sheet/manual
-  links untouched, a re-run is a no-op. Reuse the Runalyze equipment-link
-  model, so no schema change unless that model needs a new key. This is the
-  Runalyze-exit path (root item 88).
 - **Consistency audit** (`review scan --rules consistency`). A dataset-wide
   scan for contradictions between the stored classification and the evidence,
   producing `consistency` review items (info, non-hiding) with a suggestion in

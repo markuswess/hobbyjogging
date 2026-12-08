@@ -968,6 +968,14 @@ def main(argv: list[str] | None = None) -> int:
         f"{summary.events_imported} events, "
         f"{summary.intervals_imported} intervals"
     )
+    if summary.gear_created or summary.gear_linked or summary.gear_ambiguous:
+        print(
+            f"Gear: {summary.gear_created} equipment rows created, "
+            f"{summary.gear_linked} activity links, "
+            f"{summary.gear_ambiguous} ambiguous"
+        )
+    for error in summary.gear_errors:
+        print(f"Gear warning: {error}")
     print(f"Plan range: {start} .. {summary.plan_end}")
     if summary.activities_skipped:
         print(f"Activities skipped: {summary.activities_skipped}")

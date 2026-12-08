@@ -1,6 +1,7 @@
 import json
 import unittest
 from datetime import date, timedelta
+from unittest.mock import patch
 
 from hobbyjogging_core import (
     EventZoneTime,
@@ -10,6 +11,7 @@ from hobbyjogging_core import (
 )
 from hobbyjogging_core.model import Interval
 from hobbyjogging_import.cli import build_parser, resolve_event_range
+from hobbyjogging_import.client import IntervalsClient
 from hobbyjogging_import.intervals import IntervalsImporter, is_empty_interval
 
 
@@ -71,6 +73,8 @@ class FakeIntervalsClient:
                 }
             ]
         }
+        self.gear_payloads = []
+        self.gear_fails = False
         self.fail = False
 
     def activities(self, start, end):
@@ -95,6 +99,38 @@ class FakeIntervalsClient:
 
     def activity_intervals(self, activity_id):
         return self.interval_payloads.get(activity_id, [])
+
+    def gear(self):
+        if self.gear_fails:
+            raise RuntimeError("gear list unavailable")
+        return list(self.gear_payloads)
+
+
+class IntervalsClientTests(unittest.TestCase):
+
+    def test_gear_reads_the_athlete_gear_list(self):
+        response = type(
+            "Response",
+            (),
+            {
+                "raise_for_status": lambda self: None,
+                "json": lambda self: [{"id": "g1", "name": "Cloudsurfer"}],
+            },
+        )()
+
+        with patch(
+            "hobbyjogging_import.client.requests.get",
+            return_value=response,
+        ) as get:
+            gears = IntervalsClient(
+                athlete_id="i1",
+                api_key="key",
+            ).gear()
+
+        self.assertEqual([{"id": "g1", "name": "Cloudsurfer"}], gears)
+        self.assertTrue(
+            get.call_args.args[0].endswith("/athlete/i1/gear")
+        )
 
 
 class IntervalsImporterTests(unittest.TestCase):
@@ -696,6 +732,155 @@ class IntervalsImporterTests(unittest.TestCase):
             self.conn.execute(
                 "SELECT tag FROM activity_tags WHERE source = 'intervals'"
             ).fetchall(),
+        )
+
+    def test_imports_intervals_gear_as_a_new_equipment_row(self):
+        self.client.activity_payloads[0]["gear"] = {"id": "g1"}
+        self.client.gear_payloads = [
+            {"id": "g1", "type": "Shoes", "name": "Cloudsurfer"}
+        ]
+
+        summary = self._import()
+
+        gear = self.conn.execute(
+            "SELECT type, name FROM equipment "
+            "WHERE id = 'intervals:gear:g1'"
+        ).fetchone()
+        self.assertEqual("shoe", gear["type"])
+        self.assertEqual("Cloudsurfer", gear["name"])
+        self.assertEqual(1, summary.gear_created)
+        self.assertEqual(1, summary.gear_linked)
+        link = self.conn.execute(
+            "SELECT equipment_id, role, source FROM activity_equipment"
+        ).fetchone()
+        self.assertEqual("intervals:gear:g1", link["equipment_id"])
+        self.assertEqual("primary", link["role"])
+        self.assertEqual("intervals", link["source"])
+
+    def test_gear_matches_an_existing_equipment_row_by_name(self):
+        self.conn.execute(
+            "INSERT INTO equipment (id, type, name) "
+            "VALUES ('sheet:equipment:1', 'shoe', 'Cloudsurfer')"
+        )
+        self.client.activity_payloads[0]["gear"] = {"id": "g1"}
+        self.client.gear_payloads = [
+            {"id": "g1", "type": "Shoes", "name": "cloudsurfer "}
+        ]
+
+        summary = self._import()
+
+        self.assertEqual(0, summary.gear_created)
+        self.assertEqual(1, summary.gear_linked)
+        self.assertEqual(
+            1,
+            self.conn.execute("SELECT COUNT(*) FROM equipment").fetchone()[0],
+        )
+        link = self.conn.execute(
+            "SELECT equipment_id FROM activity_equipment"
+        ).fetchone()
+        self.assertEqual("sheet:equipment:1", link["equipment_id"])
+
+    def test_ambiguous_gear_opens_an_item_and_links_nothing(self):
+        for equipment_id in ("equip:a", "equip:b"):
+            self.conn.execute(
+                "INSERT INTO equipment (id, type, name) "
+                "VALUES (?, 'shoe', 'Cloudsurfer')",
+                (equipment_id,),
+            )
+        self.client.activity_payloads[0]["gear"] = {"id": "g1"}
+        self.client.gear_payloads = [
+            {"id": "g1", "type": "Shoes", "name": "Cloudsurfer"}
+        ]
+
+        summary = self._import()
+
+        self.assertEqual(1, summary.gear_ambiguous)
+        self.assertEqual([], self.conn.execute(
+            "SELECT * FROM activity_equipment"
+        ).fetchall())
+        items = self.importer.writer.review_items(
+            category="ambiguous_equipment",
+            status="open",
+        )
+        self.assertEqual(1, len(items))
+        self.assertEqual(
+            ["equip:a", "equip:b"],
+            json.loads(items[0]["context_json"])["candidates"],
+        )
+
+    def test_a_manual_primary_link_keeps_the_gear_secondary(self):
+        self.client.activity_payloads[0]["gear"] = {"id": "g1"}
+        self.client.gear_payloads = [
+            {"id": "g1", "type": "Shoes", "name": "Cloudsurfer"}
+        ]
+        self._import()
+        activity_id = self.conn.execute(
+            "SELECT id FROM activities"
+        ).fetchone()["id"]
+        self.conn.execute("DELETE FROM activity_equipment")
+        self.conn.execute(
+            "INSERT INTO equipment (id, type, name) "
+            "VALUES ('manual:shoe', 'shoe', 'Other shoe')"
+        )
+        self.conn.execute(
+            "INSERT INTO activity_equipment "
+            "(activity_id, equipment_id, role, source, is_manual) "
+            "VALUES (?, 'manual:shoe', 'primary', 'manual', 1)",
+            (activity_id,),
+        )
+
+        self._import()
+
+        rows = {
+            (row["role"], row["equipment_id"], row["source"])
+            for row in self.conn.execute(
+                "SELECT role, equipment_id, source FROM activity_equipment"
+            )
+        }
+        self.assertEqual(
+            {
+                ("primary", "manual:shoe", "manual"),
+                ("secondary", "intervals:gear:g1", "intervals"),
+            },
+            rows,
+        )
+
+    def test_a_gear_reimport_is_a_no_op(self):
+        self.client.activity_payloads[0]["gear"] = {"id": "g1"}
+        self.client.gear_payloads = [
+            {"id": "g1", "type": "Shoes", "name": "Cloudsurfer"}
+        ]
+        self._import()
+        before = (
+            self.conn.execute("SELECT COUNT(*) FROM equipment").fetchone()[0],
+            self.conn.execute(
+                "SELECT COUNT(*) FROM activity_equipment"
+            ).fetchone()[0],
+        )
+
+        summary = self._import()
+
+        after = (
+            self.conn.execute("SELECT COUNT(*) FROM equipment").fetchone()[0],
+            self.conn.execute(
+                "SELECT COUNT(*) FROM activity_equipment"
+            ).fetchone()[0],
+        )
+        self.assertEqual(before, after)
+        self.assertEqual(0, summary.gear_created)
+        self.assertEqual(0, summary.gear_linked)
+
+    def test_a_failed_gear_list_does_not_fail_the_import(self):
+        self.client.activity_payloads[0]["gear"] = {"id": "g1"}
+        self.client.gear_fails = True
+
+        summary = self._import()
+
+        self.assertEqual(1, summary.activities_imported)
+        self.assertTrue(summary.gear_errors)
+        self.assertEqual(
+            0,
+            self.conn.execute("SELECT COUNT(*) FROM equipment").fetchone()[0],
         )
 
     def test_import_activity_force_takes_ownership(self):

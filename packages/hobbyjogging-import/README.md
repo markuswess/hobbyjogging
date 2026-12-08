@@ -784,6 +784,14 @@ The importer writes:
 - the activity's own `tags` (`source='intervals'`), replaced on every import
   from the payload's list — manual, sheet and Runalyze tags are separate rows
   and survive, and an unchanged set writes nothing
+- the activity's gear: an activity payload carries only the gear id, so one
+  `/athlete/{id}/gear` call per import (only when a row has one) resolves it to
+  a name. The name is matched against existing equipment (name or brand +
+  model) and only linked, never rewritten; an unknown name creates
+  `intervals:gear:<id>`. The link fills the primary slot, or a secondary one
+  when a manual or another source already holds it, and an ambiguous name
+  opens a non-hiding `ambiguous_equipment` item. A failed gear call is a
+  warning, not a failed import
 - one `import_runs` row per import
 
 Re-importing is idempotent: source records are matched by

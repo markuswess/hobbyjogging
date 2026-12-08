@@ -26,6 +26,9 @@ class IntervalsApi(Protocol):
     def activity_intervals(self, activity_id: str) -> list[dict]:
         ...
 
+    def gear(self) -> list[dict]:
+        ...
+
 
 class IntervalsClient:
     """Read raw Intervals.icu payloads."""
@@ -90,3 +93,11 @@ class IntervalsClient:
 
     def activity_intervals(self, activity_id: str) -> list[dict]:
         return self.activity(activity_id).get("icu_intervals") or []
+
+    def gear(self) -> list[dict]:
+        """Every gear row for the athlete, with its name and type.
+
+        An activity payload carries only the gear id (Intervals fills the rest
+        for performance), so this list is how a stored id gets a name.
+        """
+        return self._get("gear")
