@@ -54,6 +54,10 @@ Rules:
   naming the next item (number and title) from the owning list, chosen by
   impact per effort; never ask "what next?" without a recommendation. The user
   still decides.
+- **Name the owning session.** A root or planning session's suggestion also
+  names the session that handles the item — root, planning, import,
+  maintenance, reports or lab — so the next step is unambiguous. A package
+  session suggests from its own list.
 - **Small features never wait for a phase.** A bug fix, a dashboard fix, a
   report or column over data already stored, a lab metric that passed the gate,
   or a doc change may be done in its owning package at any time. Not small, so
