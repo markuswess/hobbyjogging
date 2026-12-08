@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import sqlite3
 import tempfile
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -47,7 +48,23 @@ _STRUCTURAL_TABLES = (
     "source_records",
     "devices",
     "equipment",
+    "routes",
+    "events",
 )
+
+_CHILD_TABLES = (
+    "activity_tags",
+    "activity_equipment",
+    "equipment_source_links",
+    "race_results",
+    "activity_routes",
+    "activity_workout_methods",
+    "activity_workout_targets",
+    "activity_intervals",
+    "activity_laps",
+)
+
+_VOLATILE_COLUMNS = frozenset({"created_at", "linked_at", "updated_at"})
 
 
 def _copy_structural(
@@ -67,6 +84,10 @@ def _copy_structural(
             """
         )
         for table in ("activity_sources", "activity_field_sources"):
+            connection.execute(
+                f"INSERT INTO {table} SELECT * FROM live.{table}"
+            )
+        for table in _CHILD_TABLES:
             connection.execute(
                 f"INSERT INTO {table} SELECT * FROM live.{table}"
             )
@@ -94,6 +115,8 @@ class RebuildReport:
     exclusions_match: bool = True
     raw_files: int = 0
     raw_missing: int = 0
+    child: dict[str, tuple[int, int, int]] = field(default_factory=dict)
+    child_mismatches: int = 0
     drifts: list[str] = field(default_factory=list)
     other: list[str] = field(default_factory=list)
 
@@ -105,6 +128,7 @@ class RebuildReport:
             and self.extra == 0
             and self.exclusions_match
             and self.raw_missing == 0
+            and self.child_mismatches == 0
         )
 
 
@@ -195,6 +219,8 @@ def format_rebuild_report(report: RebuildReport) -> str:
         f"{report.exclusions_rebuilt} rebuilt",
         f"  raw archive: {report.raw_files} files, "
         f"{report.raw_missing} missing",
+        f"  child inputs: {len(report.child)} tables, "
+        f"{report.child_mismatches} differing rows",
     ]
     for detail in report.drifts:
         lines.append(f"  drift: {detail}")
@@ -325,6 +351,25 @@ def _diff(
             f"{len(rebuilt_excluded - live_excluded)} extra"
         )
 
+    for table in _CHILD_TABLES:
+        live_child = _table_rows(source, table)
+        rebuilt_child = _table_rows(rebuilt, table)
+        differing = sum((live_child - rebuilt_child).values()) + sum(
+            (rebuilt_child - live_child).values()
+        )
+        report.child[table] = (
+            sum(live_child.values()),
+            sum(rebuilt_child.values()),
+            differing,
+        )
+        report.child_mismatches += differing
+        if differing:
+            report.other.append(
+                f"child table {table}: live={sum(live_child.values())} "
+                f"rebuilt={sum(rebuilt_child.values())}, "
+                f"{differing} rows differ"
+            )
+
     report.raw_files, report.raw_missing = _raw_archive(source)
     if report.raw_missing:
         report.other.append(
@@ -332,6 +377,23 @@ def _diff(
         )
 
     return report
+
+
+def _table_rows(
+    connection: sqlite3.Connection,
+    table: str,
+) -> Counter[tuple[object, ...]]:
+    """Rows of one child table, ignoring bookkeeping timestamps."""
+    columns = [
+        row["name"]
+        for row in connection.execute(f"PRAGMA table_info({table})")
+        if row["name"] not in _VOLATILE_COLUMNS
+    ]
+    select = ", ".join(columns)
+    return Counter(
+        tuple(row[column] for column in columns)
+        for row in connection.execute(f"SELECT {select} FROM {table}")
+    )
 
 
 def _raw_archive(source: sqlite3.Connection) -> tuple[int, int]:

@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from hobbyjogging_core import TrainingWriter, open_database
+from hobbyjogging_core import Interval, Lap, TrainingWriter, open_database
 
 from hobbyjogging_maintenance.rebuild import format_rebuild_report, rebuild
 
@@ -61,6 +61,85 @@ class RebuildTests(unittest.TestCase):
             )
             writer.link_activity_source(activity_id, record_id)
 
+            if activity_id == "a1":
+                writer.replace_activity_tags(
+                    activity_id,
+                    ["race"],
+                    source="intervals",
+                    source_record_id=record_id,
+                )
+                writer.replace_activity_tags(
+                    activity_id,
+                    ["favorite"],
+                    source="manual",
+                    is_manual=True,
+                )
+                writer.upsert_equipment(
+                    "shoe-1",
+                    type="shoe",
+                    name="Test shoe",
+                )
+                writer.link_activity_equipment(
+                    activity_id,
+                    "shoe-1",
+                    source="intervals",
+                    source_record_id=record_id,
+                )
+                connection.execute(
+                    """
+                    INSERT INTO equipment_source_links (
+                        equipment_id, source_record_id
+                    ) VALUES ('shoe-1', ?)
+                    """,
+                    (record_id,),
+                )
+                writer.replace_activity_workout_methods(
+                    activity_id,
+                    ["intervals"],
+                    source="intervals",
+                    source_record_id=record_id,
+                )
+                writer.replace_activity_workout_targets(
+                    activity_id,
+                    ["threshold"],
+                    source="intervals",
+                    source_record_id=record_id,
+                )
+                writer.replace_activity_intervals(
+                    activity_id,
+                    [Interval(type="WORK", duration_s=600, distance_m=1000)],
+                    source_record_id=record_id,
+                )
+                writer.replace_activity_laps(
+                    activity_id,
+                    [
+                        Lap(
+                            index=1,
+                            duration_s=600,
+                            distance_m=1000,
+                            avg_hr=150,
+                        )
+                    ],
+                    source_record_id=record_id,
+                )
+                writer.upsert_route(
+                    "route-1",
+                    name="Loop",
+                    source="intervals",
+                )
+                writer.replace_activity_routes(
+                    activity_id,
+                    ["route-1"],
+                    source="intervals",
+                    source_record_id=record_id,
+                )
+                writer.upsert_race_result(
+                    activity_id,
+                    source="intervals",
+                    official_distance_m=10000,
+                    official_time_s=3600,
+                )
+
         writer.set_manual_field("a1", "avg_hr", 160)
         writer.exclude_activity("a2")
         item_id, _ = writer.record_review_item(
@@ -97,6 +176,52 @@ class RebuildTests(unittest.TestCase):
                 "SELECT excluded_at FROM activities WHERE id = 'a2'"
             ).fetchone()
             self.assertIsNotNone(excluded["excluded_at"])
+        finally:
+            connection.close()
+
+    def test_child_inputs_survive_a_rebuild(self):
+        target = self.root / "rebuilt-children.db"
+
+        report = rebuild(self.source, target=target)
+
+        self.assertTrue(report.ok, report.other)
+        self.assertEqual(0, report.child_mismatches)
+        self.assertEqual(2, report.child["activity_tags"][0])
+        self.assertEqual(1, report.child["activity_equipment"][0])
+
+        connection = open_database(target)
+        try:
+            tags = {
+                (row["tag"], row["source"])
+                for row in connection.execute(
+                    "SELECT tag, source FROM activity_tags "
+                    "WHERE activity_id = 'a1'"
+                )
+            }
+            self.assertEqual(
+                {("race", "intervals"), ("favorite", "manual")},
+                tags,
+            )
+            gear = connection.execute(
+                "SELECT equipment_id FROM activity_equipment "
+                "WHERE activity_id = 'a1'"
+            ).fetchone()
+            self.assertEqual("shoe-1", gear["equipment_id"])
+            method = connection.execute(
+                "SELECT method FROM activity_workout_methods "
+                "WHERE activity_id = 'a1'"
+            ).fetchone()
+            self.assertEqual("intervals", method["method"])
+            route = connection.execute(
+                "SELECT route_id FROM activity_routes "
+                "WHERE activity_id = 'a1'"
+            ).fetchone()
+            self.assertEqual("route-1", route["route_id"])
+            result = connection.execute(
+                "SELECT official_time_s FROM race_results "
+                "WHERE activity_id = 'a1'"
+            ).fetchone()
+            self.assertEqual(3600, result["official_time_s"])
         finally:
             connection.close()
 

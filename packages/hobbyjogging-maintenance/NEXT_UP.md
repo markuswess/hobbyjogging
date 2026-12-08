@@ -157,22 +157,17 @@ This file records what the package is still waiting on.
   their times are untouched. Athlete2 acceptance: 425 → 1,453 zoned
   activities, 2,096 zone rows written, second run 0 writes. The real DB
   dry-run writes 0 zone rows.
+- **Rebuild child inputs.** The rebuild now copies the activity child inputs
+  (`activity_tags`, `activity_equipment`, `equipment_source_links`,
+  `race_results`, `routes`/`activity_routes`, workout sets, intervals and
+  laps) and diffs them against live, ignoring bookkeeping timestamps. A real DB
+  rebuild: 4,136 activities, 0 canonical drift, 9 child tables with 0
+  differing rows. A source tag and a gear link survive, and the test also
+  covers workout sets, routes, a race result and the structural parents
+  (`routes`, `events`).
 
 ## Next
 
-- **Rebuild child inputs.** The rebuild copies only `import_runs`,
-  `source_records`, `devices`, `equipment`, the activity ids,
-  `activity_sources` and `activity_field_sources`, then applies the manual
-  overlay and recomputes canonical. It does not copy `activity_tags`,
-  `activity_equipment`, `race_results`, `activity_routes`,
-  `activity_workout_methods`/`targets`, `activity_intervals` or
-  `activity_laps`, and the diff only checks canonical fields. A rebuilt
-  database therefore loses the source tags, gear links, race results, routes,
-  workout sets and interval sets; the canonical proof is clean but the clone
-  is not usable. Extend `_copy_structural` and the diff to the child input
-  tables, or document the rebuild as canonical-only. Test that a source tag
-  and a gear link survive a rebuild. No schema change. This is also the
-  Runalyze-exit prerequisite (root item 88).
 - **`thresholds_from_races_v1`** (backfill, idea — the race links exist now;
   still blocked on the lab work settling the derivation). Derive per-era threshold pace
   and LTHR from linked race results, fill the activities where Intervals has
