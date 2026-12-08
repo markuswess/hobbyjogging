@@ -31,4 +31,5 @@ the repo's `docs/AGENTS.md`; this file only adds package workflow.
 ## Reporting
 
 - End a finished task or a status report with the next item from this list
-  (number and title, by impact per effort), not an open question.
+  (number and title, by impact per effort), not an open question. Give the
+  item number and one sentence the session can start from.

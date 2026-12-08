@@ -58,6 +58,9 @@ Rules:
   names the session that handles the item — root, planning, import,
   maintenance, reports or lab — so the next step is unambiguous. A package
   session suggests from its own list.
+- **Hand over in one sentence.** The suggestion gives the item number and one
+  sentence the owning session can start from — the change and its acceptance,
+  not a context dump.
 - **Small features never wait for a phase.** A bug fix, a dashboard fix, a
   report or column over data already stored, a lab metric that passed the gate,
   or a doc change may be done in its owning package at any time. Not small, so
