@@ -600,6 +600,104 @@ class IntervalsImporterTests(unittest.TestCase):
         self.assertEqual(0, links[1]["is_primary"])
         self.assertEqual("temporal_overlap", links[1]["match_method"])
 
+    def test_imports_activity_tags(self):
+        self.client.activity_payloads[0]["tags"] = ["sub Threshold", "kanal"]
+
+        self._import()
+
+        self.assertEqual(
+            [
+                ("intervals", "kanal", 0),
+                ("intervals", "sub Threshold", 0),
+            ],
+            [
+                (row["source"], row["tag"], row["is_manual"])
+                for row in self.conn.execute(
+                    "SELECT source, tag, is_manual FROM activity_tags "
+                    "ORDER BY tag"
+                )
+            ],
+        )
+
+    def test_other_source_tags_survive_an_intervals_import(self):
+        self.client.activity_payloads[0]["tags"] = ["kanal"]
+        self._import()
+        activity_id = self.conn.execute(
+            "SELECT id FROM activities"
+        ).fetchone()["id"]
+        for source, is_manual in (
+            ("manual", 1),
+            ("sheet", 0),
+            ("runalyze", 0),
+        ):
+            self.conn.execute(
+                "INSERT INTO activity_tags "
+                "(activity_id, tag, source, is_manual) VALUES (?, ?, ?, ?)",
+                (activity_id, f"{source} tag", source, is_manual),
+            )
+
+        self._import()
+
+        tags = {
+            (row["source"], row["tag"])
+            for row in self.conn.execute(
+                "SELECT source, tag FROM activity_tags"
+            )
+        }
+        self.assertEqual(
+            {
+                ("intervals", "kanal"),
+                ("manual", "manual tag"),
+                ("sheet", "sheet tag"),
+                ("runalyze", "runalyze tag"),
+            },
+            tags,
+        )
+
+    def test_a_reimport_with_the_same_tags_writes_nothing(self):
+        self.client.activity_payloads[0]["tags"] = ["kanal"]
+        writer = self.importer.writer
+        calls = []
+        original = writer.replace_activity_tags
+
+        def spy(*args, **kwargs):
+            calls.append((args, kwargs))
+            return original(*args, **kwargs)
+
+        writer.replace_activity_tags = spy
+
+        self._import()
+        self._import()
+
+        self.assertEqual(1, len(calls))
+
+    def test_a_changed_tag_set_replaces_only_the_intervals_tags(self):
+        self.client.activity_payloads[0]["tags"] = ["kanal"]
+        self._import()
+
+        self.client.activity_payloads[0]["tags"] = ["kanal", "neu"]
+        self._import()
+
+        self.assertEqual(
+            {"kanal", "neu"},
+            {
+                row["tag"]
+                for row in self.conn.execute(
+                    "SELECT tag FROM activity_tags WHERE source = 'intervals'"
+                )
+            },
+        )
+
+        self.client.activity_payloads[0]["tags"] = []
+        self._import()
+
+        self.assertEqual(
+            [],
+            self.conn.execute(
+                "SELECT tag FROM activity_tags WHERE source = 'intervals'"
+            ).fetchall(),
+        )
+
     def test_import_activity_force_takes_ownership(self):
         self._seed_fit_activity()
         self.client.activity_payloads[0]["moving_time"] = 3700

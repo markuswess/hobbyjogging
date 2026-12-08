@@ -5,6 +5,13 @@ on.
 
 ## Done
 
+- **Intervals activity tags.** `_import_activity` now replaces the activity's
+  `source='intervals'` tags from the payload's `tags` list, linked to the
+  activity's source record. Manual, sheet and Runalyze rows are separate sets
+  and survive, an unchanged set writes nothing (a re-import is a no-op), and an
+  emptied list clears only the Intervals tags. The real payloads store `sub
+  Threshold` and `5'` as two tags; the lexicon still only knows the lowercase
+  form, so it shows but does not classify yet (separate lexicon item).
 - **A pure placeholder never displaces a real sport bucket.** The sport rule
   left 18 `training → other` conflicts because `other` is canonical and slipped
   past the generic check. An incoming `UNKNOWN_SPORTS` value (`other`,
@@ -402,19 +409,6 @@ on.
 
 ## Next
 
-- **Intervals activity tags are dropped.** The activity payload carries `tags`
-  (the 2026-12-04 `5x5' subT medium` has `["sub Threshold; 5';"]`), but
-  `_import_activity` never calls `replace_activity_tags`; `activity_tags` has
-  only `runalyze` and `sheet` rows. Add the per-source call
-  (`source="intervals"`, the activity's source record) so a re-sync writes
-  them; manual, sheet and Runalyze sets survive because they are separate
-  sources, and the session report already renders `Tags:`. Tests: payload tags
-  land under `intervals`; manual tags survive; a reimport replaces only the
-  Intervals set. Note: `sub Threshold; 5';` normalizes to the whole string and
-  the lexicon only knows exact `sub threshold`, so it shows but does not
-  classify until a rep-suffix rule is added — keep that as a separate small
-  lexicon item if wanted. No schema change. This is the Runalyze-exit path
-  (root item 88).
 - **Intervals gear/shoes are not imported.** The activity payload carries
   `gear: {id, name: null, primary: null, distance: null}` — an id, no name —
   and the client has no gear endpoint; `activity_equipment` has no `intervals`

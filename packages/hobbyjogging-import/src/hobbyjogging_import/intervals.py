@@ -440,6 +440,11 @@ class IntervalsImporter:
                 - {conflict.field_name for conflict in conflicts}
             ),
         )
+        self._replace_tags(
+            activity_id,
+            raw.get("tags"),
+            source_record_id=source_record_id,
+        )
         self.writer.upsert_activity_weather(
             activity_id,
             source=SOURCE,
@@ -518,6 +523,38 @@ class IntervalsImporter:
             source=SOURCE,
         )
         return len(intervals)
+
+    def _replace_tags(
+        self,
+        activity_id: str,
+        value: object,
+        *,
+        source_record_id: int,
+    ) -> None:
+        """Replace this source's tags, leaving every other set alone.
+
+        Intervals always sends the ``tags`` list (empty when untagged), so an
+        emptied list clears the source's own tags; manual, sheet and Runalyze
+        tags are different rows and survive. A re-import with the same set
+        writes nothing.
+        """
+        wanted = _tag_list(value)
+        existing = {
+            row["tag"]
+            for row in self.connection.execute(
+                "SELECT tag FROM activity_tags "
+                "WHERE activity_id = ? AND source = ? AND is_manual = 0",
+                (activity_id, SOURCE),
+            )
+        }
+        if existing == set(wanted):
+            return
+        self.writer.replace_activity_tags(
+            activity_id,
+            wanted,
+            source=SOURCE,
+            source_record_id=source_record_id,
+        )
 
     def _resolve_activity(
         self,
@@ -923,6 +960,18 @@ def _number_list(value: object) -> list[float]:
     if not isinstance(value, list):
         return []
     return [float(item) for item in value if item is not None]
+
+
+def _tag_list(value: object) -> list[str]:
+    """Intervals activity tags: a list of strings, empty when untagged."""
+    if not isinstance(value, list):
+        return []
+    tags: list[str] = []
+    for item in value:
+        text = str(item or "").strip()
+        if text and text not in tags:
+            tags.append(text)
+    return tags
 
 
 def _tz_offset_min(raw: dict) -> int | None:

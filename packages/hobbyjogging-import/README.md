@@ -781,6 +781,9 @@ The importer writes:
 - canonical activities, wellness days, and events
 - activity source links and field provenance
 - zone times and structured activity intervals
+- the activity's own `tags` (`source='intervals'`), replaced on every import
+  from the payload's list — manual, sheet and Runalyze tags are separate rows
+  and survive, and an unchanged set writes nothing
 - one `import_runs` row per import
 
 Re-importing is idempotent: source records are matched by
