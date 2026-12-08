@@ -196,8 +196,8 @@ implementation, and the lab drafts the card text.
   hilly runs read low, and no streams, so pace/HR lag is unmodelled. It needs
   an average HR and a running max-HR snapshot; a run without either is skipped.
   Runalyze's number carries its own internal correction, so it is a reference,
-  not a second estimate to merge. Retiring the Runalyze import (root item 88)
-  freezes the comparison series at its last stored value; it is not backfilled.
+  not a second estimate to merge. If the Runalyze import is retired, the
+  comparison series freezes at its last stored value; it is not backfilled.
 - **Rendered**: overview's second axis (42-day black, 182-day grey) and the
   overview report's latest 42/182 values; the Performance "VO2max methods"
   card and `charts.sh vo2max` (all runs, steady band, Garmin by device,

@@ -36,12 +36,12 @@ passed the gate may land in its owning package at any time (see
 | **3. Trustworthy data** | extraction, audit, evidence-gated suggestions, duplicate cleanup and the CLI write surface | done 2026-12-07: every pass in [DATA_BRUSH.md](DATA_BRUSH.md) can be done through the CLI; any activity audited and corrected without SQL; the rebuild yields an empty diff; open items, duplicates and coverage gaps trend down |
 
 **Phase 3 was the last gated phase.** The work once called phase 4 is split by
-urgency: the Runalyze tags/gear exit (88), the localhost write UI (65), the
-coaching workflow (25) and the performance budget (27) are immediate chunks;
-the homelab cutover (13) and complete platform independence (14, the Intervals
-half) are later; the Strava API, per-second streams and extra sources wait
-until they are needed. Each chunk carries its own acceptance; there is no
-umbrella exit test.
+urgency: moving the tag input to Intervals (88), the localhost write UI (65),
+the coaching workflow (25) and the performance budget (27) are immediate
+chunks; the homelab cutover (13) and complete platform independence (14, the
+Intervals half) are later; the Strava API, per-second streams and extra
+sources wait until they are needed. Each chunk carries its own acceptance;
+there is no umbrella exit test.
 
 **Phase 1 is complete (2026-11-19):** all sources are imported, the reports,
 dashboard and race pages answer the daily questions, and the lab promotes
