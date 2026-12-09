@@ -58,6 +58,7 @@ def overview_ewma(
     end: date,
     *,
     windows: AverageWindows | None = None,
+    zone_config=None,
 ) -> list[EwmaRow]:
     """Weekly-equivalent EWMAs of daily training metrics ending at ``end``."""
     if start > end:
@@ -91,6 +92,7 @@ def overview_ewma(
             start,
             end,
             zone_count=4,
+            zone_config=zone_config,
         )
     ]
     taus = (windows.fatigue, windows.fitness, windows.base)
@@ -261,6 +263,7 @@ def overview_report(
         warm_start,
         end,
         windows=windows,
+        zone_config=source.zone_config,
     )
     baseline = resting_hr_baselines(
         source.wellness(

@@ -65,6 +65,7 @@ class FakeSource:
         race_results=None,
         devices=None,
         provenance=None,
+        zone_configs=None,
     ):
         self._activities = list(activities or [])
         self._equipment = list(equipment or [])
@@ -78,6 +79,7 @@ class FakeSource:
         self._metrics = dict(metrics or {})
         self._social = dict(social or {})
         self._provenance = dict(provenance or {})
+        self._zone_configs = dict(zone_configs or {})
         self._review_items = list(review_items or [])
         self._periods = list(periods or [])
         self._thresholds = list(thresholds or [])
@@ -106,6 +108,9 @@ class FakeSource:
             (activity.date for activity in self._activities),
             default=None,
         )
+
+    def zone_config(self, zone_config_id):
+        return self._zone_configs.get(zone_config_id)
 
     def activity_intervals(self, activity_id):
         return self._intervals.get(activity_id, [])

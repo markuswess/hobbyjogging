@@ -437,6 +437,7 @@ def build_performance_section(
         results,
         build_events,
         today,
+        zone_config=source.zone_config,
     )
     headers, build_rows = marathon_builds_table(builds)
 

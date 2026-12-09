@@ -61,7 +61,10 @@ def period_report(
 
     activities = sorted(activities, key=activity_sort_key)
 
-    training = summarize_training(activities)
+    training = summarize_training(
+        activities,
+        zone_config=source.zone_config,
+    )
 
     # subT/LT1 names need intervals for their work-interval details.
     intervals_by_id = {}

@@ -141,7 +141,14 @@ def marathon_builds_report(
         today - timedelta(days=7 * weeks),
         today + timedelta(days=366),
     )
-    builds = marathon_builds(activities, results, events, today, weeks=weeks)
+    builds = marathon_builds(
+        activities,
+        results,
+        events,
+        today,
+        weeks=weeks,
+        zone_config=source.zone_config,
+    )
     headers, rows = marathon_builds_table(builds)
 
     lines = [

@@ -143,6 +143,7 @@ def run_time_chart(
         chart_start,
         chart_end,
         zone_count=zones,
+        zone_config=source.zone_config,
     )
     events = source.events(chart_start, planned_chart_end)
 
@@ -156,6 +157,7 @@ def run_time_chart(
         projected_end=planned_chart_end,
         projection_start=end,
         today=date.today(),
+        zone_config=source.zone_config,
     )
     hard_points = time_averages(
         activities,
@@ -165,6 +167,7 @@ def run_time_chart(
         warmup_days=warmup_days,
         zones=(3, 4),
         today=date.today(),
+        zone_config=source.zone_config,
     )
     zone_window_days = getattr(windows, zone_window)
     zone_points = zone_time_averages(
@@ -179,6 +182,7 @@ def run_time_chart(
         projection_start=end,
         kind=TIME_ZONE_KIND,
         today=date.today(),
+        zone_config=source.zone_config,
     )
     planned_zone_weeks = weekly_planned_time_by_zone(
         events,
@@ -450,7 +454,12 @@ def run_overview_chart(
         for event in source.events(today, chart_end)
         if event.type
     ]
-    volume_bars = daily_zone_groups(activities, chart_start, today)
+    volume_bars = daily_zone_groups(
+        activities,
+        chart_start,
+        today,
+        zone_config=source.zone_config,
+    )
     planned_bars = planned_bars_without_actual(
         events,
         volume_bars,
@@ -465,6 +474,7 @@ def run_overview_chart(
         chart_start=chart_start,
         projection_start=today,
         windows=windows,
+        zone_config=source.zone_config,
     )
     vo2max = vo2max_points(
         vo2max_samples(activities, source.athlete_thresholds()),
@@ -547,14 +557,9 @@ def run_devices_chart(
 
 def run_threshold_chart(output: str, source: DataSource) -> None:
     """Render the run threshold snapshots and official race paces."""
-    from .analysis import (
-        official_by_activity,
-        race_pace_points,
-        race_results,
-        running_thresholds,
-    )
+    from .analysis import running_thresholds
     from .charts import plot_thresholds
-    from .execution import execution_adjusted_times
+    from .execution import race_pace_pair
 
     today = date.today()
     activities = source.activities(activity_start(source, today), today)
@@ -564,24 +569,12 @@ def run_threshold_chart(output: str, source: DataSource) -> None:
         if activity.type == "trail_run"
     }
     official = source.race_results()
-    results = race_results(
-        activities,
-        official_by_activity(official),
-    )
-    adjusted = execution_adjusted_times(source, results)
     thresholds = running_thresholds(source.athlete_thresholds())
-    races = race_pace_points(
+    races, adjusted_races = race_pace_pair(
+        source,
+        activities,
         official,
-        trail_activity_ids=trail_ids,
-    )
-    adjusted_races = race_pace_points(
-        [
-            result
-            for result in official
-            if result.activity_id in adjusted
-        ],
-        trail_activity_ids=trail_ids,
-        adjusted_times=adjusted,
+        trail_ids,
     )
     print(
         plot_thresholds(

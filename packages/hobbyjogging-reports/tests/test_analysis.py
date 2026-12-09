@@ -14,6 +14,7 @@ from hobbyjogging_report.analysis import (
     event_zone_time,
     is_lt1_activity,
     load_metrics,
+    normalized_zone_times,
     average_warmup_days,
     planned_workout_dates,
     recovery_trends,
@@ -45,6 +46,7 @@ from hobbyjogging_report.analysis import (
     zone_time_averages,
 )
 from hobbyjogging_report.model import AverageWindows, Vo2maxSample
+from hobbyjogging_report.summary import summarize_training
 from hobbyjogging_core.model import (
     Activity,
     AthleteThreshold,
@@ -53,6 +55,7 @@ from hobbyjogging_core.model import (
     EventZoneTime,
     Interval,
     RaceResult as OfficialRaceResult,
+    ZoneConfig,
     WellnessDay,
 )
 from support import activity_factory, make_interval
@@ -1095,6 +1098,133 @@ class TimeMetricsTests(unittest.TestCase):
             [point.projected for point in points],
         )
         self.assertGreater(points[-1].zones[2], points[0].zones[2])
+
+
+class EraZoneTests(unittest.TestCase):
+
+    def _config(self, boundaries):
+        return ZoneConfig(
+            id="pace:test",
+            kind="pace",
+            boundaries=boundaries,
+        )
+
+    def test_a_four_zone_config_keeps_its_labels(self):
+        activity = Activity(
+            id="a",
+            date=D,
+            type="run",
+            duration_s=400,
+            pace_zone_times=[100, 100, 100, 100],
+            pace_zone_config_id="pace:test",
+        )
+        config = self._config([139, 155, 174, 191])
+
+        self.assertEqual(
+            [100, 100, 100, 100],
+            normalized_zone_times(
+                activity,
+                4,
+                zone_config=lambda _id: config,
+            ),
+        )
+
+    def test_seven_zones_are_mapped_by_boundary_position(self):
+        activity = Activity(
+            id="a",
+            date=D,
+            type="run",
+            duration_s=700,
+            pace_zone_times=[100] * 7,
+            pace_zone_config_id="pace:test",
+        )
+        config = self._config([141, 157, 164, 175, 180, 185, 194])
+
+        self.assertEqual(
+            [100, 200, 200, 200],
+            normalized_zone_times(
+                activity,
+                4,
+                zone_config=lambda _id: config,
+            ),
+        )
+
+    def test_a_missing_config_keeps_the_fold_fallback(self):
+        activity = Activity(
+            id="a",
+            date=D,
+            type="run",
+            duration_s=500,
+            pace_zone_times=[100] * 5,
+        )
+
+        self.assertEqual(
+            [100, 100, 100, 200],
+            normalized_zone_times(activity, 4),
+        )
+
+
+    def test_weekly_time_by_zone_uses_the_activity_config(self):
+        activity = Activity(
+            id="a",
+            date=D,
+            type="run",
+            duration_s=700,
+            pace_zone_times=[100] * 7,
+            pace_zone_config_id="pace:test",
+        )
+        config = self._config([141, 157, 164, 175, 180, 185, 194])
+
+        weeks = weekly_time_by_zone(
+            [activity],
+            D,
+            D,
+            zone_config=lambda _id: config,
+        )
+
+        self.assertEqual([100, 200, 200, 200], weeks[0].zones)
+        self.assertEqual(0, weeks[0].unzoned)
+
+    def test_summary_normalizes_zone_time_through_the_config(self):
+        activity = Activity(
+            id="a",
+            date=D,
+            type="run",
+            duration_s=700,
+            pace_zone_times=[100] * 7,
+            pace_zone_config_id="pace:test",
+        )
+        config = self._config([141, 157, 164, 175, 180, 185, 194])
+
+        summary = summarize_training(
+            [activity],
+            zone_config=lambda _id: config,
+        )
+
+        self.assertEqual(400, summary["z3_z4_time"])
+
+
+    def test_summary_normalizes_hr_zone_time_for_a_trail(self):
+        activity = Activity(
+            id="a",
+            date=D,
+            type="trail_run",
+            duration_s=700,
+            hr_zone_times=[100] * 7,
+            hr_zone_config_id="hr:test",
+        )
+        config = ZoneConfig(
+            id="hr:test",
+            kind="hr",
+            boundaries=[141, 157, 164, 175, 180, 185, 194],
+        )
+
+        summary = summarize_training(
+            [activity],
+            zone_config=lambda _id: config,
+        )
+
+        self.assertEqual(400, summary["z3_z4_time"])
 
 
 class WeeklyVolumeTests(unittest.TestCase):

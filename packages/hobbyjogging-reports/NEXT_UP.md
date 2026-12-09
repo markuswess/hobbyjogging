@@ -9,6 +9,14 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 
 ## Done
 
+- **Era-correct zone times.** `DatabaseSource.zone_config()` now delegates to
+  `TrainingRepository.zone_config()`, and `normalized_zone_times()` maps an
+  activity's stored zone times through its own config when that config has
+  more zones than the report (5/7 → 4). Matching counts keep their labels; a
+  missing config keeps the old pad/fold fallback. The wiring reaches the time
+  chart, zone EWMAs, overview easy/hard bars, weekly zone tables, marathon
+  build fast time, period report Z3+4, and planned-vs-actual race zones.
+
 - **Resting-HR fallback without wellness data.** Session reports, the daily
   compact line and the `eff` column now use the documented 55 bpm default when
   the wellness table has no resting HR at all, and mark it `(estimated)`.
@@ -721,7 +729,7 @@ primary/secondary role, so the item page names the other gear; exposing
 Numbers are stable identifiers and are not reused:
 `docs/ARCHITECTURE.md` and the import queue point at "reports item 15", so a
 finished item leaves its number empty instead of shifting every later
-pointer. Items 1, 5, 6, 13, 15, 16, 18, 19, 21 and 22 are such gaps (6: the
+pointer. Items 1, 4, 5, 6, 13, 15, 16, 18, 19, 21 and 22 are such gaps (6: the
 social-text policy is settled in `AGENTS.md` — social-only unless a source
 target promotes it).
 
@@ -735,12 +743,6 @@ target promotes it).
    weight, sleep score and quality, SpO2, steps, floors, CTL/ATL; readiness
    and stress are empty in the payloads), so this is reports-only: a
    readiness view. The weight card has landed.
-
-4. **Era-correct zone times.** Normalizing zone times through each
-   activity's own config needs that config id on the model first: the
-   database column exists, but the repository query and `Activity` drop it.
-   The threshold trend (LTHR/max-HR/threshold-pace chart, subT comparison and
-   official race paces) has landed.
 
 7. **Metrics tab.** Render the analysis catalogue from root item 24 as a
    dashboard tab next to Docs: grouped by area (load, intensity, efficiency,
@@ -915,6 +917,8 @@ Covered now:
 - execution adjustment: device and sheet splits, the no-split fallback, the
   75 % closure, GAP/gain routes, the weather factor, 5k/10k left actual, and
   the CLI flag's adjusted note;
+- zone normalization: 4/5/7-zone configs map to the report's four, a
+  missing config keeps the fold, and the adapter resolves the config;
 - resting-HR fallback: session/daily lines and the eff column use the
   estimated default without wellness, a measured sample wins, an implausible
   fallback is rejected, and the aggregates stay measured-only;

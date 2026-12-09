@@ -151,6 +151,7 @@ def build_analysis_section(
         week_start,
         week_end,
         zone_count=ZONE_COUNT,
+        zone_config=source.zone_config,
     )
     time_points = time_averages(
         activities,
@@ -162,6 +163,7 @@ def build_analysis_section(
         projected_end=plan_end,
         projection_start=end,
         today=end,
+        zone_config=source.zone_config,
     )
     hard_points = time_averages(
         activities,
@@ -174,6 +176,7 @@ def build_analysis_section(
         projection_start=end,
         zones=(3, 4),
         today=end,
+        zone_config=source.zone_config,
     )
     time_html = (
         plot_time(
@@ -192,6 +195,7 @@ def build_analysis_section(
                 projected_end=plan_end,
                 projection_start=end,
                 today=end,
+                zone_config=source.zone_config,
             ),
             zone_window_days=windows.base,
             planned_time=planned_time,

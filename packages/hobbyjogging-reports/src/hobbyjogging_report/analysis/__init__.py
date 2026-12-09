@@ -186,6 +186,7 @@ from .vo2max import (
 )
 from .zones import (
     daily_planned_zone_time,
+    normalized_zone_times,
     daily_run_time,
     daily_zone_time,
     time_averages,
@@ -284,6 +285,7 @@ __all__ = [
     "load_metrics",
     "m_per_excess_beat",
     "marathon_builds",
+    "normalized_zone_times",
     "official_by_activity",
     "official_pair",
     "pace_hr_efficiency_lines",

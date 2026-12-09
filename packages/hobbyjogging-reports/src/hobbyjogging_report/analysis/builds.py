@@ -10,6 +10,7 @@ from hobbyjogging_core.classify import classify
 from hobbyjogging_core.model import Activity, Event
 
 from .common import RUN_TYPES, week_start
+from .zones import normalized_zone_times
 from .planned import weekly_planned_distance, weekly_planned_time
 from .races import RaceResult
 from .zones import weekly_planned_time_by_zone
@@ -54,13 +55,15 @@ class MarathonBuild:
     weeks: list[BuildWeek]
 
 
-def _fast_seconds(activity: Activity) -> float:
-    """Seconds in Z3+Z4; a trail run may only have HR zones."""
-    zones = activity.pace_zone_times or []
-
-    if not zones and activity.type == "trail_run":
-        zones = activity.hr_zone_times or []
-
+def _fast_seconds(activity: Activity, zone_config=None) -> float:
+    """Seconds in Z3+Z4, normalized through the activity's zone config."""
+    kind = "hr" if activity.type == "trail_run" else "pace"
+    zones = normalized_zone_times(
+        activity,
+        4,
+        kind=kind,
+        zone_config=zone_config,
+    )
     return float(sum(zones[2:4]))
 
 
@@ -81,6 +84,7 @@ def _week_starts(race_date: date, weeks: int) -> list[date]:
 def _actual_weeks(
     activities: list[Activity],
     week_starts: list[date],
+    zone_config=None,
 ) -> list[BuildWeek]:
     buckets: dict[date, list[Activity]] = {
         start: [] for start in week_starts
@@ -109,7 +113,10 @@ def _actual_weeks(
                 time_s=sum(
                     activity.duration_s or 0 for activity in chunk
                 ),
-                fast_s=sum(_fast_seconds(activity) for activity in chunk),
+                fast_s=sum(
+                    _fast_seconds(activity, zone_config)
+                    for activity in chunk
+                ),
                 quality=sum(
                     1 for activity in chunk if _quality_session(activity)
                 ),
@@ -213,6 +220,7 @@ def marathon_builds(
     today: date,
     *,
     weeks: int = MARATHON_WEEKS,
+    zone_config=None,
 ) -> list[MarathonBuild]:
     """One build per marathon result, plus the next planned marathon.
 
@@ -247,6 +255,7 @@ def marathon_builds(
                 weeks=_actual_weeks(
                     activities,
                     _week_starts(result.activity.date, weeks),
+                    zone_config,
                 ),
             )
         )
@@ -263,7 +272,7 @@ def marathon_builds(
                 result_s=None,
                 planned=True,
                 weeks=_with_plan(
-                    _actual_weeks(activities, starts),
+                    _actual_weeks(activities, starts, zone_config),
                     events,
                     today,
                 ),

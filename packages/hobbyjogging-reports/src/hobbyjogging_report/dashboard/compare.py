@@ -11,10 +11,7 @@ from ..analysis import (
     RUN_TYPES,
     compare_year_ewma,
     compare_year_planned_ewma,
-    official_by_activity,
     pace_hr_points,
-    race_pace_points,
-    race_results,
     running_thresholds,
     STEADY_BAND_LABEL,
     vo2max_measurements,
@@ -26,7 +23,7 @@ from ..charts import (
     plot_thresholds,
 )
 from ..command_support import activity_start, resting_hr_lookup
-from ..execution import execution_adjusted_times
+from ..execution import race_pace_pair
 from ..compare import compare_report
 from ..html import markdown_to_html
 from ..review import exclude_review
@@ -97,24 +94,11 @@ def build_compare_section(
     )
     vo2max = vo2max_measurements(activities, start, today)
     thresholds = running_thresholds(source.athlete_thresholds())
-    official = source.race_results()
-    results = race_results(
+    races, adjusted_races = race_pace_pair(
+        source,
         activities,
-        official_by_activity(official),
-    )
-    adjusted = execution_adjusted_times(source, results)
-    races = race_pace_points(
-        official,
-        trail_activity_ids=trail_ids,
-    )
-    adjusted_races = race_pace_points(
-        [
-            result
-            for result in official
-            if result.activity_id in adjusted
-        ],
-        trail_activity_ids=trail_ids,
-        adjusted_times=adjusted,
+        source.race_results(),
+        trail_ids,
     )
 
     def chart(metric: str) -> str:

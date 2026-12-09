@@ -270,7 +270,7 @@ greps prose would be more fragile than the drift it prevents.
 | Weekly volume, time and zone shares | `analysis/averages.py`, `analysis/zones.py` | overview, period, compare |
 | Planned volume/time/load projected through the calendar | `analysis/planned.py`, `analysis/zones.py` | analysis charts, plan vs actual |
 | Session RPE and its weekly average | `analysis/rpe.py` | load chart overlay |
-| Zone-time normalization across era configs | `analysis/zones.py` | zone tables and charts |
+| Zone-time normalization through each activity's own config (4/5/7 zones to the report's four) | `analysis/zones.py` | zone tables and charts |
 | Recovery bands (HRV, resting HR, sleep) from robust medians | `analysis/baseline.py`, `analysis/recovery.py` | recovery tab and report |
 | Effective VO2max (all runs and steady 40–75), 42/182-day EWMAs; Garmin by device, Runalyze and race VDOT beside it | `analysis/vo2max.py` | overview axis, Performance methods card, `vo2max` chart; compare keeps raw Garmin |
 | Race bucket and PB qualification (2 % of standard distance) | `analysis/races.py` | races report, Performance tab |

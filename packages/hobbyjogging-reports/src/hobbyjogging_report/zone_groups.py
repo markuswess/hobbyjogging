@@ -48,6 +48,7 @@ def daily_zone_groups(
     end: date,
     *,
     zone_count: int = 4,
+    zone_config=None,
 ) -> list[tuple[date, float, float, float]]:
     """Daily running seconds as ``(low, high, unzoned)``.
 
@@ -60,6 +61,7 @@ def daily_zone_groups(
             start,
             end,
             zone_count=zone_count,
+            zone_config=zone_config,
         )
     )
     totals = dict(daily_run_time(activities, start, end))
@@ -149,6 +151,7 @@ def zone_group_series(
     projection_start: date | None = None,
     zone_count: int = 4,
     windows: AverageWindows | None = None,
+    zone_config=None,
 ) -> ZoneGroupSeries:
     """Build easy/hard EWMAs from actual data and planned rest days.
 
@@ -169,6 +172,7 @@ def zone_group_series(
             start,
             end,
             zone_count=zone_count,
+            zone_config=zone_config,
         )
     }
     planned = {

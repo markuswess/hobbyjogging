@@ -25,6 +25,7 @@ from hobbyjogging_core.model import (
     ReviewItem,
     TrainingPeriod,
     WellnessDay,
+    ZoneConfig,
 )
 
 from ..links import (
@@ -51,6 +52,7 @@ class DatabaseSource:
             self._owns_connection = True
 
         self.repository = TrainingRepository(self.connection)
+        self._zone_config_cache: dict[str, ZoneConfig | None] = {}
 
     def close(self) -> None:
         if self._owns_connection:
@@ -87,6 +89,14 @@ class DatabaseSource:
 
     def athlete_thresholds(self) -> list[AthleteThreshold]:
         return self.repository.athlete_thresholds()
+
+    def zone_config(self, zone_config_id: str) -> ZoneConfig | None:
+        if zone_config_id not in self._zone_config_cache:
+            self._zone_config_cache[zone_config_id] = (
+                self.repository.zone_config(zone_config_id)
+            )
+
+        return self._zone_config_cache[zone_config_id]
 
     def devices(self) -> list[Device]:
         return self.repository.devices()

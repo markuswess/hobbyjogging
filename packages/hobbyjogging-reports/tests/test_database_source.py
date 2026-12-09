@@ -54,6 +54,18 @@ class DatabaseSourceTests(unittest.TestCase):
             "VALUES ('a1', 'quality', 'no timing data', 'fp-1', 'warn')"
         )
 
+    def test_zone_config_delegates_to_repository(self):
+        self.conn.execute(
+            "INSERT INTO zone_configs (id, kind, source, boundaries_json) "
+            "VALUES ('pace:test', 'pace', 'test', '[139, 155, 174, 191]')"
+        )
+
+        config = self.source.zone_config("pace:test")
+
+        self.assertIsNotNone(config)
+        self.assertEqual([139, 155, 174, 191], config.boundaries)
+        self.assertIsNone(self.source.zone_config("missing"))
+
     def test_activities_delegate_to_repository(self):
         activities = self.source.activities(
             date(2026, 10, 1),

@@ -37,3 +37,38 @@ def execution_adjusted_times(
             adjusted[activity.id] = value
 
     return adjusted
+
+
+def race_pace_pair(
+    source: DataSource,
+    activities,
+    official,
+    trail_activity_ids: set[str],
+):
+    """Actual and execution-adjusted threshold race-pace points."""
+    from .analysis import (
+        official_by_activity,
+        race_pace_points,
+        race_results,
+    )
+
+    results = race_results(
+        activities,
+        official_by_activity(official),
+    )
+    adjusted = execution_adjusted_times(source, results)
+    actual = race_pace_points(
+        official,
+        trail_activity_ids=trail_activity_ids,
+    )
+    corrected = race_pace_points(
+        [
+            result
+            for result in official
+            if result.activity_id in adjusted
+        ],
+        trail_activity_ids=trail_activity_ids,
+        adjusted_times=adjusted,
+    )
+
+    return actual, corrected

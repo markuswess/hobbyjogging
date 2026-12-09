@@ -15,6 +15,7 @@ from .analysis import (
     fit_riegel,
     half_split,
     official_by_activity,
+    normalized_zone_times,
     official_pair,
     pace_s_per_km,
     personal_bests,
@@ -422,8 +423,8 @@ def _event_match(source: DataSource, activity) -> list:
     ]
 
 
-def _zone_rows(activity, events) -> list[str]:
-    if not events or not activity.pace_zone_times:
+def _zone_rows(activity, events, zone_config=None) -> list[str]:
+    if not events:
         return []
 
     event = events[0]
@@ -436,11 +437,15 @@ def _zone_rows(activity, events) -> list[str]:
         return []
 
     actual_kind = "hr" if event.zone_kind == "hr" else "pace"
-    actual_times = (
-        activity.hr_zone_times
-        if actual_kind == "hr"
-        else activity.pace_zone_times
+    actual_times = normalized_zone_times(
+        activity,
+        len(planned),
+        kind=actual_kind,
+        zone_config=zone_config,
     )
+
+    if not any(actual_times):
+        return []
     lines = [
         "\n### Planned vs actual zones",
         "",
@@ -615,6 +620,6 @@ def race_report(
             )
 
     lines.extend(_plan_lines(activity, events))
-    lines.extend(_zone_rows(activity, events))
+    lines.extend(_zone_rows(activity, events, source.zone_config))
 
     return "\n".join(lines)

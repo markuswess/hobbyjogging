@@ -172,6 +172,7 @@ def build_dashboard(
         chart_activities,
         chart_start,
         today,
+        zone_config=source.zone_config,
     )
     planned_bars = planned_bars_without_actual(
         chart_events,
@@ -187,6 +188,7 @@ def build_dashboard(
         chart_start=chart_start,
         projection_start=today,
         windows=windows,
+        zone_config=source.zone_config,
     )
 
     vo2max = vo2max_points(

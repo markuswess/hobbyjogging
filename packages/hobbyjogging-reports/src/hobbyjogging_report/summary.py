@@ -4,19 +4,11 @@ from __future__ import annotations
 
 from hobbyjogging_core.model import Activity, WellnessDay
 
-from .analysis import RUN_TYPES
+from .analysis import RUN_TYPES, normalized_zone_times
 from .classify import classify
 
 
-def zone_3_4_time(zone_times):
-    """Return combined time spent in zones 3 and 4."""
-    if not zone_times:
-        return 0
-
-    return sum(zone_times[2:4])
-
-
-def summarize_training(activities: list[Activity]):
+def summarize_training(activities: list[Activity], zone_config=None):
     """Aggregate running/cross-training totals and quality sessions."""
     result = {
         "run_time": 0,
@@ -64,14 +56,22 @@ def summarize_training(activities: list[Activity]):
                 result["quality"].append(activity)
 
         if activity.type == "run":
-            result["z3_z4_time"] += zone_3_4_time(
-                activity.pace_zone_times
+            zones = normalized_zone_times(
+                activity,
+                4,
+                kind="pace",
+                zone_config=zone_config,
             )
+            result["z3_z4_time"] += sum(zones[2:4])
 
         elif activity.type == "trail_run":
-            result["z3_z4_time"] += zone_3_4_time(
-                activity.hr_zone_times
+            zones = normalized_zone_times(
+                activity,
+                4,
+                kind="hr",
+                zone_config=zone_config,
             )
+            result["z3_z4_time"] += sum(zones[2:4])
 
         else:
             result["cross_time"] += time

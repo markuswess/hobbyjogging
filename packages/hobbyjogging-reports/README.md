@@ -461,8 +461,10 @@ stay compact (`1h02`).
 - **time** — Weekly running time stacked by pace zone (Z1 on top, higher zones
   at the bottom; Z1/Z2 in blues and Z3/Z4 in reds), with 182/42/7-day time
   averages, a share-of-week panel, a per-zone EWMA panel, and planned weekly
-  time including planned pace zone distributions. Bigger weeks above the
-  axis are marked and clipped.
+  time including planned pace zone distributions. An activity's zone times
+  are normalized through the config they were measured against, so 5/7-zone
+  eras map into the four displayed zones instead of folding every high zone
+  into Z4. Bigger weeks above the axis are marked and clipped.
 - **recovery** — HRV, resting HR, and sleep trends with a rolling
   calendar-day average and planned-workout markers. Readiness bands shade
   the background using a robust 365-day baseline computed at the end of the

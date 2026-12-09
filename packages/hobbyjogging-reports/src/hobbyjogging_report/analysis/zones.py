@@ -32,16 +32,29 @@ from ..series import (
 )
 
 
-def _normalized_zone_times(
+def normalized_zone_times(
     activity: Activity,
-    zone_count: int,
+    zone_count: int = 4,
+    *,
+    kind: str = "pace",
+    zone_config=None,
 ) -> list[float]:
-    """Return pace zone seconds padded/folded to ``zone_count`` zones."""
+    """Return pace zone seconds normalized to ``zone_count`` zones.
+
+    A matching config count keeps the source labels. When the activity's own
+    config has more zones (5 or 7), the source zones are grouped evenly into
+    the report's four, rather than folding every high zone into the last one.
+    """
     if zone_count <= 0:
         raise ValueError("zone_count must be positive")
 
     total = activity.duration_s or 0.0
-    zones = list(activity.pace_zone_times or [])
+    zones = list(
+        activity.hr_zone_times
+        if kind == "hr"
+        else activity.pace_zone_times
+        or []
+    )
 
     if total <= 0 or not zones:
         return [0.0] * zone_count
@@ -54,6 +67,30 @@ def _normalized_zone_times(
     if zoned_total > total:
         scale = total / zoned_total
         zones = [value * scale for value in zones]
+
+    config = None
+
+    config_id = (
+        activity.hr_zone_config_id
+        if kind == "hr"
+        else activity.pace_zone_config_id
+    )
+
+    if zone_config is not None and config_id:
+        config = zone_config(config_id)
+
+    boundaries = list(config.boundaries) if config is not None else []
+
+    if len(boundaries) > zone_count and len(boundaries) >= len(zones):
+        result = [0.0] * zone_count
+        source_count = len(boundaries)
+
+        for target_index in range(zone_count):
+            start = target_index * source_count // zone_count
+            end = (target_index + 1) * source_count // zone_count
+            result[target_index] = sum(zones[start:end])
+
+        return result
 
     result = [0.0] * zone_count
 
@@ -98,6 +135,7 @@ def time_averages(
     projection_start: date | None = None,
     zones: tuple[int, ...] | None = None,
     today: date | None = None,
+    zone_config=None,
 ) -> list[TimePoint]:
     """Return daily running time with its three EWMAs.
 
@@ -138,6 +176,7 @@ def time_averages(
             warm_start,
             measured_end,
             zone_count=max(zones),
+            zone_config=zone_config,
         )
         series = [
             (day, sum(values[index - 1] for index in zones))
@@ -197,6 +236,7 @@ def daily_zone_time(
     end: date,
     *,
     zone_count: int = DEFAULT_ZONE_COUNT,
+    zone_config=None,
 ) -> list[tuple[date, list[float]]]:
     """Daily running seconds per pace zone, zero-filled."""
     by_day: dict[date, list[float]] = {}
@@ -208,7 +248,11 @@ def daily_zone_time(
         if activity.type not in RUN_TYPES:
             continue
 
-        zones = _normalized_zone_times(activity, zone_count)
+        zones = normalized_zone_times(
+            activity,
+            zone_count,
+            zone_config=zone_config,
+        )
 
         if not any(zones):
             continue
@@ -268,6 +312,7 @@ def zone_time_averages(
     projection_start: date | None = None,
     kind: str | None = "pace",
     today: date | None = None,
+    zone_config=None,
 ) -> list[ZoneAveragePoint]:
     """Return one EWMA series per pace zone for the selected window.
 
@@ -301,6 +346,7 @@ def zone_time_averages(
         warm_start,
         measured_end,
         zone_count=zone_count,
+        zone_config=zone_config,
     )
 
     if projected:
@@ -350,6 +396,7 @@ def weekly_time_by_zone(
     end: date,
     *,
     zone_count: int = DEFAULT_ZONE_COUNT,
+    zone_config=None,
 ) -> list[TimeZoneWeek]:
     """Aggregate weekly running time by pace zone.
 
@@ -379,7 +426,11 @@ def weekly_time_by_zone(
                 zones=[0.0] * zone_count,
             )
 
-        zoned = _normalized_zone_times(activity, zone_count)
+        zoned = normalized_zone_times(
+            activity,
+            zone_count,
+            zone_config=zone_config,
+        )
         zoned_total = sum(zoned)
 
         if zoned_total <= 0:
