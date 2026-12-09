@@ -40,6 +40,7 @@ EXPECTED = {
     "threshold-chart",
     "races-chart",
     "pb-chart",
+    "builds-chart",
     "compare-vo2max-chart",
     "compare-pace-hr-chart",
     "load",

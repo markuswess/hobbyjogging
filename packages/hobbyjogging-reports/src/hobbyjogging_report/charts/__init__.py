@@ -21,6 +21,7 @@ from .gear import (
     plot_gear_mileage,
     plot_thresholds,
 )
+from .builds import plot_marathon_builds
 from .compare import plot_compare, plot_compare_vo2max
 from .recovery import plot_recovery, plot_weight
 from .overview import plot_overview
@@ -40,6 +41,7 @@ __all__ = [
     "plot_pace_hr",
     "plot_pb_progressions",
     "plot_races",
+    "plot_marathon_builds",
     "plot_devices",
     "plot_equipment",
     "plot_gear_mileage",

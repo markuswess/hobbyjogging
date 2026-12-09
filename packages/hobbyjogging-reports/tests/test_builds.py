@@ -5,6 +5,7 @@ from hobbyjogging_core.model import Event, EventZoneTime
 from hobbyjogging_report.analysis import (
     MARATHON_WEEKS,
     RaceResult,
+    build_volume_series,
     marathon_builds,
     week_start,
 )
@@ -240,6 +241,119 @@ class MarathonBuildTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             marathon_builds([], [], [], TODAY, weeks=0)
 
+    def test_key_sessions_are_the_long_runs_and_quality_workouts(self):
+        long_run = run(
+            id="long",
+            date=RACE_DAY - timedelta(days=21),
+            name="Sunday long run",
+            distance_m=30000,
+            duration_s=9000,
+            workout_methods=["long_run"],
+        )
+        intervals = run(
+            id="intervals",
+            date=RACE_DAY - timedelta(days=17),
+            name="Track 6x1k",
+            distance_m=12000,
+            duration_s=3600,
+            workout_methods=["intervals"],
+            workout_targets=["vo2max"],
+        )
+        easy = run(
+            id="easy",
+            date=RACE_DAY - timedelta(days=16),
+            name="Easy",
+            distance_m=8000,
+            duration_s=2700,
+            workout_targets=["base"],
+        )
+
+        builds = marathon_builds(
+            [long_run, intervals, easy, marathon_activity()],
+            [marathon_result()],
+            [],
+            TODAY,
+        )
+        sessions = builds[0].key_sessions
+
+        self.assertEqual(
+            ["2026-09-13", "2026-09-17", "2026-10-04"],
+            [session.date.isoformat() for session in sessions],
+        )
+        self.assertEqual(
+            ["longrun", "intervals", "race"],
+            [session.kind for session in sessions],
+        )
+        self.assertEqual("Sunday long run", sessions[0].name)
+        self.assertEqual(30000, sessions[0].distance_m)
+        self.assertEqual(9000, sessions[0].time_s)
+
+    def test_the_upcoming_build_lists_planned_key_sessions(self):
+        planned = Event(
+            id="threshold",
+            date=date(2026, 12, 15),
+            name="Threshold 5x2k",
+            type="run",
+            distance_m=16000,
+            duration_s=4800,
+            workout_methods=["intervals"],
+            workout_targets=["threshold"],
+        )
+        race = Event(
+            id="race",
+            date=UPCOMING,
+            name="Spring Marathon",
+            type="run",
+            distance_m=42195,
+            workout_methods=["race"],
+        )
+
+        builds = marathon_builds([], [], [planned, race], TODAY)
+        sessions = builds[0].key_sessions
+
+        self.assertEqual(
+            [("2026-12-15", "intervals", True), ("2027-01-03", "race", True)],
+            [
+                (session.date.isoformat(), session.kind, session.planned)
+                for session in sessions
+            ],
+        )
+
+    def test_volume_series_matches_the_weekly_weeks(self):
+        planned = Event(
+            id="long",
+            date=date(2026, 12, 7),
+            name="Long run",
+            type="run",
+            distance_m=28000,
+            duration_s=9000,
+            workout_methods=["long_run"],
+        )
+        race = Event(
+            id="race",
+            date=UPCOMING,
+            name="Spring Marathon",
+            type="run",
+            distance_m=42195,
+            workout_methods=["race"],
+        )
+
+        builds = marathon_builds([], [], [planned, race], TODAY)
+        actual, planned_series = build_volume_series(builds[0])
+        weeks = {week.label: week for week in builds[0].weeks}
+
+        self.assertEqual([], actual)
+        self.assertEqual(
+            [
+                (week.label, week.planned_distance_km)
+                for week in builds[0].weeks
+                if week.planned
+            ],
+            planned_series,
+        )
+        self.assertIn(("T-3", 28.0), planned_series)
+        self.assertEqual(28.0, weeks["T-3"].planned_distance_km)
+
     def test_the_table_has_one_row_per_week_plus_a_total(self):
         builds = marathon_builds(
             [marathon_activity()],
@@ -302,6 +416,37 @@ class MarathonBuildReportTests(unittest.TestCase):
         self.assertIn("| Total |", report)
         self.assertIn("(planned)", report)
         self.assertIn("quality sessions", report)
+
+    def test_the_report_lists_the_key_sessions_per_build(self):
+        long_run = run(
+            id="long",
+            date=RACE_DAY - timedelta(days=21),
+            name="Sunday long run",
+            distance_m=30000,
+            duration_s=9000,
+            workout_methods=["long_run"],
+        )
+        source = FakeSource(
+            [long_run, marathon_activity()],
+            events=[
+                Event(
+                    id="race",
+                    date=UPCOMING,
+                    name="Spring Marathon",
+                    type="run",
+                    distance_m=42195,
+                    workout_methods=["race"],
+                )
+            ],
+        )
+
+        report = marathon_builds_report(source, today=TODAY)
+
+        self.assertIn("## Marathon 2026-10-04", report)
+        self.assertIn("## Spring Marathon 2027-01-03 (planned)", report)
+        self.assertIn("| Date | Session | Kind | km | Time |", report)
+        self.assertIn("| 2026-09-13 | Sunday long run | longrun | 30.0 |", report)
+        self.assertIn("| 2027-01-03 | Spring Marathon | race |", report)
 
     def test_the_report_handles_no_builds(self):
         report = marathon_builds_report(FakeSource([]), today=TODAY)

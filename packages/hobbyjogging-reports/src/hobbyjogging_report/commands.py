@@ -10,13 +10,6 @@ from hobbyjogging_core.datasource import DataSource
 
 from .chart_commands import (
     run_compare_chart_command,
-    run_compare_pace_hr_chart_command,
-    run_compare_vo2max_chart_command,
-    run_devices_chart_command,
-    run_equipment_chart_command,
-    run_pb_chart_command,
-    run_races_chart_command,
-    run_threshold_chart_command,
     run_load_command,
     run_pace_hr_command,
     run_overview_chart_command,
@@ -26,6 +19,16 @@ from .chart_commands import (
     run_vo2max_command,
     run_volume_command,
     run_weight_command,
+)
+from .history_chart_commands import (
+    run_compare_pace_hr_chart_command,
+    run_compare_vo2max_chart_command,
+    run_devices_chart_command,
+    run_equipment_chart_command,
+    run_marathon_builds_chart_command,
+    run_pb_chart_command,
+    run_races_chart_command,
+    run_threshold_chart_command,
 )
 from .cli import (
     parse_chart_args,
@@ -461,6 +464,17 @@ COMMANDS = {
             default_output="pb.png",
         ),
         run=run_pb_chart_command,
+    ),
+    "builds-chart": Command(
+        "builds-chart",
+        "Weekly volume against the plan, one panel per marathon build",
+        "builds-chart [output.png]",
+        ("charts.sh builds",),
+        parse=partial(
+            parse_output_arg,
+            default_output="builds.png",
+        ),
+        run=run_marathon_builds_chart_command,
     ),
     "compare-vo2max-chart": Command(
         "compare-vo2max-chart",

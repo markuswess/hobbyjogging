@@ -639,6 +639,7 @@ class DemoGeneratorTests(unittest.TestCase):
                     "nsa",
                     "compare",
                     "performance",
+                    "builds",
                     "reports",
                     "health+gear",
                     "pages",
@@ -653,6 +654,7 @@ class DemoGeneratorTests(unittest.TestCase):
                 "compare.html",
                 "recovery.html",
                 "performance.html",
+                "builds.html",
                 "gear.html",
                 "docs.html",
                 "lab.html",
@@ -686,11 +688,15 @@ class DemoGeneratorTests(unittest.TestCase):
                 ),
                 "performance.html": (
                     "Upcoming races",
-                    "Marathon builds",
                     "Personal bests",
                     "PB progression",
                     "Race prediction",
                     "Range",
+                ),
+                "builds.html": (
+                    "Marathon builds",
+                    "Comparison",
+                    "First Marathon",
                 ),
                 "gear.html": (
                     "Gear",

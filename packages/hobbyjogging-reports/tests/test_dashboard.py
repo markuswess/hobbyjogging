@@ -20,8 +20,10 @@ from hobbyjogging_core.model import (
     Route,
     WellnessDay,
 )
+from hobbyjogging_report.builds_report import marathon_builds_report
 from hobbyjogging_report.dashboard import build_dashboard, resolve_output_dir
 from hobbyjogging_report.dashboard.analysis import build_analysis_section
+from hobbyjogging_report.dashboard.builds import build_builds_section
 from hobbyjogging_report.dashboard.lab import build_lab_section
 from hobbyjogging_report.links import ActivityLinks
 from hobbyjogging_report.overview import overview_ewma, planned_overview
@@ -380,6 +382,46 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn('href="activity/old.html"', health)
             self.assertIn("Old run", health)
 
+    def test_builds_tab_has_one_card_per_build(self):
+        marathon = activity(
+            id="autumn",
+            date=date(2026, 10, 4),
+            name="Autumn Marathon",
+            distance_m=42195,
+            duration_s=12000,
+            workout_methods=["race"],
+        )
+        upcoming = Event(
+            id="spring",
+            date=date(2027, 1, 3),
+            name="Spring Marathon",
+            type="run",
+            distance_m=42195,
+            workout_methods=["race"],
+        )
+        section = build_builds_section(
+            FakeSource([marathon], events=[upcoming]),
+            today=TODAY,
+        )
+
+        self.assertEqual(2, len(section.cards))
+        self.assertIn("Autumn Marathon 2026-10-04", section.cards[0].title)
+        self.assertIn("(planned)", section.cards[1].title)
+        self.assertIn("Plotly.newPlot", section.cards[0].body_html)
+        self.assertIn("Plotly.newPlot", section.cards[1].body_html)
+        self.assertIn("planned km", section.cards[1].body_html)
+        self.assertIn("<th>Week</th>", section.summary_html)
+        self.assertIn("Spring Marathon 2027-01-03 (planned)", section.summary_html)
+
+        report = marathon_builds_report(
+            FakeSource([marathon], events=[upcoming]),
+            today=TODAY,
+        )
+        planned_cell = "42 · - · - · 1 *"
+
+        self.assertIn(planned_cell, section.summary_html)
+        self.assertIn(planned_cell, report)
+
     def test_builds_pages_and_assets(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "site"
@@ -399,6 +441,7 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertTrue((target / "health.html").exists())
             self.assertTrue((target / "docs.html").exists())
             self.assertTrue((target / "performance.html").exists())
+            self.assertTrue((target / "builds.html").exists())
             self.assertFalse((target / "reports.html").exists())
             self.assertTrue((target / "activity" / "run1.html").exists())
             self.assertTrue((target / ".hobbyjogging-dashboard").exists())
@@ -658,13 +701,21 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("Autumn Marathon", performance)
             self.assertIn("42.20 km", performance)
             self.assertIn("Spring 5k", performance)
-            self.assertIn("Marathon builds", performance)
-            self.assertIn("(planned)", performance)
             self.assertIn("Personal bests", performance)
             self.assertIn("PB progression", performance)
             self.assertIn("Riegel estimate", performance)
             self.assertIn("race/race1.html", performance)
+            self.assertNotIn("Marathon builds", performance)
             self.assertTrue((target / "race" / "race1.html").exists())
+
+            builds = (target / "builds.html").read_text()
+            self.assertIn('href="builds.html" class="active"', builds)
+            self.assertIn("<h1>Marathon builds</h1>", builds)
+            self.assertIn("Autumn Marathon", builds)
+            self.assertIn("(planned)", builds)
+            self.assertIn("planned km", builds)
+            self.assertIn("Comparison", builds)
+            self.assertIn("Plotly.newPlot", builds)
 
             race = (target / "race" / "race1.html").read_text()
             self.assertIn("Race 2026-10-30", race)

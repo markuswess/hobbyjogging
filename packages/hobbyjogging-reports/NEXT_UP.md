@@ -3,11 +3,19 @@
 Updated 2026-12-09.
 
 Current focus: root item 45's readability baseline is in (charts split by
-family, 34 dead analysis exports removed, a 1,000-line CI budget), and root
+family, 34 dead analysis exports removed, a 1,000-line budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 17 is the small follow-up; 20 is the next report feature.
+14 is an open idea; 17 is the small follow-up.
 
 ## Done
+
+- **Marathon build tab.** The Performance table is now a dedicated Builds tab:
+  the comparison matrix plus one card per build with a weekly volume chart
+  (actual bars, planned weeks hatched), the key long-run/quality sessions and
+  the same planned `*` marking. `source_marathon_builds` is the one pipeline
+  behind the tab, `reports.sh marathon-builds` (now with per-build session
+  sections) and the new `charts.sh builds`; `BuildSession` and
+  `build_volume_series` keep the card, chart and report on one derivation.
 
 - **Era-correct zone times.** `DatabaseSource.zone_config()` now delegates to
   `TrainingRepository.zone_config()`, and `normalized_zone_times()` maps an
@@ -874,15 +882,6 @@ target promotes it).
       `ARCHITECTURE.md`; the private TODO points at the file instead of keeping
       a second list.
 
-20. **Marathon build tab.** The Performance tab has a `marathon-builds` table
-    (volume · time · fast · quality per week). Promote it to a dedicated tab:
-    one card per build with a weekly chart (actual vs planned), the key
-    long-run/quality sessions and the comparison table; keep the CLI parity
-    (`reports.sh marathon-builds` and a chart command). Reuse `marathon_builds`;
-    no new data.
-    - **Tests**: one card per build; planned weeks marked; the chart and table
-      agree; the CLI emits the same numbers.
-
 ## Tests and docs
 
 Covered now:
@@ -929,6 +928,9 @@ Covered now:
   `predicted / PB` strings in the CLI report and Performance tab;
 - gear chart: one panel and x-axis per category, a single-item category,
   the target marker on its item's panel, and the retired fade;
+- marathon builds: key long runs/quality sessions and planned sessions, the
+  volume series matching the weeks, one Builds-tab card per build, planned
+  weeks hatched in the chart, and the report/tab sharing the same cell;
 - social links: title plus link only, description-only fallback, a URL-only
   link, and an empty row skipped;
 - incomplete today: distance, time, zone and load series end yesterday, a

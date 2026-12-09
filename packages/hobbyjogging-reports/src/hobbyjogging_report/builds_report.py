@@ -21,17 +21,73 @@ CELL_NOTE = (
     "Each cell: volume (km) · time · fast (Z3+Z4) · quality sessions; "
     "* marks planned values from the event calendar."
 )
+SESSIONS_NOTE = (
+    "Long runs and quality sessions inside the build; planned sessions "
+    "come from the event calendar."
+)
 NO_BUILDS = "No marathon results or upcoming marathon."
+SESSION_HEADERS = ["Date", "Session", "Kind", "km", "Time"]
 
 
-def _header(build: MarathonBuild) -> str:
-    outcome = (
-        "planned"
-        if build.planned
-        else fmt_clock(build.result_s)
-    )
+def build_title(build: MarathonBuild) -> str:
+    """The heading shared by the report, the chart and the tab."""
+    outcome = "planned" if build.planned else fmt_clock(build.result_s)
 
     return f"{table_text(build.name)} {build.date} ({outcome})"
+
+
+def source_marathon_builds(
+    source: DataSource,
+    *,
+    today: date | None = None,
+    weeks: int = MARATHON_WEEKS,
+    include_review: bool = False,
+) -> tuple[list[MarathonBuild], int]:
+    """The one build pipeline behind the report, the chart and the tab."""
+    if weeks <= 0:
+        raise ValueError("--weeks must be positive")
+
+    today = today or date.today()
+    activities, excluded = exclude_review(
+        source.activities(activity_start(source, today), today),
+        include_review=include_review,
+    )
+    results = race_results(
+        activities,
+        official_by_activity(source.race_results()),
+    )
+    events = source.events(
+        today - timedelta(days=7 * weeks),
+        today + timedelta(days=366),
+    )
+    builds = marathon_builds(
+        activities,
+        results,
+        events,
+        today,
+        weeks=weeks,
+        zone_config=source.zone_config,
+    )
+
+    return builds, excluded
+
+
+def session_rows(build: MarathonBuild) -> list[list[str]]:
+    """One row per key session, shared by the report and the tab."""
+    return [
+        [
+            session.date.isoformat(),
+            table_text(session.name),
+            table_text(session.kind.replace("_", " ") or "-"),
+            (
+                "-"
+                if session.distance_m is None
+                else f"{session.distance_m / 1000:.1f}"
+            ),
+            "-" if session.time_s is None else fmt_time(session.time_s),
+        ]
+        for session in build.key_sessions
+    ]
 
 
 def _display_values(week):
@@ -99,7 +155,7 @@ def marathon_builds_table(
     builds: list[MarathonBuild],
 ) -> tuple[list[str], list[list[str]]]:
     """Headers and rows for the build matrix, weeks newest last."""
-    headers = ["Week", *(_header(build) for build in builds)]
+    headers = ["Week", *(build_title(build) for build in builds)]
 
     if not builds:
         return headers, []
@@ -125,29 +181,11 @@ def marathon_builds_report(
     include_review: bool = False,
 ) -> str:
     """Render the marathon build comparison as Markdown."""
-    if weeks <= 0:
-        raise ValueError("--weeks must be positive")
-
-    today = today or date.today()
-    activities, excluded = exclude_review(
-        source.activities(activity_start(source, today), today),
-        include_review=include_review,
-    )
-    results = race_results(
-        activities,
-        official_by_activity(source.race_results()),
-    )
-    events = source.events(
-        today - timedelta(days=7 * weeks),
-        today + timedelta(days=366),
-    )
-    builds = marathon_builds(
-        activities,
-        results,
-        events,
-        today,
+    builds, excluded = source_marathon_builds(
+        source,
+        today=today,
         weeks=weeks,
-        zone_config=source.zone_config,
+        include_review=include_review,
     )
     headers, rows = marathon_builds_table(builds)
 
@@ -171,5 +209,20 @@ def marathon_builds_report(
         "| " + " | ".join(row) + " |"
         for row in rows
     )
+
+    for build in builds:
+        lines.extend(["", f"## {build_title(build)}", "", SESSIONS_NOTE, ""])
+        sessions = session_rows(build)
+
+        if not sessions:
+            lines.append("- No long or quality sessions in the log.")
+            continue
+
+        lines.append("| " + " | ".join(SESSION_HEADERS) + " |")
+        lines.append("|---|---|---|---:|--:|")
+        lines.extend(
+            "| " + " | ".join(row) + " |"
+            for row in sessions
+        )
 
     return "\n".join(lines)

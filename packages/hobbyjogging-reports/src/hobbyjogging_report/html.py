@@ -376,6 +376,7 @@ NAV = (
     ("overview", "index.html", "Overview"),
     ("activities", "activities.html", "Activities"),
     ("performance", "performance.html", "Performance"),
+    ("builds", "builds.html", "Builds"),
     ("gear", "gear.html", "Gear"),
     ("recovery", "recovery.html", "Recovery and Health"),
     ("nsa", "nsa.html", "NSA"),

@@ -132,14 +132,19 @@ Pages:
   points, actual and adjusted
   race-prediction tables for 5k/10k/HM/M with predicted time, pace, range,
   PB and Daniels VDOT (`predicted / PB`), a personal-bests table with VDOT,
-  a marathon-build table (the 18 weeks before each marathon, compared side by
-  side, with the next race's planned weeks), and the VO2max methods chart
-  (below). The model uses road races only; when there is too little history
+  and the VO2max methods chart (below). The model uses road races only; when
+  there is too little history
   the chart and table fall back to the incumbent Riegel fit and
   equivalent-time table.
   The official race result supplies the distance and time when it has both;
   the measured activity is the fallback and is italicised with a note.
   Results and PBs link to per-race pages with splits and execution details.
+- `builds.html` (Builds) — the marathon-build comparison table (the 18 weeks
+  before each marathon side by side, with the next race's planned weeks) and
+  one card per build: a weekly volume chart with the planned weeks hatched and
+  the key long-run and quality sessions. `reports.sh marathon-builds` renders
+  the same table and sessions as Markdown, and `./charts.sh builds` writes the
+  chart.
 - `gear.html` (Gear) — gear mileage bars in one panel per category (shoes,
   bikes, other) with its own km axis, target markers and faded retired
   bars, one table
@@ -373,7 +378,9 @@ stay compact (`1h02`).
   Each cell is volume (km) · time · fast (Z3+Z4) · quality sessions; a Total
   row sums what is shown. The next planned marathon adds a column whose
   future weeks come from the event calendar and are marked `*`, with actual
-  values for weeks that have already started. `--weeks N` changes the window.
+  values for weeks that have already started. One section per build follows
+  the table with its key long-run and quality sessions. `--weeks N` changes
+  the window.
 - **sickness** — Illness episodes in a range (default the last 365 days):
   episode count, illness days and their share of the range, the longest and
   current (or last) episode, and a newest-first table of each episode with
@@ -503,6 +510,8 @@ stay compact (`1h02`).
   Both use the official distance/time when the race result supplies both,
   and their hover shows the official race title when it differs from the
   activity title.
+- **builds** — the Builds tab's weekly volume, one panel per marathon build,
+  with the planned weeks hatched from the event calendar.
 - **compare-vo2max / compare-pace-hr** — the Compare tab's raw VO2max by year
   and the year-coloured pace/HR scatter.
 - **vo2max** — the Performance tab's VO2max methods chart from 2023: the
@@ -659,11 +668,12 @@ so a PNG and a dashboard panel always show the same thing.
     ./charts.sh subt --output subt.png
     ./charts.sh subt --from 2026-01-01 --to 2026-06-30 --output subt.png
     ./charts.sh vo2max
+    ./charts.sh builds
 
 Charts accept the same `--days` / `--from` / `--to` / `--output` options
 as the direct CLI. The all-history cards (`equipment`, `devices`, `threshold`,
-`races`, `pb`, `vo2max`, `compare-vo2max`, `compare-pace-hr`) take only an
-output path.
+`races`, `pb`, `builds`, `vo2max`, `compare-vo2max`, `compare-pace-hr`) take
+only an output path.
 
 ### Load chart
 
@@ -1089,7 +1099,8 @@ analysis or chart code:
 - `commands.py` — command registry and per-command help.
 - `command_support.py` — shared review/fetch helpers for CLI handlers.
 - `report_commands.py` — report command handlers.
-- `chart_commands.py` — chart command handlers.
+- `chart_commands.py` — range chart command handlers.
+- `history_chart_commands.py` — all-history chart command handlers.
 - `recent.py` — widening-lookback search shared by session and activity
   selection.
 - `sessions.py` — session selection and the detailed session report.

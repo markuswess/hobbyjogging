@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 
 from hobbyjogging_core.classify import classify
@@ -45,6 +45,18 @@ class BuildWeek:
 
 
 @dataclass(frozen=True)
+class BuildSession:
+    """One key long or quality session inside a build."""
+
+    date: date
+    name: str
+    kind: str = ""
+    distance_m: float | None = None
+    time_s: float | None = None
+    planned: bool = False
+
+
+@dataclass(frozen=True)
 class MarathonBuild:
     """One marathon and its leading weeks, oldest build first."""
 
@@ -53,6 +65,7 @@ class MarathonBuild:
     result_s: float | None
     planned: bool
     weeks: list[BuildWeek]
+    key_sessions: list[BuildSession] = field(default_factory=list)
 
 
 def _fast_seconds(activity: Activity, zone_config=None) -> float:
@@ -191,6 +204,84 @@ def _with_plan(
     ]
 
 
+def _key_sessions(
+    activities: list[Activity],
+    events: list[Event],
+    start: date,
+    end: date,
+    today: date,
+    *,
+    include_plan: bool,
+) -> list[BuildSession]:
+    """Long-run/quality sessions inside one build, including future plans."""
+    found = []
+
+    for activity in activities:
+        if not (start <= activity.date <= end):
+            continue
+
+        category = classify(activity)
+
+        if category.quality and category.kind != "race-support":
+            found.append(
+                BuildSession(
+                    date=activity.date,
+                    name=activity.name or "Run",
+                    kind=category.kind,
+                    distance_m=activity.distance_m or None,
+                    time_s=activity.duration_s or None,
+                )
+            )
+
+    if include_plan:
+        for event in events:
+            if not (start <= event.date <= end) or event.date <= today:
+                continue
+            if event.type not in RUN_TYPES or not event.quality:
+                continue
+
+            found.append(
+                BuildSession(
+                    date=event.date,
+                    name=event.name or "Planned session",
+                    kind=_event_kind(event),
+                    distance_m=event.distance_m,
+                    time_s=event.duration_s,
+                    planned=True,
+                )
+            )
+
+    return sorted(found, key=lambda session: (session.date, session.name))
+
+
+def _event_kind(event: Event) -> str:
+    """A short label for a planned session from its methods or targets."""
+    candidates = [*event.workout_methods, *event.workout_targets]
+
+    return candidates[0] if candidates else "planned"
+
+
+def build_volume_series(
+    build: MarathonBuild,
+) -> tuple[
+    list[tuple[str, float]],
+    list[tuple[str, float]],
+]:
+    """Weekly actual and planned volume, shared by the chart and the table."""
+    actual = [
+        (week.label, week.distance_km)
+        for week in build.weeks
+        if week.has_data
+    ]
+    planned = [
+        (week.label, week.planned_distance_km or 0.0)
+        for week in build.weeks
+        if week.planned
+    ]
+
+    return actual, planned
+
+
 def _is_marathon_event(event: Event) -> bool:
     methods = {method.strip().lower() for method in event.workout_methods}
     targets = {target.strip().lower() for target in event.workout_targets}
@@ -257,6 +348,14 @@ def marathon_builds(
                     _week_starts(result.activity.date, weeks),
                     zone_config,
                 ),
+                key_sessions=_key_sessions(
+                    activities,
+                    events,
+                    _week_starts(result.activity.date, weeks)[0],
+                    result.activity.date,
+                    today,
+                    include_plan=False,
+                ),
             )
         )
 
@@ -275,6 +374,14 @@ def marathon_builds(
                     _actual_weeks(activities, starts, zone_config),
                     events,
                     today,
+                ),
+                key_sessions=_key_sessions(
+                    activities,
+                    events,
+                    starts[0],
+                    upcoming.date,
+                    today,
+                    include_plan=True,
                 ),
             )
         )

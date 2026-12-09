@@ -28,6 +28,7 @@ from .paths import (
     event_href,
 )
 from .analysis import AnalysisSection
+from .builds import BuildsSection
 from .compare import CompareSection
 from .docs import DocsSection
 from .gear import GearItemPage, GearSection
@@ -664,7 +665,6 @@ def performance_page(
         card(None, section.summary_html)
         + card("Upcoming races", section.upcoming_html)
         + card("Results", section.results_html)
-        + card("Marathon builds", section.builds_html)
         + card("Personal bests", section.pbs_html)
         + card("PB progression", section.pb_html)
         + card("Race performance", section.chart_html)
@@ -682,6 +682,34 @@ def performance_page(
         ),
         demo_label=demo_label,
         active="performance",
+        plotly=True,
+    )
+
+
+def builds_page(
+    *,
+    generated_at: str,
+    health: DataHealth,
+    include_review: bool,
+    demo_label: str | None = None,
+    section: BuildsSection,
+) -> str:
+    """Render the marathon build comparison and one card per build."""
+    body = card("Comparison", section.summary_html) + "".join(
+        card(build.title, build.body_html)
+        for build in section.cards
+    )
+
+    return page(
+        title="Marathon builds",
+        body=body,
+        generated_at=generated_at,
+        health_html=banner(
+            health,
+            include_review=include_review,
+        ),
+        demo_label=demo_label,
+        active="builds",
         plotly=True,
     )
 

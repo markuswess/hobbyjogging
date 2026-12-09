@@ -14,8 +14,10 @@ from .baseline import (
 )
 from .builds import (
     MARATHON_WEEKS,
+    BuildSession,
     BuildWeek,
     MarathonBuild,
+    build_volume_series,
     marathon_builds,
 )
 from .devices import (
@@ -198,6 +200,7 @@ from .zones import (
 __all__ = [
     "BASELINE_WINDOW_DAYS",
     "BUCKET_ORDER",
+    "BuildSession",
     "BuildWeek",
     "ClimbSummary",
     "COMPARE_METRICS",
@@ -244,6 +247,7 @@ __all__ = [
     "aggregate_efficiency",
     "average_warmup_days",
     "bucket_label",
+    "build_volume_series",
     "climb_per_km",
     "climb_summary",
     "compare_periods",

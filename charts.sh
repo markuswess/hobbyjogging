@@ -7,7 +7,7 @@ cd "$ROOT"
 usage() {
     cat <<'EOF'
 Usage:
-  ./charts.sh [overview|volume|subt|vo2max|load|time|recovery|weight|pace-hr|compare|equipment|devices|threshold|races|pb|compare-vo2max|compare-pace-hr] [args...]
+  ./charts.sh [overview|volume|subt|vo2max|load|time|recovery|weight|pace-hr|compare|equipment|devices|threshold|races|pb|builds|compare-vo2max|compare-pace-hr] [args...]
   ./charts.sh --source database|intervals [mode] [args...]
 
 With no mode, builds the weekly volume chart. The output file path is
@@ -39,6 +39,7 @@ Examples:
   ./charts.sh threshold
   ./charts.sh races
   ./charts.sh pb
+  ./charts.sh builds
   ./charts.sh compare-vo2max
   ./charts.sh compare-pace-hr
   ./charts.sh subt --source intervals
@@ -90,7 +91,7 @@ case "$mode" in
         usage
         exit 0
         ;;
-    volume|overview|subt|vo2max|load|time|recovery|weight|pace-hr|compare|equipment|devices|threshold|races|pb|compare-vo2max|compare-pace-hr)
+    volume|overview|subt|vo2max|load|time|recovery|weight|pace-hr|compare|equipment|devices|threshold|races|pb|builds|compare-vo2max|compare-pace-hr)
         ;;
     *)
         usage >&2
@@ -107,6 +108,7 @@ case "$mode" in
     threshold) chart_mode="threshold-chart" ;;
     races) chart_mode="races-chart" ;;
     pb) chart_mode="pb-chart" ;;
+    builds) chart_mode="builds-chart" ;;
     compare-vo2max) chart_mode="compare-vo2max-chart" ;;
     compare-pace-hr) chart_mode="compare-pace-hr-chart" ;;
     *) chart_mode="$mode" ;;

@@ -20,6 +20,7 @@ from hobbyjogging_report.charts import (
     plot_compare_vo2max,
     plot_devices,
     plot_load,
+    plot_marathon_builds,
     plot_pace_hr,
     plot_overview,
     plot_recovery,
@@ -31,9 +32,12 @@ from hobbyjogging_report.charts import (
     plot_weight,
 )
 from hobbyjogging_report.analysis import (
+    BuildSession,
+    BuildWeek,
     DeviceStat,
     EquipmentStat,
     GearDetail,
+    MarathonBuild,
     PredictionPoint,
     RacePacePoint,
     RacePrediction,
@@ -485,6 +489,77 @@ class VolumeChartTests(unittest.TestCase):
         self.assertIn('"fgcolor":"#9aa5b1"', html)
         self.assertIn('"solidity":0.45', html)
         self.assertIn('"barmode":"overlay"', html)
+
+    def test_marathon_builds_have_a_panel_per_build_and_planned_hatch(self):
+        builds = [
+            MarathonBuild(
+                name="Autumn",
+                date=date(2026, 10, 4),
+                result_s=12000,
+                planned=False,
+                weeks=[
+                    BuildWeek(
+                        "T-1",
+                        date(2026, 9, 21),
+                        distance_km=42.0,
+                        has_data=True,
+                    ),
+                    BuildWeek(
+                        "T-0",
+                        date(2026, 9, 28),
+                        distance_km=10.0,
+                        has_data=True,
+                    ),
+                ],
+                key_sessions=[
+                    BuildSession(
+                        date(2026, 9, 27),
+                        "Sunday long run",
+                        kind="longrun",
+                        distance_m=30000,
+                        time_s=9000,
+                    ),
+                ],
+            ),
+            MarathonBuild(
+                name="Spring",
+                date=date(2027, 1, 3),
+                result_s=None,
+                planned=True,
+                weeks=[
+                    BuildWeek(
+                        "T-1",
+                        date(2026, 12, 21),
+                        planned=True,
+                        planned_distance_km=28.0,
+                    ),
+                    BuildWeek(
+                        "T-0",
+                        date(2026, 12, 28),
+                        planned=True,
+                        planned_distance_km=42.195,
+                    ),
+                ],
+            ),
+        ]
+
+        html = plot_marathon_builds(builds, "", as_html=True)
+
+        self.assertIn("Autumn 2026-10-04 (3:20:00)", html)
+        self.assertIn("Spring 2027-01-03 (planned)", html)
+        self.assertIn('"name":"actual km"', html)
+        self.assertIn('"y":[42.0,10.0]', html)
+        self.assertIn('"name":"planned km"', html)
+        self.assertIn('"y":[28.0,42.195]', html)
+        self.assertIn('"fgcolor":"#9aa5b1"', html)
+
+    def test_marathon_builds_chart_rejects_no_builds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                plot_marathon_builds(
+                    [],
+                    str(Path(tmp) / "builds.png"),
+                )
 
     def test_average_lines_get_the_pale_halo_before_the_lines(self):
         distance_points = [

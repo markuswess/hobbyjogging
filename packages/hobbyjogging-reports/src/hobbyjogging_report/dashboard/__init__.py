@@ -35,6 +35,7 @@ from ..review import exclude_review
 from ..sessions import SessionRenderContext, session_activity_lines
 from .charts import plotly_js
 from .analysis import build_analysis_section
+from .builds import build_builds_section
 from .compare import build_compare_section
 from .nsa import build_nsa_section
 from .health import collect_health
@@ -46,6 +47,7 @@ from .pages import (
     event_filename,
     event_page,
     analysis_page,
+    builds_page,
     compare_page,
     health_page,
     nsa_page,
@@ -273,6 +275,14 @@ def build_dashboard(
     mark("performance", phase)
 
     phase = perf_counter()
+    builds_section = build_builds_section(
+        source,
+        today=today,
+        include_review=include_review,
+    )
+    mark("builds", phase)
+
+    phase = perf_counter()
     overview_html = markdown_to_html(
         overview_report(
             source,
@@ -462,6 +472,13 @@ def build_dashboard(
             demo_label=demo_label,
             include_review=include_review,
             section=performance_section,
+        ),
+        "builds.html": builds_page(
+            generated_at=generated_at,
+            health=health,
+            demo_label=demo_label,
+            include_review=include_review,
+            section=builds_section,
         ),
         "gear.html": gear_page(
             generated_at=generated_at,
