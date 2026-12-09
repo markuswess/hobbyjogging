@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import time
+from dataclasses import dataclass
 from pathlib import Path
 
 from hobbyjogging_core import TrainingWriter, open_database
@@ -22,6 +24,19 @@ from ..causes import item_cause, item_context
 from ..quality import CONFLICT, CONSISTENCY, CREATE_ACTIVITY
 
 SYNC_WINDOW_HOURS = 12
+MAX_BATCH = 200
+
+BATCH_ACTIONS = ("resolve", "ignore", "accept", "exclude")
+
+
+@dataclass(frozen=True)
+class BatchResult:
+    """How a confirmed batch ended, and where its manifest lives."""
+
+    applied: int
+    failed: int
+    skipped: int
+    manifest: Path
 
 
 class NotFound(LookupError):
@@ -63,6 +78,128 @@ class Brush:
             writer.connection.commit()
             return _message(action, result, item)
 
+    def batch_preview(
+        self,
+        action: str,
+        ids: list[int],
+    ) -> list[dict]:
+        """What a batch would do to each selected item, without writing."""
+        action = _batch_action(action)
+        rows = []
+        with self._writer() as writer:
+            for item_id in ids:
+                item = writer.review_item(item_id)
+                if item is None or item["status"] != "open":
+                    rows.append(
+                        {
+                            "item_id": item_id,
+                            "category": "",
+                            "local_date": "",
+                            "activity_id": "",
+                            "activity_name": "",
+                            "applies": False,
+                            "detail": "not open",
+                        }
+                    )
+                    continue
+                applies, detail = _batch_eligibility(item, action)
+                rows.append(
+                    {
+                        "item_id": item_id,
+                        "category": item["category"],
+                        "local_date": item["local_date"] or "",
+                        "activity_id": item["activity_id"] or "",
+                        "activity_name": item["activity_name"] or "",
+                        "applies": applies,
+                        "detail": detail,
+                    }
+                )
+        return rows
+
+    def batch_apply(
+        self,
+        action: str,
+        ids: list[int],
+        note: str = "",
+    ) -> BatchResult:
+        """Apply a confirmed batch and write its manifest next to the DB."""
+        action = _batch_action(action)
+        note = note or f"brush: batch {action}"
+        applied = failed = skipped = 0
+        entries = []
+
+        with self._writer() as writer:
+            for item_id in ids:
+                item = writer.review_item(item_id)
+                if item is None or item["status"] != "open":
+                    skipped += 1
+                    entries.append(
+                        {
+                            "item_id": item_id,
+                            "status": "skipped",
+                            "detail": "not open",
+                        }
+                    )
+                    continue
+
+                applies, detail = _batch_eligibility(item, action)
+                if not applies:
+                    skipped += 1
+                    entries.append(
+                        {
+                            "item_id": item_id,
+                            "activity_id": item["activity_id"],
+                            "status": "skipped",
+                            "detail": detail,
+                        }
+                    )
+                    continue
+
+                try:
+                    result = _apply_batch_action(writer, item, action, note)
+                except ValueError as exc:
+                    failed += 1
+                    entries.append(
+                        {
+                            "item_id": item_id,
+                            "activity_id": item["activity_id"],
+                            "status": "failed",
+                            "detail": str(exc),
+                        }
+                    )
+                    continue
+
+                applied += 1
+                entries.append(
+                    {
+                        "item_id": item_id,
+                        "activity_id": result.activity_id,
+                        "status": "applied",
+                        "detail": detail,
+                    }
+                )
+
+            writer.connection.commit()
+
+        manifest = _write_manifest(
+            self.database,
+            {
+                "created_at": time.strftime(
+                    "%Y-%m-%dT%H:%M:%SZ", time.gmtime()
+                ),
+                "database": str(self.database),
+                "action": action,
+                "note": note,
+                "counts": {
+                    "applied": applied,
+                    "failed": failed,
+                    "skipped": skipped,
+                },
+                "items": entries,
+            },
+        )
+        return BatchResult(applied, failed, skipped, manifest)
+
     def sync_running(self) -> bool:
         with self._writer() as writer:
             row = writer.connection.execute(
@@ -98,6 +235,54 @@ class _Connection:
                 self.connection.rollback()
             self.connection.close()
         return False
+
+
+def _batch_action(action: str) -> str:
+    action = str(action or "").strip()
+    if action not in BATCH_ACTIONS:
+        raise ActionError(f"unknown batch action: {action or '(none)'}")
+    return action
+
+
+def _batch_eligibility(item, action: str) -> tuple[bool, str]:
+    if action in ("resolve", "ignore"):
+        return True, action
+    if action == "accept":
+        suggested = str(item_context(item).get("suggested") or "")
+        if item["category"] != CONSISTENCY or not suggested:
+            return False, "no suggestion"
+        return True, f"accept {suggested}"
+    activity_id = item["activity_id"]
+    if not activity_id:
+        return False, "no activity"
+    return True, f"exclude {activity_id}"
+
+
+def _apply_batch_action(writer, item, action: str, note: str):
+    if action == "resolve":
+        return resolve_item(writer, item, note=note)
+    if action == "ignore":
+        return ignore_item(writer, item, note=note)
+    if action == "accept":
+        return accept_suggestion(writer, item, note=note)
+    return exclude_activity(
+        writer,
+        item["activity_id"],
+        item_id=item["id"],
+        note=note,
+    )
+
+
+def _write_manifest(database: Path, manifest: dict) -> Path:
+    directory = Path(database).parent / "brush-manifests"
+    directory.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
+    path = directory / f"{stamp}-{manifest['action']}.json"
+    path.write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    return path
 
 
 def _matches(item, filters: dict[str, str]) -> bool:

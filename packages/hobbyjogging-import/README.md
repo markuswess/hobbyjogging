@@ -1258,9 +1258,14 @@ network and has no auth.
   timeout) that redirects afterwards (PRG). A POST needs a loopback `Host`, a
   same-origin `Origin` and a double-submit CSRF token. The browser and the CLI
   both write through `actions.py` and append `edit_log`.
+- The queue takes checkboxes and a batch action (resolve, ignore, accept a
+  suggestion, exclude). A batch first renders a preview that lists every
+  selected item and marks the ineligible ones; confirming applies the eligible
+  subset and writes `brush-manifests/<stamp>-<action>.json` next to the
+  database with the counts and the per-item status.
 - An import run left unfinished in the last 12 hours shows a banner, so it is
   visible that the canonical rows may be moving.
 
 The CLI remains the reference: if the browser cannot do something the CLI can,
-the gap is fixed in the CLI first. Batch actions with a manifest, the
-provenance dossier and the health drill-down are not in the brush yet.
+the gap is fixed in the CLI first. The provenance dossier and the health
+drill-down are not in the brush yet.

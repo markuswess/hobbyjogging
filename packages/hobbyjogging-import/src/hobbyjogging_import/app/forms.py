@@ -30,11 +30,15 @@ def origin_allowed(origin: str, host: str) -> bool:
 
 
 def parse_form(body: bytes) -> dict[str, str]:
-    values = parse_qs(
+    values = parse_form_values(body)
+    return {key: items[0] for key, items in values.items()}
+
+
+def parse_form_values(body: bytes) -> dict[str, list[str]]:
+    return parse_qs(
         body.decode("utf-8", "replace"),
         keep_blank_values=True,
     )
-    return {key: items[0] for key, items in values.items()}
 
 
 def csrf_allowed(form_token: str, cookie_token: str) -> bool:

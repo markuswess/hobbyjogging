@@ -13,6 +13,7 @@ from ..quality import (
     REVIEW_CATEGORIES,
     WORKOUT_CLASSIFICATION,
 )
+from .routes import BATCH_ACTIONS
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; max-width: 60rem;
@@ -67,6 +68,7 @@ def queue_page(
     )
     table_rows = "".join(
         "<tr>"
+        f'<td><input type="checkbox" name="item_ids" value="{row["id"]}"></td>'
         f'<td><a href="/item/{row["id"]}">{row["id"]}</a></td>'
         f"<td>{html.escape(row['category'])}</td>"
         f"<td>{html.escape(row['severity'] or '')}</td>"
@@ -75,6 +77,10 @@ def queue_page(
         f"<td>{html.escape((row['detail'] or '')[:90])}</td>"
         "</tr>"
         for row in rows
+    )
+    batch_actions = "".join(
+        f'<option value="{action}">{action}</option>'
+        for action in BATCH_ACTIONS
     )
     body = f"""
 {flash}
@@ -91,13 +97,70 @@ def queue_page(
   <button type="submit">filter</button>
   <a href="/">reset</a>
 </form>
+<form method="post" action="/batch/preview">
+<input type="hidden" name="csrf" value="{csrf}">
 <table>
-<thead><tr><th>#</th><th>category</th><th>severity</th><th>date</th>
-<th>activity</th><th>detail</th></tr></thead>
-<tbody>{table_rows or '<tr><td colspan="6">nothing open</td></tr>'}</tbody>
+<thead><tr><th></th><th>#</th><th>category</th><th>severity</th>
+<th>date</th><th>activity</th><th>detail</th></tr></thead>
+<tbody>{table_rows or '<tr><td colspan="7">nothing open</td></tr>'}</tbody>
 </table>
+<p class="muted">Batch:
+  <select name="action">{batch_actions}</select>
+  <input name="note" placeholder="note" size="24">
+  <button type="submit">preview</button>
+</p>
+</form>
 """
     return _page("Review queue", body, csrf=csrf, banner=banner)
+
+
+def batch_page(
+    rows: list,
+    action: str,
+    note: str,
+    *,
+    csrf: str,
+    banner: str = "",
+) -> str:
+    applicable = [row for row in rows if row["applies"]]
+    hidden = "".join(
+        f'<input type="hidden" name="item_ids" value="{row["item_id"]}">'
+        for row in applicable
+    )
+    table_rows = "".join(
+        "<tr>"
+        f"<td>{'&#10003;' if row['applies'] else '&mdash;'}</td>"
+        f'<td><a href="/item/{row["item_id"]}">{row["item_id"]}</a></td>'
+        f"<td>{html.escape(row['category'])}</td>"
+        f"<td>{html.escape(row['local_date'])}</td>"
+        f"<td>{html.escape(row['activity_name'])}</td>"
+        f"<td>{html.escape(row['detail'])}</td>"
+        "</tr>"
+        for row in rows
+    )
+    body = f"""
+<p><a href="/">&larr; queue</a></p>
+<h1>Batch preview: {html.escape(action)}</h1>
+<p>{len(applicable)} of {len(rows)} selected item(s) will be written.
+   Rows marked &mdash; are skipped.</p>
+<table>
+<thead><tr><th>will</th><th>#</th><th>category</th><th>date</th>
+<th>activity</th><th>effect</th></tr></thead>
+<tbody>{table_rows}</tbody>
+</table>
+<form method="post" action="/batch/apply">
+<input type="hidden" name="csrf" value="{csrf}">
+<input type="hidden" name="action" value="{html.escape(action)}">
+<input type="hidden" name="note" value="{html.escape(note)}">
+{hidden}
+<p><button type="submit" {"disabled" if not applicable else ""}>
+   apply {len(applicable)} item(s)</button>
+   &nbsp; <a href="/">cancel</a></p>
+</form>
+<p class="muted">Confirming writes a JSON manifest next to the database
+under <code>brush-manifests/</code>.</p>
+"""
+    return _page(f"Batch {action}", body, csrf=csrf, banner=banner)
 
 
 def item_page(

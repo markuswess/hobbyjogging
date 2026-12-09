@@ -18,10 +18,10 @@ from .forms import (
     host_allowed,
     new_csrf_token,
     origin_allowed,
-    parse_form,
+    parse_form_values,
 )
-from .pages import error_page, item_page, queue_page
-from .routes import ActionError, Brush, NotFound
+from .pages import batch_page, error_page, item_page, queue_page
+from .routes import MAX_BATCH, ActionError, Brush, NotFound
 
 COOKIE_NAME = "brush_csrf"
 DEFAULT_PORT = 8765
@@ -88,13 +88,19 @@ class BrushHandler(BaseHTTPRequestHandler):
             return self._page(403, "cross-origin POST refused")
 
         url = urlsplit(self.path)
-        form = parse_form(self._body())
+        values = parse_form_values(self._body())
+        form = {key: items[0] for key, items in values.items()}
         cookie = _cookie(self.headers.get("Cookie", ""), COOKIE_NAME)
         if cookie != self.server.csrf or not csrf_allowed(
             form.get("csrf", ""),
             cookie,
         ):
             return self._page(403, "missing or stale CSRF token")
+
+        if url.path == "/batch/preview":
+            return self._batch_preview(values)
+        if url.path == "/batch/apply":
+            return self._batch_apply(values)
 
         try:
             parts = url.path.strip("/").split("/")
@@ -108,6 +114,42 @@ class BrushHandler(BaseHTTPRequestHandler):
             return self._page(500, str(exc))
 
         self._redirect(f"/item/{item_id}?" + urlencode({"msg": message}))
+
+    # -- batch -------------------------------------------------------------
+
+    def _batch_preview(self, values: dict[str, list[str]]):
+        try:
+            action, ids, note = _batch_form(values)
+            rows = self.server.brush.batch_preview(action, ids)
+        except ValueError as exc:
+            return self._page(400, str(exc))
+        except Exception as exc:
+            return self._page(500, str(exc))
+
+        body = batch_page(
+            rows,
+            action,
+            note,
+            csrf=self.server.csrf,
+            banner=self._banner(),
+        )
+        self._html(200, body)
+
+    def _batch_apply(self, values: dict[str, list[str]]):
+        try:
+            action, ids, note = _batch_form(values)
+            result = self.server.brush.batch_apply(action, ids, note)
+        except ValueError as exc:
+            return self._page(400, str(exc))
+        except Exception as exc:
+            return self._page(500, str(exc))
+
+        message = (
+            f"batch {action}: {result.applied} applied, "
+            f"{result.failed} failed, {result.skipped} skipped; "
+            f"manifest {result.manifest}"
+        )
+        self._redirect("/?" + urlencode({"msg": message}))
 
     # -- helpers -----------------------------------------------------------
 
@@ -188,6 +230,25 @@ def serve(
 def _query(value: str) -> dict[str, str]:
     parsed = parse_qs(value, keep_blank_values=True)
     return {key: items[0] for key, items in parsed.items()}
+
+
+def _batch_form(values: dict[str, list[str]]) -> tuple[str, list[int], str]:
+    action = (values.get("action") or [""])[0]
+    note = (values.get("note") or [""])[0]
+    ids: list[int] = []
+    for raw in values.get("item_ids", []):
+        text = str(raw).strip()
+        if not text:
+            continue
+        try:
+            ids.append(int(text))
+        except ValueError as exc:
+            raise ValueError(f"invalid item id: {text}") from exc
+    if not ids:
+        raise ValueError("select at least one item")
+    if len(ids) > MAX_BATCH:
+        raise ValueError(f"at most {MAX_BATCH} items per batch")
+    return action, ids, note
 
 
 def _item_id(path: str) -> int:

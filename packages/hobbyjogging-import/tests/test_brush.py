@@ -238,6 +238,124 @@ class BrushTests(unittest.TestCase):
         self.assertEqual(9001, args.port)
         self.assertTrue(args.no_open)
 
+    # -- batch -------------------------------------------------------------
+
+    def _post_pairs(self, path, pairs):
+        body = urlencode(pairs).encode()
+        headers = {
+            "Cookie": f"brush_csrf={self.csrf}",
+            "Origin": f"http://127.0.0.1:{self.port}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        }
+        conn = http.client.HTTPConnection(
+            "127.0.0.1", self.port, timeout=5
+        )
+        conn.request("POST", path, body=body, headers=headers)
+        response = conn.getresponse()
+        data = response.read().decode("utf-8", "replace")
+        result = (response.status, dict(response.getheaders()), data)
+        conn.close()
+        return result
+
+    def _batch(self, action, ids, note=""):
+        pairs = [("csrf", self.csrf), ("action", action), ("note", note)]
+        pairs += [("item_ids", str(item_id)) for item_id in ids]
+        return pairs
+
+    def test_the_queue_offers_batch_checkboxes(self):
+        _, _, body = self._request("GET", "/")
+
+        self.assertIn('name="item_ids"', body)
+        self.assertIn('action="/batch/preview"', body)
+        self.assertIn("<option value=\"resolve\">resolve</option>", body)
+
+    def test_a_batch_preview_lists_the_selection(self):
+        status, _, body = self._post_pairs(
+            "/batch/preview",
+            self._batch("resolve", [self.quality_id, self.conflict_id]),
+        )
+
+        self.assertEqual(200, status)
+        self.assertIn("Batch preview: resolve", body)
+        self.assertIn("2 of 2 selected item(s) will be written", body)
+        self.assertIn("apply 2 item(s)", body)
+
+    def test_a_batch_preview_marks_ineligible_items(self):
+        status, _, body = self._post_pairs(
+            "/batch/preview",
+            self._batch("accept", [self.quality_id]),
+        )
+
+        self.assertEqual(200, status)
+        self.assertIn("no suggestion", body)
+        self.assertIn("0 of 1 selected item(s) will be written", body)
+
+    def test_a_batch_apply_writes_and_manifests(self):
+        status, headers, _ = self._post_pairs(
+            "/batch/apply",
+            self._batch("resolve", [self.quality_id, self.conflict_id]),
+        )
+
+        self.assertEqual(303, status)
+        self.assertTrue(headers["Location"].startswith("/?msg="))
+        self.assertEqual("resolved", self._status(self.quality_id))
+        self.assertEqual("resolved", self._status(self.conflict_id))
+
+        manifests = list(
+            (self.database.parent / "brush-manifests").glob("*.json")
+        )
+        self.assertEqual(1, len(manifests))
+        manifest = json.loads(manifests[0].read_text())
+        self.assertEqual("resolve", manifest["action"])
+        self.assertEqual(
+            {"applied": 2, "failed": 0, "skipped": 0},
+            manifest["counts"],
+        )
+        self.assertEqual(2, len(manifest["items"]))
+
+    def test_a_batch_apply_skips_the_ineligible_and_counts_them(self):
+        status, _, _ = self._post_pairs(
+            "/batch/apply",
+            self._batch("accept", [self.quality_id]),
+        )
+
+        self.assertEqual(303, status)
+        manifest = json.loads(
+            next(
+                (self.database.parent / "brush-manifests").glob("*.json")
+            ).read_text()
+        )
+        self.assertEqual(
+            {"applied": 0, "failed": 0, "skipped": 1},
+            manifest["counts"],
+        )
+        self.assertEqual("open", self._status(self.quality_id))
+
+    def test_a_batch_apply_needs_a_csrf_token(self):
+        status, _, _ = self._post_pairs(
+            "/batch/apply",
+            [("action", "resolve"), ("item_ids", str(self.quality_id))],
+        )
+
+        self.assertEqual(403, status)
+        self.assertEqual("open", self._status(self.quality_id))
+
+    def test_an_unknown_batch_action_is_refused(self):
+        status, _, _ = self._post_pairs(
+            "/batch/preview",
+            self._batch("delete-everything", [self.quality_id]),
+        )
+
+        self.assertEqual(400, status)
+
+    def test_an_empty_batch_is_refused(self):
+        status, _, _ = self._post_pairs(
+            "/batch/preview",
+            self._batch("resolve", []),
+        )
+
+        self.assertEqual(400, status)
+
 
 if __name__ == "__main__":
     unittest.main()

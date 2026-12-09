@@ -5,6 +5,15 @@ on.
 
 ## Done
 
+- **Brush batch actions.** The queue takes checkboxes and a batch action
+  (resolve, ignore, accept a suggestion, exclude). A batch first renders a
+  preview that lists every selected item and marks the ineligible ones
+  (`no suggestion`, `no activity`, `not open`); confirming applies the
+  eligible subset through `actions.py` in one connection and writes
+  `brush-manifests/<stamp>-<action>.json` next to the database with the
+  counts and the per-item status. Eight tests cover preview, ineligible
+  marking, apply plus manifest, skipped counts, missing CSRF, an unknown
+  action and an empty batch.
 - **Brush server (root item 65a).** `hobbyjogging-import brush` serves the
   queue-first form UI on 127.0.0.1 with the stdlib `ThreadingHTTPServer`
   (`app/`): the queue with category/sport/year/search filters, an item page
@@ -456,11 +465,10 @@ on.
 
 ## Next
 
-- **Brush follow-ups (root item 65a).** The queue-first server and the action
-  service have landed; what is left of 65a is batch actions with a
-  confirmation and a manifest, the provenance dossier, the health drill-down
-  and the 30-minute no-terminal acceptance run that proves CLI and browser
-  agree.
+- **Brush follow-ups (root item 65a).** The queue-first server, the action
+  service and batch actions with a preview and a manifest have landed; what is
+  left of 65a is the provenance dossier, the health drill-down and the
+  30-minute no-terminal acceptance run that proves CLI and browser agree.
 - **Consistency audit** (`review scan --rules consistency`). A dataset-wide
   scan for contradictions between the stored classification and the evidence,
   producing `consistency` review items (info, non-hiding) with a suggestion in
