@@ -388,20 +388,21 @@ Phase 3 is complete (2026-12-07); it was current since 2026-11-24. **45**
 block **66/69/70** is done, the classification block **71/72** is done,
 comment evidence **74** is done, Open-Meteo ambient weather **76** is done,
 and Leistungstests **78** is done. Place tags **73** are parked for the lab
-and the bike mapping **77** waits for the browser editor (item 65); neither
+and the bike mapping **77** waits for the table editor (item 65b); neither
 blocks phase 3. The CLI brush ran on 2026-11-27: every pass in
 [DATA_BRUSH.md](DATA_BRUSH.md) is workable through the CLI, and session 5
 closed the brush on 2026-12-07 (overlay, rebuild proof, baseline, tag 0.3.1 —
 see the Done entry). All four
 athlete-2 bug reports (82–85) are fixed.
-The localhost browser is an immediate chunk (item 65).
+The localhost brush (65a) is an immediate chunk; the table editor (65b) is
+later.
 
 Order: **45** (readability baseline, done) → **34** (manual overlay + rebuild
 proof, the safety gate, done) → **37** audit and evidence (done) → the CLI
 write surface (done) → **38/35** (session metrics, done; charts are item 62) →
 **21** sheet leftovers (done) → **43** tag lexicon (done) → **42** duplicates
 (done) → the CLI brush (run 2026-11-27). The remaining brush follow-ups are
-**73** (parked: lab) and **77** (deferred: browser); the athlete-2 bugs
+**73** (parked: lab) and **77** (deferred: table editor); the athlete-2 bugs
 **82–85** are fixed. The metric charts **62** and the
 pace/HR calibration follow-up **64** slot alongside.
 
@@ -415,7 +416,7 @@ takes these root items:
    **75** watch temperature.
 2. **Gear (done)**: **66** secondary link, **69** Thule from tags, **70**
    usage counts every link; 66 and 68 unblock the manual Bob/bike pass in
-   **77**, which waits for the browser editor (item 65).
+   **77**, which waits for the table editor (item 65b).
 3. **Classification (done)**: **72** drills first, then **71** (accept the
    tag-specific refinements, close the rest by policy, and stop the task
    reopening them).
@@ -445,11 +446,12 @@ conflicts. The pilot acceptance waits on the clone's missing FIT files
 
 Phase 3 was the last gated phase. Work is chunked by urgency:
 
-- **Immediate**: **65** localhost write UI (absorbs **77**), **25** LLM
+- **Immediate**: **65a** localhost brush UI (65b and **77** later), **25** LLM
   coaching, **27** performance budget, plus the small reports/import items
   that can land anytime.
-- **Later**: **13** homelab cutover, **14** complete platform independence
-  (the Intervals half; the tag input already moved to Intervals).
+- **Later**: **65b** table editor, **13** homelab cutover, **14** complete
+  platform independence (the Intervals half; the tag input already moved to
+  Intervals).
 - **When needed**: the Strava API, per-second streams and extra sources.
 
 Each chunk has its own acceptance; there is no umbrella exit test.
@@ -654,30 +656,51 @@ reports item; 28 is the recurring cleanup.
     the review rule only if the steady subset is clean. Evidence belongs in a
     lab script and a metric card first.
 
-65. **Localhost write UI for the data brush** (reports + import; immediate
-    chunk, after the CLI brush). Phase 3 closed on the CLI; this is the
-    comfort layer for the recurring [data brush](DATA_BRUSH.md), not a general
-    editor.
-    - **Scope**: queue-first triage (next/skip/resolve/ignore/exclude/accept
-      suggestion/pick value/trust source), filters by category/cause/source/
-      sport/year and date/name search (item 60), batch actions with a
-      confirmation and a manifest, a provenance dossier (side-by-side values,
-      derived markers, edit history, links), health drill-down and the
-      corrections list (item 57).
-    - **Shape**: server-rendered forms on `127.0.0.1`, one user, no auth, no
-      SPA, no client-side data fetching; reuse the existing HTML renderer and
-      the CLI's write functions. Every action appends `edit_log`; the CLI stays
-      the reference and the phone stays read-only.
-    - **Placement**: keep it in the import package until a second consumer
-      justifies `hobbyjogging-app` (item 1's placement rule). It must never run
-      its own SQL or analysis.
-    - **Build after a CLI-only brush** and implement only the friction that
-      brush exposes — most likely batch decisions, filtering and provenance.
-    - **Acceptance**: a 30-minute brush session with no terminal: duplicates,
-      conflicts and coverage gaps triaged; every action visible in `edit_log`;
-      the CLI and the browser agree on the numbers.
-    - **Not first**: a generic activity form, charts, planning, or write-back
-      to platforms.
+65. **Localhost write UI: brush (65a) and table editor (65b)** (reports +
+    import; immediate chunk). Start with 65a, the brush; 65b is the later
+    general editor. Phase 3 closed on the CLI, so the brush is the comfort
+    layer for [DATA_BRUSH.md](DATA_BRUSH.md), not a CLI replacement.
+    - **Stack (decided)**: stdlib `ThreadingHTTPServer` + `urllib.parse` +
+      server-rendered forms, no framework, no SPA, no client-side data
+      fetching. A thin `app/` module in import (`server`, `routes`, `forms`,
+      `pages`); revisit Flask/Bottle only if 65b outgrows it.
+    - **65a scope**: queue-first triage (next/skip/resolve/ignore/exclude/
+      accept suggestion/pick value/trust source), filters by category/cause/
+      source/sport/year and date/name search (item 60), batch actions with a
+      confirmation and a manifest, a provenance dossier, health drill-down and
+      the corrections list (item 57).
+    - **Action service (first code step)**: extract the triage decisions from
+      `TriageRunner` into non-interactive functions; the CLI prompt loop and
+      the HTTP handlers call the same functions. Every action appends
+      `edit_log`; the CLI stays the reference.
+    - **Server**: bind `127.0.0.1`, `--port`, `--database`, `--no-open`; PRG;
+      CSRF token plus an Origin/Host check; one write connection per POST with
+      WAL and a busy timeout; a read-only banner while a sync runs; no auth
+      (the phone stays read-only, homelab auth later).
+    - **65b scope (later)**: a table editor for activities, races, equipment,
+      thresholds, periods, events and routes. Editable = inputs/decisions
+      (manual activity fields, tags, workout sets, equipment links, race
+      results, events, thresholds, periods, routes, social, review answers,
+      exclusions); read-only = canonical projections, classification, zone
+      times, metrics, source payloads/FIT, intervals/laps, weather feed and
+      `edit_log`.
+    - **65b create/delete**: no manual activity create at first; manual race,
+      event, equipment, threshold, period and route rows are allowed; delete
+      is exclusion, retire or remove, never a hard delete.
+    - **65b semantics**: manual values outrank imports; show the owner and a
+      "revert to source"; undo is a new manual write, never a log edit;
+      validation uses `values.py` and the canonical vocabularies; bulk actions
+      preview, confirm and manifest, with a backup or an overlay export. Build
+      the small missing write surfaces per table first (manual event, route
+      link, social text, weather fallback, race `performance_excluded`); the
+      UI never runs its own SQL. Keep the server in import until the editor
+      justifies `hobbyjogging-app`.
+    - **Tests**: handler/action tests on a temp DB, no browser automation;
+      CSRF/Origin, validation errors, redirects and `edit_log`; the CLI and
+      browser agree; the public demo never serves a write endpoint.
+    - **Acceptance (65a)**: a 30-minute brush with no terminal — duplicates,
+      conflicts and coverage gaps triaged; every action in `edit_log`; the CLI
+      and the browser agree. **65b** repeats it for the table editors.
 
 73. **Place tags become routes** (parked: lab; no active code).
     **Deferred 2026-11-27**: route identity is unresolved and the only
@@ -707,7 +730,7 @@ reports item; 28 is the recurring cleanup.
       shows the place; the sheet routes are untouched; a re-run is a no-op.
 
 77. **Manual bike assignment for rides without one** (import + maintenance;
-    deferred until item 65, the browser editor). **Deferred 2026-11-27**: the
+    deferred until item 65b, the table editor). **Deferred 2026-11-27**: the
     period mapping is a batch edit and belongs in the browser's batch actions,
     not a CLI; the 236 rides are a known, accepted gap until then. 236 active
     rides have no bike link: 2013 3, 2019 23, 2020 61, 2021 11, 2022 15,

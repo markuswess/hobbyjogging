@@ -875,7 +875,7 @@ target promotes it).
       platform/action/status fails with the path and reason; a missing file is
       not an error.
     - **Code**: `corrections.py` (reader + section), `commands.py`/`cli.py`
-      (`--platform-actions`, `--all`); no dashboard change until item 65, which
+      (`--platform-actions`, `--all`); no dashboard change until item 65a, which
       calls the same function.
     - **Tests**: open row before conflicts; missing file unchanged; done and
       ignored hidden then shown; CSV/JSON mapping; duplicate/unknown/malformed
