@@ -261,25 +261,53 @@ def _event_kind(event: Event) -> str:
     return candidates[0] if candidates else "planned"
 
 
+def build_metric_series(
+    build: MarathonBuild,
+    metric: str = "volume",
+) -> tuple[
+    list[tuple[str, float]],
+    list[tuple[str, float]],
+]:
+    """Weekly actual and planned values for one metric.
+
+    ``volume`` is kilometres per week, ``time`` is hours per week. Planned
+    weeks without a value for the metric are skipped rather than plotted as
+    zero.
+    """
+    if metric == "time":
+        actual_value = lambda week: week.time_s / 3600
+        planned_value = lambda week: (
+            None if week.planned_time_s is None
+            else week.planned_time_s / 3600
+        )
+    elif metric == "volume":
+        actual_value = lambda week: week.distance_km
+        planned_value = lambda week: week.planned_distance_km
+    else:
+        raise ValueError(f"unknown build metric: {metric}")
+
+    actual = [
+        (week.label, actual_value(week))
+        for week in build.weeks
+        if week.has_data
+    ]
+    planned = [
+        (week.label, value)
+        for week in build.weeks
+        if week.planned and (value := planned_value(week)) is not None
+    ]
+
+    return actual, planned
+
+
 def build_volume_series(
     build: MarathonBuild,
 ) -> tuple[
     list[tuple[str, float]],
     list[tuple[str, float]],
 ]:
-    """Weekly actual and planned volume, shared by the chart and the table."""
-    actual = [
-        (week.label, week.distance_km)
-        for week in build.weeks
-        if week.has_data
-    ]
-    planned = [
-        (week.label, week.planned_distance_km or 0.0)
-        for week in build.weeks
-        if week.planned
-    ]
-
-    return actual, planned
+    """Weekly actual and planned volume in km."""
+    return build_metric_series(build, "volume")
 
 
 def _is_marathon_event(event: Event) -> bool:

@@ -171,18 +171,33 @@ def run_pb_chart(
 def run_marathon_builds_chart(
     output: str,
     source: DataSource,
+    metric: str = "volume",
+    build_date: date | None = None,
     *,
     include_review: bool = False,
 ) -> None:
-    """Render one weekly volume panel per marathon build."""
+    """Render the all-build comparison, or one build's weekly chart."""
     from .builds_report import source_marathon_builds
-    from .charts import plot_marathon_builds
+    from .charts import plot_build_comparison, plot_marathon_builds
 
     builds, _excluded = source_marathon_builds(
         source,
         include_review=include_review,
     )
-    print(plot_marathon_builds(builds, output))
+
+    if build_date is not None:
+        build = next(
+            (build for build in builds if build.date == build_date),
+            None,
+        )
+
+        if build is None:
+            raise ValueError(f"no marathon build ends on {build_date}")
+
+        print(plot_marathon_builds([build], output))
+        return
+
+    print(plot_build_comparison(builds, output, metric=metric))
 
 
 def run_compare_vo2max_chart(
@@ -268,9 +283,12 @@ def run_pb_chart_command(parsed, source, include_review):
 
 
 def run_marathon_builds_chart_command(parsed, source, include_review):
+    output, metric, build_date = parsed
     run_marathon_builds_chart(
-        parsed,
+        output,
         source,
+        metric,
+        build_date,
         include_review=include_review,
     )
     return None

@@ -382,7 +382,7 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn('href="activity/old.html"', health)
             self.assertIn("Old run", health)
 
-    def test_builds_tab_has_one_card_per_build(self):
+    def test_builds_tab_compares_and_links_each_build(self):
         marathon = activity(
             id="autumn",
             date=date(2026, 10, 4),
@@ -406,12 +406,30 @@ class DashboardBuildTests(unittest.TestCase):
 
         self.assertEqual(2, len(section.cards))
         self.assertIn("Autumn Marathon 2026-10-04", section.cards[0].title)
+        self.assertEqual("build/2026-10-04.html", section.cards[0].href)
         self.assertIn("(planned)", section.cards[1].title)
         self.assertIn("Plotly.newPlot", section.cards[0].body_html)
-        self.assertIn("Plotly.newPlot", section.cards[1].body_html)
         self.assertIn("planned km", section.cards[1].body_html)
+        self.assertIn("<th>Week</th>", section.cards[0].body_html)
+        self.assertIn('<th class="num">Actual</th>', section.cards[0].body_html)
+        self.assertIn('<th class="num">Planned</th>', section.cards[0].body_html)
+
         self.assertIn("<th>Week</th>", section.summary_html)
-        self.assertIn("Spring Marathon 2027-01-03 (planned)", section.summary_html)
+        self.assertIn(
+            'href="build/2027-01-03.html"',
+            section.summary_html,
+        )
+        for metric_html in (section.volume_html, section.time_html):
+            self.assertIn(
+                '"name":"Autumn Marathon 2026-10-04 (3:20:00)"',
+                metric_html,
+            )
+            self.assertIn(
+                '"name":"Spring Marathon 2027-01-03 (planned)"',
+                metric_html,
+            )
+        self.assertIn("Weekly mileage by build", section.volume_html)
+        self.assertIn("Weekly time by build", section.time_html)
 
         report = marathon_builds_report(
             FakeSource([marathon], events=[upcoming]),
@@ -713,9 +731,20 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("<h1>Marathon builds</h1>", builds)
             self.assertIn("Autumn Marathon", builds)
             self.assertIn("(planned)", builds)
-            self.assertIn("planned km", builds)
             self.assertIn("Comparison", builds)
+            self.assertIn("Mileage", builds)
+            self.assertIn("Weekly mileage by build", builds)
+            self.assertIn("Weekly time by build", builds)
+            self.assertIn('href="build/2026-12-19.html"', builds)
             self.assertIn("Plotly.newPlot", builds)
+            self.assertTrue((target / "build" / "2026-12-19.html").exists())
+
+            build = (target / "build" / "2026-12-19.html").read_text()
+            self.assertIn("Autumn Marathon 2026-12-19", build)
+            self.assertIn("← Marathon builds", build)
+            self.assertIn("Key sessions", build)
+            self.assertIn("<th>Week</th>", build)
+            self.assertIn("Plotly.newPlot", build)
 
             race = (target / "race" / "race1.html").read_text()
             self.assertIn("Race 2026-10-30", race)

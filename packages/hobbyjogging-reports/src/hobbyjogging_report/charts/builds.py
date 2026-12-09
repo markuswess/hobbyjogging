@@ -1,13 +1,14 @@
-"""Marathon build charts: weekly volume against the plan."""
+"""Marathon build charts: weekly volume and time."""
 
 from __future__ import annotations
 
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-from ..analysis import MarathonBuild, build_volume_series
+from ..analysis import MarathonBuild, build_metric_series
 from ..builds_report import build_title
 from .common import (
+    COMPARE_COLORS,
     VOLUME_BAR_COLOR,
     _base_layout,
     _crosshair,
@@ -16,12 +17,91 @@ from .common import (
     _require_data,
 )
 
+BUILD_METRICS = {
+    "volume": ("km / week", "Weekly mileage by build"),
+    "time": ("h / week", "Weekly time by build"),
+}
+PLANNED_COLOR = "#9aa5b1"
+
+
+def plot_build_comparison(
+    builds: list[MarathonBuild],
+    output: str,
+    *,
+    metric: str = "volume",
+    title: str | None = None,
+    as_html: bool = False,
+) -> str:
+    """One line per build over the shared T-17 … T-0 week labels."""
+    _require_data(*(build.weeks for build in builds))
+
+    if metric not in BUILD_METRICS:
+        raise ValueError(f"unknown build metric: {metric}")
+
+    ylabel, default_title = BUILD_METRICS[metric]
+    labels = [week.label for week in builds[0].weeks]
+    figure = go.Figure()
+
+    for index, build in enumerate(builds):
+        color = COMPARE_COLORS[index % len(COMPARE_COLORS)]
+        actual, planned = build_metric_series(build, metric)
+        figure.add_trace(
+            go.Scatter(
+                x=[label for label, _value in actual],
+                y=[value for _label, value in actual],
+                mode="lines+markers",
+                name=build_title(build),
+                line={"color": color, "width": 2},
+                marker={"color": color, "size": 6},
+                hovertemplate="%{y:.1f}<extra></extra>",
+            )
+        )
+
+        if planned:
+            figure.add_trace(
+                go.Scatter(
+                    x=[label for label, _value in planned],
+                    y=[value for _label, value in planned],
+                    mode="lines+markers",
+                    name=f"{build.name} plan",
+                    showlegend=False,
+                    line={"color": color, "width": 2, "dash": "dash"},
+                    marker={
+                        "color": color,
+                        "size": 7,
+                        "symbol": "circle-open",
+                    },
+                    hovertemplate="planned %{y:.1f}<extra></extra>",
+                )
+            )
+
+    figure.update_xaxes(
+        categoryorder="array",
+        categoryarray=labels,
+        range=[-0.5, len(labels) - 0.5],
+    )
+    _base_layout(
+        figure,
+        title=title or default_title,
+        xlabel="week to race",
+        ylabel=ylabel,
+    )
+    _crosshair(figure)
+
+    return _render(
+        figure,
+        output,
+        as_html=as_html,
+        width=1800,
+        height=850,
+    )
+
 
 def plot_marathon_builds(
     builds: list[MarathonBuild],
     output: str,
     *,
-    title: str = "Marathon builds",
+    title: str = "Marathon build",
     as_html: bool = False,
 ) -> str:
     """One panel per build, actual weekly km against the planned weeks."""
@@ -35,7 +115,7 @@ def plot_marathon_builds(
     )
 
     for row, build in enumerate(builds, start=1):
-        actual, planned = build_volume_series(build)
+        actual, planned = build_metric_series(build, "volume")
         figure.add_trace(
             go.Bar(
                 x=[label for label, _value in actual],
@@ -57,10 +137,10 @@ def plot_marathon_builds(
                     name="planned km",
                     marker={
                         "color": _fade(VOLUME_BAR_COLOR, 0.45),
-                        "line": {"color": "#9aa5b1", "width": 0.6},
+                        "line": {"color": PLANNED_COLOR, "width": 0.6},
                         "pattern": {
                             "shape": "/",
-                            "fgcolor": "#9aa5b1",
+                            "fgcolor": PLANNED_COLOR,
                             "solidity": 0.45,
                         },
                     },

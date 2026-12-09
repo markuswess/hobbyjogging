@@ -30,6 +30,14 @@ def event_href(event_id: str) -> str:
     return f"event/{event_filename(event_id)}"
 
 
+def build_filename(build_date: str) -> str:
+    return _filename(build_date)
+
+
+def build_href(build_date: str) -> str:
+    return f"build/{build_filename(build_date)}"
+
+
 def gear_filename(item_id: str) -> str:
     return _filename(item_id)
 

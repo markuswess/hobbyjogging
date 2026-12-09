@@ -140,11 +140,13 @@ Pages:
   the measured activity is the fallback and is italicised with a note.
   Results and PBs link to per-race pages with splits and execution details.
 - `builds.html` (Builds) — the marathon-build comparison table (the 18 weeks
-  before each marathon side by side, with the next race's planned weeks) and
-  one card per build: a weekly volume chart with the planned weeks hatched and
-  the key long-run and quality sessions. `reports.sh marathon-builds` renders
-  the same table and sessions as Markdown, and `./charts.sh builds` writes the
-  chart.
+  before each marathon side by side, with the next race's planned weeks), plus
+  one mileage and one time plot with a line per build; planned weeks are
+  dashed open markers. Every build column links to `build/<date>.html`, which
+  carries that build's weekly chart, its actual-versus-planned week table and
+  its key long-run and quality sessions. `reports.sh marathon-builds` renders
+  the overview table, `reports.sh marathon-build DATE` one build, and
+  `./charts.sh builds` the comparison (`--metric time`, `--build DATE`).
 - `gear.html` (Gear) — gear mileage bars in one panel per category (shoes,
   bikes, other) with its own km axis, target markers and faded retired
   bars, one table
@@ -378,9 +380,12 @@ stay compact (`1h02`).
   Each cell is volume (km) · time · fast (Z3+Z4) · quality sessions; a Total
   row sums what is shown. The next planned marathon adds a column whose
   future weeks come from the event calendar and are marked `*`, with actual
-  values for weeks that have already started. One section per build follows
-  the table with its key long-run and quality sessions. `--weeks N` changes
-  the window.
+  values for weeks that have already started. `--weeks N` changes the
+  window.
+- **marathon-build** — One build, selected by its race date: the same four
+  values per week in an Actual and a Planned column, a Total row, then the
+  key long-run and quality sessions. This is the Markdown form of a build
+  detail page.
 - **sickness** — Illness episodes in a range (default the last 365 days):
   episode count, illness days and their share of the range, the longest and
   current (or last) episode, and a newest-first table of each episode with
@@ -510,8 +515,10 @@ stay compact (`1h02`).
   Both use the official distance/time when the race result supplies both,
   and their hover shows the official race title when it differs from the
   activity title.
-- **builds** — the Builds tab's weekly volume, one panel per marathon build,
-  with the planned weeks hatched from the event calendar.
+- **builds** — the Builds tab's mileage or time comparison, one line per
+  marathon build over the shared T-17 … T-0 weeks; planned weeks are dashed
+  open markers. `--metric time` switches to hours, and `--build DATE` draws
+  one build's weekly volume against its plan instead.
 - **compare-vo2max / compare-pace-hr** — the Compare tab's raw VO2max by year
   and the year-coloured pace/HR scatter.
 - **vo2max** — the Performance tab's VO2max methods chart from 2023: the
@@ -669,6 +676,8 @@ so a PNG and a dashboard panel always show the same thing.
     ./charts.sh subt --from 2026-01-01 --to 2026-06-30 --output subt.png
     ./charts.sh vo2max
     ./charts.sh builds
+    ./charts.sh builds --metric time
+    ./charts.sh builds --build 2027-04-11
 
 Charts accept the same `--days` / `--from` / `--to` / `--output` options
 as the direct CLI. The all-history cards (`equipment`, `devices`, `threshold`,
@@ -941,6 +950,12 @@ event calendar and carry a `*`. The Total row sums the values shown, so a
 column with any planned weeks is itself marked `*`. A marathon is any race
 in the `M` bucket (40–44.5 km); an upcoming race is the next event of that
 distance.
+
+`marathon-build <date>` renders one build on its own: the same four values
+in an Actual and a Planned column, the Total row, and the key long-run and
+quality sessions. `./charts.sh builds` compares all builds over the shared
+weeks (mileage, or `--metric time`), while `--build <date>` draws one build's
+weekly volume against its plan.
 
 ## Efficiency (m/excess beat)
 

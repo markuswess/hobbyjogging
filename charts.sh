@@ -40,6 +40,8 @@ Examples:
   ./charts.sh races
   ./charts.sh pb
   ./charts.sh builds
+  ./charts.sh builds --metric time
+  ./charts.sh builds --build 2027-04-11
   ./charts.sh compare-vo2max
   ./charts.sh compare-pace-hr
   ./charts.sh subt --source intervals
@@ -55,7 +57,9 @@ projections. The load, volume, and time charts also accept --base-days /
 --fitness-days / --fatigue-days. The time chart also accepts --zones and
 --zone-window base|fitness|fatigue. The recovery chart accepts --window. The weight chart plots every stored
 measurement and its 7-day mean, with gaps left as gaps. The equipment chart
-accepts --item NAME to draw one item's monthly and cumulative mileage.
+accepts --item NAME to draw one item's monthly and cumulative mileage. The
+builds chart compares all marathon builds by default (--metric volume|time)
+and draws one build's weekly plan with --build DATE.
 EOF
 }
 

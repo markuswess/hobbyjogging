@@ -28,7 +28,7 @@ from .paths import (
     event_href,
 )
 from .analysis import AnalysisSection
-from .builds import BuildsSection
+from .builds import BuildCard, BuildsSection
 from .compare import CompareSection
 from .docs import DocsSection
 from .gear import GearItemPage, GearSection
@@ -694,10 +694,11 @@ def builds_page(
     demo_label: str | None = None,
     section: BuildsSection,
 ) -> str:
-    """Render the marathon build comparison and one card per build."""
-    body = card("Comparison", section.summary_html) + "".join(
-        card(build.title, build.body_html)
-        for build in section.cards
+    """Render the build comparison matrix and the two comparison plots."""
+    body = (
+        card("Comparison", section.summary_html)
+        + card("Mileage", section.volume_html)
+        + card("Time", section.time_html)
     )
 
     return page(
@@ -710,6 +711,36 @@ def builds_page(
         ),
         demo_label=demo_label,
         active="builds",
+        plotly=True,
+    )
+
+
+def build_page(
+    *,
+    generated_at: str,
+    health: DataHealth,
+    include_review: bool,
+    demo_label: str | None = None,
+    build: BuildCard,
+) -> str:
+    """Render one marathon build's card."""
+    body = (
+        f'<p>{link("../builds.html", "← Marathon builds")}</p>'
+        + card(None, build.body_html)
+    )
+
+    return page(
+        title=build.title,
+        body=body,
+        generated_at=generated_at,
+        health_html=banner(
+            health,
+            root="../",
+            include_review=include_review,
+        ),
+        demo_label=demo_label,
+        active="builds",
+        root="../",
         plotly=True,
     )
 

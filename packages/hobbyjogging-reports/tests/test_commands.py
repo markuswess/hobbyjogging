@@ -27,6 +27,7 @@ EXPECTED = {
     "races",
     "streaks",
     "marathon-builds",
+    "marathon-build",
     "sickness",
     "planned",
     "event",

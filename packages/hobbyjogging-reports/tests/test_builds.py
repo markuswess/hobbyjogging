@@ -10,6 +10,8 @@ from hobbyjogging_report.analysis import (
     week_start,
 )
 from hobbyjogging_report.builds_report import (
+    build_week_table,
+    marathon_build_report,
     marathon_builds_report,
     marathon_builds_table,
 )
@@ -417,17 +419,9 @@ class MarathonBuildReportTests(unittest.TestCase):
         self.assertIn("(planned)", report)
         self.assertIn("quality sessions", report)
 
-    def test_the_report_lists_the_key_sessions_per_build(self):
-        long_run = run(
-            id="long",
-            date=RACE_DAY - timedelta(days=21),
-            name="Sunday long run",
-            distance_m=30000,
-            duration_s=9000,
-            workout_methods=["long_run"],
-        )
+    def test_the_overview_report_is_only_the_matrix(self):
         source = FakeSource(
-            [long_run, marathon_activity()],
+            [marathon_activity()],
             events=[
                 Event(
                     id="race",
@@ -442,11 +436,69 @@ class MarathonBuildReportTests(unittest.TestCase):
 
         report = marathon_builds_report(source, today=TODAY)
 
-        self.assertIn("## Marathon 2026-10-04", report)
-        self.assertIn("## Spring Marathon 2027-01-03 (planned)", report)
-        self.assertIn("| Date | Session | Kind | km | Time |", report)
+        self.assertNotIn("## ", report)
+        self.assertNotIn("| Date | Session |", report)
+
+    def test_one_build_report_has_the_week_table_and_sessions(self):
+        long_run = run(
+            id="long",
+            date=RACE_DAY - timedelta(days=21),
+            name="Sunday long run",
+            distance_m=30000,
+            duration_s=9000,
+            workout_methods=["long_run"],
+        )
+        source = FakeSource([long_run, marathon_activity()])
+
+        report = marathon_build_report(
+            source,
+            build_date=RACE_DAY,
+            today=TODAY,
+        )
+
+        self.assertIn("# Marathon 2026-10-04 (3:10:00)", report)
+        self.assertIn("| Week | Actual | Planned |", report)
+        self.assertIn("| T-0 | 42 · 3h10 · 35min · 1 | - |", report)
         self.assertIn("| 2026-09-13 | Sunday long run | longrun | 30.0 |", report)
-        self.assertIn("| 2027-01-03 | Spring Marathon | race |", report)
+        self.assertIn("| 2026-10-04 | Run | race | 42.2 |", report)
+
+    def test_one_build_report_rejects_an_unknown_date(self):
+        source = FakeSource([marathon_activity()])
+
+        with self.assertRaisesRegex(ValueError, "no marathon build ends"):
+            marathon_build_report(
+                source,
+                build_date=date(2026, 1, 1),
+                today=TODAY,
+            )
+
+    def test_the_week_table_pairs_actual_and_planned_values(self):
+        planned = Event(
+            id="long",
+            date=date(2026, 12, 7),
+            name="Long run",
+            type="run",
+            distance_m=28000,
+            duration_s=9000,
+            workout_methods=["long_run"],
+        )
+        race = Event(
+            id="race",
+            date=UPCOMING,
+            name="Spring Marathon",
+            type="run",
+            distance_m=42195,
+            workout_methods=["race"],
+        )
+
+        builds = marathon_builds([], [], [planned, race], TODAY)
+        headers, rows = build_week_table(builds[0])
+        values = {row[0]: row for row in rows}
+
+        self.assertEqual(["Week", "Actual", "Planned"], headers)
+        self.assertEqual("-", values["T-3"][1])
+        self.assertEqual("28 · 2h30 · - · 1 *", values["T-3"][2])
+        self.assertEqual("70 · 2h30 · - · 2 *", values["Total"][2])
 
     def test_the_report_handles_no_builds(self):
         report = marathon_builds_report(FakeSource([]), today=TODAY)

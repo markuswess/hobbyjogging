@@ -51,6 +51,7 @@ def table(
     numeric: tuple[int, ...] = (),
     empty: str | None = None,
     collapse: str | None = None,
+    header_links: dict[int, str] | None = None,
 ) -> str:
     """Render a table.
 
@@ -58,7 +59,8 @@ def table(
     :data:`TABLE_COLLAPSE_ROWS` rows the extras are hidden behind a CSS-only
     checkbox toggle, while every row stays in the HTML so the browser's find
     and the row links keep working. Cell values are treated as HTML; callers
-    escape user data with :func:`esc`.
+    escape user data with :func:`esc`. ``header_links`` makes the header at an
+    index a link to the given href.
     """
     if not rows:
         return (
@@ -69,10 +71,20 @@ def table(
 
     numeric_set = set(numeric)
     collapsed = collapse is not None and len(rows) > TABLE_COLLAPSE_ROWS
+    def _header(index: int, header: str) -> str:
+        label = esc(header)
+
+        if header_links and index in header_links:
+            label = f'<a href="{esc(header_links[index])}">{label}</a>'
+
+        return (
+            f'<th class="num">{label}</th>'
+            if index in numeric_set
+            else f"<th>{label}</th>"
+        )
+
     head = "".join(
-        f'<th class="num">{esc(header)}</th>'
-        if index in numeric_set
-        else f"<th>{esc(header)}</th>"
+        _header(index, header)
         for index, header in enumerate(headers)
     )
     body = "".join(

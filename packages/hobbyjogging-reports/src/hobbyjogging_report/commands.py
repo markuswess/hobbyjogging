@@ -31,6 +31,7 @@ from .history_chart_commands import (
     run_threshold_chart_command,
 )
 from .cli import (
+    parse_builds_chart_args,
     parse_chart_args,
     parse_classify_args,
     parse_compare_args,
@@ -41,6 +42,7 @@ from .cli import (
     parse_equipment_args,
     parse_equipment_chart_args,
     parse_load_args,
+    parse_marathon_build_args,
     parse_marathon_builds_args,
     parse_overview_args,
     parse_output_arg,
@@ -69,6 +71,7 @@ from .report_commands import (
     run_equipment_command,
     run_event_command,
     run_health_command,
+    run_marathon_build_command,
     run_marathon_builds_command,
     run_race_command,
     run_races_command,
@@ -266,6 +269,17 @@ COMMANDS = {
         ),
         parse=parse_marathon_builds_args,
         run=run_marathon_builds_command,
+    ),
+    "marathon-build": Command(
+        "marathon-build",
+        "One marathon build's weekly values and key sessions",
+        "marathon-build DATE",
+        (
+            "reports.sh marathon-build 2026-04-12",
+            "reports.sh marathon-build 2027-04-11",
+        ),
+        parse=parse_marathon_build_args,
+        run=run_marathon_build_command,
     ),
     "sickness": Command(
         "sickness",
@@ -467,13 +481,14 @@ COMMANDS = {
     ),
     "builds-chart": Command(
         "builds-chart",
-        "Weekly volume against the plan, one panel per marathon build",
-        "builds-chart [output.png]",
-        ("charts.sh builds",),
-        parse=partial(
-            parse_output_arg,
-            default_output="builds.png",
+        "Weekly mileage or time comparison across marathon builds",
+        "builds-chart [output.png] [--metric volume|time] [--build DATE]",
+        (
+            "charts.sh builds",
+            "charts.sh builds --metric time",
+            "charts.sh builds --build 2027-04-11",
         ),
+        parse=parse_builds_chart_args,
         run=run_marathon_builds_chart_command,
     ),
     "compare-vo2max-chart": Command(

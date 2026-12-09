@@ -47,6 +47,7 @@ from .pages import (
     event_filename,
     event_page,
     analysis_page,
+    build_page,
     builds_page,
     compare_page,
     health_page,
@@ -638,6 +639,17 @@ def build_dashboard(
             ),
         )
 
+    build_pages = {
+        card.href: build_page(
+            generated_at=generated_at,
+            health=health,
+            demo_label=demo_label,
+            include_review=include_review,
+            build=card,
+        )
+        for card in builds_section.cards
+    }
+
     gear_pages = {
         f"gear/{item.filename}": gear_item_page(
             generated_at=generated_at,
@@ -652,7 +664,12 @@ def build_dashboard(
     target = resolve_output_dir(output)
     _write_site(
         target,
-        pages | detail_pages | race_pages | event_pages | gear_pages,
+        pages
+        | detail_pages
+        | race_pages
+        | event_pages
+        | gear_pages
+        | build_pages,
     )
     mark("pages", phase)
 

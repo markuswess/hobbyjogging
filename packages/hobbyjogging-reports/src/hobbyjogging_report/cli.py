@@ -157,6 +157,25 @@ def parse_equipment_chart_args(
     return output, args.item
 
 
+def parse_builds_chart_args(
+    argv: list[str],
+    default_output: str = "builds.png",
+) -> tuple[str, str, date | None]:
+    """Parse output, metric and the optional one-build selector."""
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("output", nargs="?")
+    parser.add_argument("--output", dest="output_option")
+    parser.add_argument(
+        "--metric",
+        choices=("volume", "time"),
+        default="volume",
+    )
+    parser.add_argument("--build", dest="build_date", type=date_arg)
+    args = parser.parse_args(argv)
+    output = args.output_option or args.output or default_output
+    return output, args.metric, args.build_date
+
+
 def parse_report_args(
     argv: list[str],
     default_days: int = 30,
@@ -233,6 +252,14 @@ def parse_streaks_args(argv: list[str]) -> int:
         raise ValueError("--limit must be positive")
 
     return args.limit
+
+
+def parse_marathon_build_args(argv: list[str]) -> date:
+    """Parse the race date of one marathon build."""
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("date", type=date_arg)
+
+    return parser.parse_args(argv).date
 
 
 def parse_marathon_builds_args(argv: list[str]) -> int:

@@ -17,6 +17,7 @@ from .builds import (
     BuildSession,
     BuildWeek,
     MarathonBuild,
+    build_metric_series,
     build_volume_series,
     marathon_builds,
 )
@@ -247,6 +248,7 @@ __all__ = [
     "aggregate_efficiency",
     "average_warmup_days",
     "bucket_label",
+    "build_metric_series",
     "build_volume_series",
     "climb_per_km",
     "climb_summary",

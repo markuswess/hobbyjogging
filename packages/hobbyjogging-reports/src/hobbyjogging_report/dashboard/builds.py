@@ -1,4 +1,4 @@
-"""Dashboard Marathon builds tab: one card per build."""
+"""Dashboard Marathon builds tab: comparison plots and per-build pages."""
 
 from __future__ import annotations
 
@@ -7,42 +7,83 @@ from datetime import date
 
 from hobbyjogging_core.datasource import DataSource
 
-from ..analysis import MARATHON_WEEKS
+from ..analysis import MARATHON_WEEKS, MarathonBuild
 from ..builds_report import (
     CELL_NOTE,
     NO_BUILDS,
     SESSIONS_NOTE,
     SESSION_HEADERS,
     build_title,
+    build_week_table,
     marathon_builds_table,
     session_rows,
     source_marathon_builds,
 )
-from ..charts import plot_marathon_builds
+from ..charts import plot_build_comparison, plot_marathon_builds
 from ..html import esc, table
+from .paths import build_href
 
 
 @dataclass(frozen=True)
 class BuildCard:
-    """One build's chart and key sessions."""
+    """One build's chart, weekly table and key sessions."""
 
     title: str
+    href: str
     body_html: str
 
 
 @dataclass(frozen=True)
 class BuildsSection:
-    """Rendered comparison table and one card per build."""
+    """Rendered comparison matrix, two comparison charts and build cards."""
 
     summary_html: str
+    volume_html: str
+    time_html: str
     cards: tuple[BuildCard, ...]
 
 
-def _table(headers: list[str], rows: list[list[str]], numeric=()) -> str:
+def build_card_href(build: MarathonBuild) -> str:
+    """The dashboard link to one build, keyed by its race date."""
+    return build_href(build.date.isoformat())
+
+
+def _table(
+    headers: list[str],
+    rows: list[list[str]],
+    *,
+    numeric=(),
+    header_links=None,
+) -> str:
     return table(
         headers,
         [[esc(cell) for cell in row] for row in rows],
         numeric=numeric,
+        header_links=header_links,
+    )
+
+
+def _build_card(build: MarathonBuild) -> BuildCard:
+    chart_html = plot_marathon_builds([build], "", as_html=True)
+    headers, rows = build_week_table(build)
+    sessions = session_rows(build)
+    sessions_html = (
+        _table(SESSION_HEADERS, sessions, numeric=(3, 4))
+        if sessions
+        else '<p class="muted">No long or quality sessions in the log.</p>'
+    )
+
+    return BuildCard(
+        title=build_title(build),
+        href=build_card_href(build),
+        body_html=(
+            chart_html
+            + _table(headers, rows, numeric=(1, 2))
+            + f'<p class="muted">{esc(CELL_NOTE)}</p>'
+            + '<h3>Key sessions</h3>'
+            + f'<p class="muted">{esc(SESSIONS_NOTE)}</p>'
+            + sessions_html
+        ),
     )
 
 
@@ -53,7 +94,7 @@ def build_builds_section(
     include_review: bool = False,
     weeks: int = MARATHON_WEEKS,
 ) -> BuildsSection:
-    """Build the comparison table and one card per marathon build."""
+    """Build the comparison matrix, two charts and one card per build."""
     builds, _excluded = source_marathon_builds(
         source,
         today=today,
@@ -67,30 +108,43 @@ def build_builds_section(
             headers,
             rows,
             numeric=tuple(range(1, len(headers))),
+            header_links={
+                index: build_card_href(build)
+                for index, build in enumerate(builds, start=1)
+            },
         ) + f'<p class="muted">{esc(CELL_NOTE)}</p>'
     else:
         summary_html = f'<p class="muted">{esc(NO_BUILDS)}</p>'
 
-    cards = []
-
-    for build in builds:
-        chart_html = plot_marathon_builds([build], "", as_html=True)
-        sessions = session_rows(build)
-        sessions_html = (
-            _table(SESSION_HEADERS, sessions, numeric=(3, 4))
-            if sessions
-            else '<p class="muted">No long or quality sessions in the '
-            'log.</p>'
-        )
-        cards.append(
-            BuildCard(
-                title=build_title(build),
-                body_html=(
-                    chart_html
-                    + f'<p class="muted">{esc(SESSIONS_NOTE)}</p>'
-                    + sessions_html
-                ),
+    if builds:
+        volume_html = (
+            plot_build_comparison(
+                builds,
+                "",
+                metric="volume",
+                as_html=True,
             )
+            + '<p class="muted">One line per build; dashed open markers are '
+            "planned weeks from the event calendar.</p>"
+        )
+        time_html = (
+            plot_build_comparison(
+                builds,
+                "",
+                metric="time",
+                as_html=True,
+            )
+            + '<p class="muted">One line per build; dashed open markers are '
+            "planned weeks from the event calendar.</p>"
+        )
+    else:
+        volume_html = time_html = (
+            f'<p class="muted">{esc(NO_BUILDS)}</p>'
         )
 
-    return BuildsSection(summary_html=summary_html, cards=tuple(cards))
+    return BuildsSection(
+        summary_html=summary_html,
+        volume_html=volume_html,
+        time_html=time_html,
+        cards=tuple(_build_card(build) for build in builds),
+    )

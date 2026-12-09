@@ -19,6 +19,7 @@ from hobbyjogging_report.charts import (
     plot_compare_pace_hr,
     plot_compare_vo2max,
     plot_devices,
+    plot_build_comparison,
     plot_load,
     plot_marathon_builds,
     plot_pace_hr,
@@ -552,6 +553,99 @@ class VolumeChartTests(unittest.TestCase):
         self.assertIn('"name":"planned km"', html)
         self.assertIn('"y":[28.0,42.195]', html)
         self.assertIn('"fgcolor":"#9aa5b1"', html)
+
+    def _comparison_builds(self):
+        return [
+            MarathonBuild(
+                name="Autumn",
+                date=date(2026, 10, 4),
+                result_s=12000,
+                planned=False,
+                weeks=[
+                    BuildWeek(
+                        "T-1",
+                        date(2026, 9, 21),
+                        distance_km=30.0,
+                        time_s=10800,
+                        has_data=True,
+                    ),
+                    BuildWeek(
+                        "T-0",
+                        date(2026, 9, 28),
+                        distance_km=42.0,
+                        time_s=12600,
+                        has_data=True,
+                    ),
+                ],
+            ),
+            MarathonBuild(
+                name="Spring",
+                date=date(2027, 1, 3),
+                result_s=None,
+                planned=True,
+                weeks=[
+                    BuildWeek(
+                        "T-1",
+                        date(2026, 12, 21),
+                        planned=True,
+                        planned_distance_km=28.0,
+                        planned_time_s=9000,
+                    ),
+                    BuildWeek(
+                        "T-0",
+                        date(2026, 12, 28),
+                        planned=True,
+                        planned_distance_km=42.195,
+                        planned_time_s=12600,
+                    ),
+                ],
+            ),
+        ]
+
+    def test_build_comparison_draws_one_line_per_build(self):
+        html = plot_build_comparison(
+            self._comparison_builds(),
+            "",
+            as_html=True,
+        )
+
+        self.assertIn('"name":"Autumn 2026-10-04 (3:20:00)"', html)
+        self.assertIn('"name":"Spring 2027-01-03 (planned)"', html)
+        self.assertIn('"y":[30.0,42.0]', html)
+        self.assertIn('"y":[28.0,42.195]', html)
+        self.assertIn('"dash":"dash"', html)
+        self.assertIn('"symbol":"circle-open"', html)
+        self.assertIn('"categoryorder":"array"', html)
+        self.assertIn("Weekly mileage by build", html)
+
+    def test_build_comparison_converts_time_to_hours(self):
+        html = plot_build_comparison(
+            self._comparison_builds(),
+            "",
+            metric="time",
+            as_html=True,
+        )
+
+        self.assertIn('"y":[3.0,3.5]', html)
+        self.assertIn('"y":[2.5,3.5]', html)
+        self.assertIn("Weekly time by build", html)
+        self.assertIn("h \\u002f week", html)
+
+    def test_build_comparison_rejects_an_unknown_metric(self):
+        with self.assertRaises(ValueError):
+            plot_build_comparison(
+                self._comparison_builds(),
+                "",
+                metric="load",
+            )
+
+    def test_build_comparison_rejects_no_builds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                plot_build_comparison(
+                    [],
+                    str(Path(tmp) / "builds.png"),
+                )
 
     def test_marathon_builds_chart_rejects_no_builds(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -90,16 +90,8 @@ def session_rows(build: MarathonBuild) -> list[list[str]]:
     ]
 
 
-def _display_values(week):
-    """The four numbers to show for one week, or ``None`` when empty."""
-    if week.planned:
-        return (
-            week.planned_distance_km,
-            week.planned_time_s,
-            week.planned_fast_s,
-            week.planned_quality,
-        )
-
+def _actual_values(week):
+    """The four logged numbers for one week, or ``None`` when empty."""
     if not week.has_data:
         return None
 
@@ -108,6 +100,28 @@ def _display_values(week):
         week.time_s,
         week.fast_s,
         week.quality,
+    )
+
+
+def _planned_values(week):
+    """The four planned numbers for one week, or ``None`` when unplanned."""
+    if not week.planned:
+        return None
+
+    return (
+        week.planned_distance_km,
+        week.planned_time_s,
+        week.planned_fast_s,
+        week.planned_quality,
+    )
+
+
+def _display_values(week):
+    """The four numbers to show for one week, or ``None`` when empty."""
+    return (
+        _planned_values(week)
+        if week.planned
+        else _actual_values(week)
     )
 
 
@@ -130,6 +144,20 @@ def _week_cell(week) -> str:
     return _cell(_display_values(week), planned=week.planned)
 
 
+def _sum_cell(values: list[tuple], *, planned: bool) -> str:
+    if not values:
+        return "-"
+
+    total = [
+        sum(value[index] for value in values if value[index] is not None)
+        if any(value[index] is not None for value in values)
+        else None
+        for index in range(4)
+    ]
+
+    return _cell(tuple(total), planned=planned)
+
+
 def _total_cell(build: MarathonBuild) -> str:
     weeks = [
         (week, values)
@@ -140,15 +168,45 @@ def _total_cell(build: MarathonBuild) -> str:
     if not weeks:
         return "-"
 
-    total = [
-        sum(values[index] for _, values in weeks if values[index] is not None)
-        if any(values[index] is not None for _, values in weeks)
-        else None
-        for index in range(4)
-    ]
-    planned = any(week.planned for week, _ in weeks)
+    return _sum_cell(
+        [values for _, values in weeks],
+        planned=any(week.planned for week, _ in weeks),
+    )
 
-    return _cell(tuple(total), planned=planned)
+
+def build_week_table(
+    build: MarathonBuild,
+) -> tuple[list[str], list[list[str]]]:
+    """One build's weeks with the logged and planned values side by side."""
+    headers = ["Week", "Actual", "Planned"]
+    rows = [
+        [
+            week.label,
+            _cell(_actual_values(week), planned=False),
+            _cell(_planned_values(week), planned=True),
+        ]
+        for week in build.weeks
+    ]
+    actual = [
+        values
+        for week in build.weeks
+        if (values := _actual_values(week)) is not None
+    ]
+    planned = [
+        values
+        for week in build.weeks
+        if (values := _planned_values(week)) is not None
+    ]
+
+    rows.append(
+        [
+            "Total",
+            _sum_cell(actual, planned=False),
+            _sum_cell(planned, planned=True),
+        ]
+    )
+
+    return headers, rows
 
 
 def marathon_builds_table(
@@ -210,19 +268,56 @@ def marathon_builds_report(
         for row in rows
     )
 
-    for build in builds:
-        lines.extend(["", f"## {build_title(build)}", "", SESSIONS_NOTE, ""])
-        sessions = session_rows(build)
+    return "\n".join(lines)
 
-        if not sessions:
-            lines.append("- No long or quality sessions in the log.")
-            continue
 
-        lines.append("| " + " | ".join(SESSION_HEADERS) + " |")
-        lines.append("|---|---|---|---:|--:|")
-        lines.extend(
-            "| " + " | ".join(row) + " |"
-            for row in sessions
-        )
+def marathon_build_report(
+    source: DataSource,
+    *,
+    build_date: date,
+    today: date | None = None,
+    weeks: int = MARATHON_WEEKS,
+    include_review: bool = False,
+) -> str:
+    """Render one build's week-by-week values and key sessions as Markdown."""
+    builds, excluded = source_marathon_builds(
+        source,
+        today=today,
+        weeks=weeks,
+        include_review=include_review,
+    )
+    build = next(
+        (build for build in builds if build.date == build_date),
+        None,
+    )
+
+    if build is None:
+        raise ValueError(f"no marathon build ends on {build_date}")
+
+    lines = [
+        f"# {build_title(build)}",
+        f"The {weeks} weeks ending on this marathon",
+    ]
+    note = review_note(excluded)
+
+    if note:
+        lines.append(f"\n> {note}")
+
+    lines.extend(["", CELL_NOTE, ""])
+    headers, rows = build_week_table(build)
+    lines.append("| " + " | ".join(headers) + " |")
+    lines.append("|---|---|---|")
+    lines.extend("| " + " | ".join(row) + " |" for row in rows)
+
+    lines.extend(["", "## Key sessions", "", SESSIONS_NOTE, ""])
+    sessions = session_rows(build)
+
+    if not sessions:
+        lines.append("- No long or quality sessions in the log.")
+        return "\n".join(lines)
+
+    lines.append("| " + " | ".join(SESSION_HEADERS) + " |")
+    lines.append("|---|---|---|---:|--:|")
+    lines.extend("| " + " | ".join(row) + " |" for row in sessions)
 
     return "\n".join(lines)

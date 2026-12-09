@@ -696,6 +696,9 @@ class DemoGeneratorTests(unittest.TestCase):
                 "builds.html": (
                     "Marathon builds",
                     "Comparison",
+                    "Mileage",
+                    "Weekly mileage by build",
+                    "Weekly time by build",
                     "First Marathon",
                 ),
                 "gear.html": (
