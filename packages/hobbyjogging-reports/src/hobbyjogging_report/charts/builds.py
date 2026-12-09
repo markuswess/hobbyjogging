@@ -5,7 +5,11 @@ from __future__ import annotations
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-from ..analysis import MarathonBuild, build_metric_series
+from ..analysis import (
+    MarathonBuild,
+    build_cumulative_series,
+    build_metric_series,
+)
 from ..builds_report import build_title
 from .common import (
     COMPARE_COLORS,
@@ -18,8 +22,8 @@ from .common import (
 )
 
 BUILD_METRICS = {
-    "volume": ("km / week", "Weekly mileage by build"),
-    "time": ("h / week", "Weekly time by build"),
+    "volume": ("cumulative km", "Cumulative mileage by build"),
+    "time": ("cumulative hours", "Cumulative time by build"),
 }
 PLANNED_COLOR = "#9aa5b1"
 
@@ -32,7 +36,7 @@ def plot_build_comparison(
     title: str | None = None,
     as_html: bool = False,
 ) -> str:
-    """One line per build over the shared T-17 … T-0 week labels."""
+    """One cumulative line per build over the shared T-17 … T-0 labels."""
     _require_data(*(build.weeks for build in builds))
 
     if metric not in BUILD_METRICS:
@@ -44,7 +48,7 @@ def plot_build_comparison(
 
     for index, build in enumerate(builds):
         color = COMPARE_COLORS[index % len(COMPARE_COLORS)]
-        actual, planned = build_metric_series(build, metric)
+        actual, planned = build_cumulative_series(build, metric)
         figure.add_trace(
             go.Scatter(
                 x=[label for label, _value in actual],
@@ -80,6 +84,7 @@ def plot_build_comparison(
         categoryarray=labels,
         range=[-0.5, len(labels) - 0.5],
     )
+    figure.update_yaxes(rangemode="tozero")
     _base_layout(
         figure,
         title=title or default_title,

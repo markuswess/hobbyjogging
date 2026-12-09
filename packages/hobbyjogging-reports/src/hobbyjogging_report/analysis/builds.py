@@ -300,6 +300,70 @@ def build_metric_series(
     return actual, planned
 
 
+def build_cumulative_series(
+    build: MarathonBuild,
+    metric: str = "volume",
+) -> tuple[
+    list[tuple[str, float]],
+    list[tuple[str, float]],
+]:
+    """Running totals over the build, one point per week.
+
+    Missing weeks hold the total flat instead of leaving a gap, and the
+    planned total starts from the last actual point so the two lines join.
+    """
+    if metric == "time":
+        actual_value = lambda week: week.time_s / 3600
+        planned_value = lambda week: (
+            None if week.planned_time_s is None
+            else week.planned_time_s / 3600
+        )
+    elif metric == "volume":
+        actual_value = lambda week: week.distance_km
+        planned_value = lambda week: week.planned_distance_km
+    else:
+        raise ValueError(f"unknown build metric: {metric}")
+
+    reach = max(
+        (
+            index
+            for index, week in enumerate(build.weeks)
+            if week.has_data or week.planned
+        ),
+        default=-1,
+    )
+    actual: list[tuple[str, float]] = []
+    planned: list[tuple[str, float]] = []
+    total = 0.0
+    plan_started = False
+
+    for index, week in enumerate(build.weeks):
+        if week.planned:
+            value = planned_value(week)
+
+            if value is None:
+                continue
+
+            if not plan_started:
+                if actual:
+                    planned.append(actual[-1])
+                plan_started = True
+
+            total += value
+            planned.append((week.label, total))
+            continue
+
+        if plan_started or index > reach:
+            continue
+
+        if week.has_data:
+            total += actual_value(week)
+
+        actual.append((week.label, total))
+
+    return actual, planned
+
+
 def build_volume_series(
     build: MarathonBuild,
 ) -> tuple[

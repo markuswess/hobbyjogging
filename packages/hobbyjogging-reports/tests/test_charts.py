@@ -611,12 +611,12 @@ class VolumeChartTests(unittest.TestCase):
 
         self.assertIn('"name":"Autumn 2026-10-04 (3:20:00)"', html)
         self.assertIn('"name":"Spring 2027-01-03 (planned)"', html)
-        self.assertIn('"y":[30.0,42.0]', html)
-        self.assertIn('"y":[28.0,42.195]', html)
+        self.assertIn('"y":[30.0,72.0]', html)
+        self.assertIn('"y":[28.0,70.195]', html)
         self.assertIn('"dash":"dash"', html)
         self.assertIn('"symbol":"circle-open"', html)
         self.assertIn('"categoryorder":"array"', html)
-        self.assertIn("Weekly mileage by build", html)
+        self.assertIn("Cumulative mileage by build", html)
 
     def test_build_comparison_converts_time_to_hours(self):
         html = plot_build_comparison(
@@ -626,10 +626,10 @@ class VolumeChartTests(unittest.TestCase):
             as_html=True,
         )
 
-        self.assertIn('"y":[3.0,3.5]', html)
-        self.assertIn('"y":[2.5,3.5]', html)
-        self.assertIn("Weekly time by build", html)
-        self.assertIn("h \\u002f week", html)
+        self.assertIn('"y":[3.0,6.5]', html)
+        self.assertIn('"y":[2.5,6.0]', html)
+        self.assertIn("Cumulative time by build", html)
+        self.assertIn("cumulative hours", html)
 
     def test_build_comparison_rejects_an_unknown_metric(self):
         with self.assertRaises(ValueError):

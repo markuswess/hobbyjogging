@@ -141,10 +141,11 @@ Pages:
   Results and PBs link to per-race pages with splits and execution details.
 - `builds.html` (Builds) — the marathon-build comparison table (the 18 weeks
   before each marathon side by side, with the next race's planned weeks), plus
-  one mileage and one time plot with a line per build; planned weeks are
-  dashed open markers. Every build column links to `build/<date>.html`, which
-  carries that build's weekly chart, its actual-versus-planned week table and
-  its key long-run and quality sessions. `reports.sh marathon-builds` renders
+  one cumulative mileage and one cumulative time plot with a line per build;
+  planned weeks are dashed open markers. Every build column links to
+  `build/<date>.html`, which carries that build's weekly chart, its
+  actual-versus-planned week table and its key long-run and quality sessions.
+  `reports.sh marathon-builds` renders
   the overview table, `reports.sh marathon-build DATE` one build, and
   `./charts.sh builds` the comparison (`--metric time`, `--build DATE`).
 - `gear.html` (Gear) — gear mileage bars in one panel per category (shoes,
@@ -515,10 +516,10 @@ stay compact (`1h02`).
   Both use the official distance/time when the race result supplies both,
   and their hover shows the official race title when it differs from the
   activity title.
-- **builds** — the Builds tab's mileage or time comparison, one line per
-  marathon build over the shared T-17 … T-0 weeks; planned weeks are dashed
-  open markers. `--metric time` switches to hours, and `--build DATE` draws
-  one build's weekly volume against its plan instead.
+- **builds** — the Builds tab's cumulative mileage or time comparison, one
+  line per marathon build over the shared T-17 … T-0 weeks; planned weeks are
+  dashed open markers. `--metric time` switches to hours, and `--build DATE`
+  draws one build's weekly volume against its plan instead.
 - **compare-vo2max / compare-pace-hr** — the Compare tab's raw VO2max by year
   and the year-coloured pace/HR scatter.
 - **vo2max** — the Performance tab's VO2max methods chart from 2023: the
@@ -953,9 +954,9 @@ distance.
 
 `marathon-build <date>` renders one build on its own: the same four values
 in an Actual and a Planned column, the Total row, and the key long-run and
-quality sessions. `./charts.sh builds` compares all builds over the shared
-weeks (mileage, or `--metric time`), while `--build <date>` draws one build's
-weekly volume against its plan.
+quality sessions. `./charts.sh builds` compares the cumulative totals of all
+builds over the shared weeks (mileage, or `--metric time`), while
+`--build <date>` draws one build's weekly volume against its plan.
 
 ## Efficiency (m/excess beat)
 

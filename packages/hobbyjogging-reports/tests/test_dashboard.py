@@ -428,8 +428,8 @@ class DashboardBuildTests(unittest.TestCase):
                 '"name":"Spring Marathon 2027-01-03 (planned)"',
                 metric_html,
             )
-        self.assertIn("Weekly mileage by build", section.volume_html)
-        self.assertIn("Weekly time by build", section.time_html)
+        self.assertIn("Cumulative mileage by build", section.volume_html)
+        self.assertIn("Cumulative time by build", section.time_html)
 
         report = marathon_builds_report(
             FakeSource([marathon], events=[upcoming]),
@@ -733,8 +733,8 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("(planned)", builds)
             self.assertIn("Comparison", builds)
             self.assertIn("Mileage", builds)
-            self.assertIn("Weekly mileage by build", builds)
-            self.assertIn("Weekly time by build", builds)
+            self.assertIn("Cumulative mileage by build", builds)
+            self.assertIn("Cumulative time by build", builds)
             self.assertIn('href="build/2026-12-19.html"', builds)
             self.assertIn("Plotly.newPlot", builds)
             self.assertTrue((target / "build" / "2026-12-19.html").exists())

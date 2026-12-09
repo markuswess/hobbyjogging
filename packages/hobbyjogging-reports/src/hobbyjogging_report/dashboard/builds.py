@@ -124,8 +124,9 @@ def build_builds_section(
                 metric="volume",
                 as_html=True,
             )
-            + '<p class="muted">One line per build; dashed open markers are '
-            "planned weeks from the event calendar.</p>"
+            + '<p class="muted">Cumulative total at each week, one line per '
+            "build; dashed open markers are planned weeks from the event "
+            "calendar.</p>"
         )
         time_html = (
             plot_build_comparison(
@@ -134,8 +135,9 @@ def build_builds_section(
                 metric="time",
                 as_html=True,
             )
-            + '<p class="muted">One line per build; dashed open markers are '
-            "planned weeks from the event calendar.</p>"
+            + '<p class="muted">Cumulative total at each week, one line per '
+            "build; dashed open markers are planned weeks from the event "
+            "calendar.</p>"
         )
     else:
         volume_html = time_html = (

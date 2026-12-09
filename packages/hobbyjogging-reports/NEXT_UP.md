@@ -10,14 +10,15 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 ## Done
 
 - **Marathon build tab.** The Performance table is now a dedicated Builds tab:
-  the comparison matrix, one mileage and one time plot with a line per build
-  (planned weeks as dashed open markers), and a clickable build column that
-  opens `build/<date>.html` with that build's weekly chart, actual-vs-planned
-  week table and key long-run/quality sessions. `source_marathon_builds` is
-  the one pipeline behind the tab, `reports.sh marathon-builds`,
-  `reports.sh marathon-build <date>`, and `charts.sh builds`
-  (`--metric time`, `--build <date>`); `BuildSession`, `build_metric_series`
-  and `build_week_table` keep the pages, charts and reports on one derivation.
+  the comparison matrix, one cumulative mileage and one cumulative time plot
+  with a line per build (planned weeks as dashed open markers), and a
+  clickable build column that opens `build/<date>.html` with that build's
+  weekly chart, actual-vs-planned week table and key long-run/quality
+  sessions. `source_marathon_builds` is the one pipeline behind the tab,
+  `reports.sh marathon-builds`, `reports.sh marathon-build <date>`, and
+  `charts.sh builds` (`--metric time`, `--build <date>`); `BuildSession`,
+  `build_cumulative_series`, `build_metric_series` and `build_week_table`
+  keep the pages, charts and reports on one derivation.
 
 - **Era-correct zone times.** `DatabaseSource.zone_config()` now delegates to
   `TrainingRepository.zone_config()`, and `normalized_zone_times()` maps an
@@ -931,9 +932,11 @@ Covered now:
 - gear chart: one panel and x-axis per category, a single-item category,
   the target marker on its item's panel, and the retired fade;
 - marathon builds: key long runs/quality sessions and planned sessions, the
-  metric series matching the weeks, the mileage/time comparison lines and
-  their hours conversion, the clickable build columns and detail pages, the
-  actual-vs-planned week table, and the report/tab sharing the same cell;
+  metric series matching the weeks, the cumulative mileage/time comparison
+  (including flat empty weeks and the plan continuing from the last actual
+  point), their hours conversion, the clickable build columns and detail
+  pages, the actual-vs-planned week table, and the report/tab sharing the same
+  cell;
 - social links: title plus link only, description-only fallback, a URL-only
   link, and an empty row skipped;
 - incomplete today: distance, time, zone and load series end yesterday, a

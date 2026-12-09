@@ -5,6 +5,7 @@ from hobbyjogging_core.model import Event, EventZoneTime
 from hobbyjogging_report.analysis import (
     MARATHON_WEEKS,
     RaceResult,
+    build_cumulative_series,
     build_volume_series,
     marathon_builds,
     week_start,
@@ -320,6 +321,45 @@ class MarathonBuildTests(unittest.TestCase):
                 for session in sessions
             ],
         )
+
+    def test_cumulative_series_holds_empty_weeks_and_carries_the_plan(self):
+        past = run(
+            id="past",
+            date=TODAY - timedelta(days=2),
+            distance_m=12000,
+            duration_s=4200,
+            workout_targets=["base"],
+        )
+        events = [
+            Event(
+                id="long",
+                date=date(2026, 12, 7),
+                name="Long run",
+                type="run",
+                distance_m=28000,
+                duration_s=9000,
+                workout_methods=["long_run"],
+            ),
+            Event(
+                id="race",
+                date=UPCOMING,
+                name="Spring Marathon",
+                type="run",
+                distance_m=42195,
+                workout_methods=["race"],
+            ),
+        ]
+
+        builds = marathon_builds([past], [], events, TODAY)
+        actual, planned = build_cumulative_series(builds[0], "volume")
+
+        actual_by_week = dict(actual)
+        self.assertEqual(("T-17", 0.0), actual[0])
+        self.assertEqual(12.0, actual_by_week["T-6"])
+        self.assertEqual(12.0, actual_by_week["T-4"])
+        self.assertEqual(("T-4", 12.0), planned[0])
+        self.assertEqual(("T-3", 40.0), planned[1])
+        self.assertEqual(("T-0", 82.195), planned[-1])
 
     def test_volume_series_matches_the_weekly_weeks(self):
         planned = Event(
