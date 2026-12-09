@@ -24,9 +24,8 @@ on.
   emptied list clears only the Intervals tags. The real payloads store `sub
   Threshold` and `5'` as two tags; the lexicon normalizes and classifies both
   (`intervals` + `subthreshold`, rep 5 min), so nothing further is needed.
-  Applied to the real DB (root item 88): 5 tags on the 2026-12-04 and
-  2026-12-07 sessions, a second identical import wrote none, and no Runalyze
-  row changed.
+  Applied to the real DB: 5 tags on the 2026-12-04 and 2026-12-07 sessions, a
+  second identical import wrote none, and no Runalyze row changed.
 - **A pure placeholder never displaces a real sport bucket.** The sport rule
   left 18 `training → other` conflicts because `other` is canonical and slipped
   past the generic check. An incoming `UNKNOWN_SPORTS` value (`other`,

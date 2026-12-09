@@ -18,6 +18,11 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md), metric cards in
   review items, 0 hidden, 4,135 activities; the known coverage gaps (no load
   1,245, no pace zones 1,137, no HR zones 565, weather 0% in 2018) are
   unchanged. Tagged **0.3.1**.
+- **Intervals tag input (2026-12-09).** The Intervals activity tags are
+  imported: 5 tags on the 2026-12-04 and 2026-12-07 sessions, a re-run wrote
+  none, and no Runalyze row changed. The gear import is available and one
+  Intervals gear link is stored; the stored Runalyze tags/gear stay historical
+  inputs. The tag input now lives in Intervals.
 - **Local-time authority (2026-12-04).** `tz_offset_min` and `local_date`
   rank Intervals, FIT, Runalyze, then Strava, so a device offset replaces a
   Strava export's account timezone (0 for a UTC account) and the local day
@@ -440,12 +445,11 @@ conflicts. The pilot acceptance waits on the clone's missing FIT files
 
 Phase 3 was the last gated phase. Work is chunked by urgency:
 
-- **Immediate**: **88** Move the tag input to Intervals (tags; gear optional),
-  **65** localhost write UI (absorbs **77**), **25** LLM coaching, **27**
-  performance budget, plus the small reports/import items that can land
-  anytime.
+- **Immediate**: **65** localhost write UI (absorbs **77**), **25** LLM
+  coaching, **27** performance budget, plus the small reports/import items
+  that can land anytime.
 - **Later**: **13** homelab cutover, **14** complete platform independence
-  (the Intervals half; the Runalyze half is immediate).
+  (the Intervals half; the tag input already moved to Intervals).
 - **When needed**: the Strava API, per-second streams and extra sources.
 
 Each chunk has its own acceptance; there is no umbrella exit test.
@@ -505,10 +509,10 @@ reports item; 28 is the recurring cleanup.
     streams), so it is backed up beside the database, not instead of it.
 14. **Platform independence** (later; dormant; ingestion unchanged). The
     goal is to stop depending on Intervals.icu as the *system of record* — not
-    to stop using it as transport. **Moving the tag input to Intervals is
-    immediate (item 88); this item covers the remaining Intervals half.** The
-    trigger is a paywall or wanting out, so nothing here starts now: Garmin,
-    Intervals and FIT ingestion stay exactly as they are.
+    to stop using it as transport. **The tag input moved to Intervals
+    (2026-12-09); this item covers the remaining Intervals half.** The trigger
+    is a paywall or wanting out, so nothing here starts now: Garmin, Intervals
+    and FIT ingestion stay exactly as they are.
     - **Acceptance test**: for every action taken in Intervals today there is a
       local equivalent, and a reimport cannot undo it.
     - **What is missing**: events are Intervals-authoritative (`upsert_event`
@@ -761,21 +765,6 @@ reports item; 28 is the recurring cleanup.
     - **Acceptance**: every value the athlete2 bulk import produced is
       canonical, mapped, or an explicit accepted passthrough; the sport audit
       has no unexplained values; reports group them consistently.
-
-88. **Move the tag input to Intervals** (import; immediate convenience).
-    Runalyze has been the tag input; the Intervals importer now reads activity
-    tags (and gear), and the plan is to enter new tags in Intervals. There are
-    only a few Intervals tags so far, so this is a convenience move, not a
-    Runalyze retirement: the stored Runalyze tags/gear stay as historical
-    inputs, and no coverage audit or capability retirement is required.
-    - **Run**: import the Intervals range so the entered tags land; verify the
-      test activity. The gear import is available if the shoe input also
-      moves.
-    - **Keep**: the Runalyze rows remain; future tags are entered in
-      Intervals. The tag lexicon's rep suffix (`sub Threshold; 5';`) is a
-      separate small rule if classification from those tags is wanted.
-    - **Acceptance**: the Intervals tags appear on their activities; a re-run
-      is a no-op; no Runalyze data is removed.
 
 89. **Lactate tests** (lab first, then core + import + reports; may need
     schema). The log has speed/HR test blocks (`Geschw/Puls Test` and the
