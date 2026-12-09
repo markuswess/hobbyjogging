@@ -5,6 +5,21 @@ on.
 
 ## Done
 
+- **Brush server (root item 65a).** `hobbyjogging-import brush` serves the
+  queue-first form UI on 127.0.0.1 with the stdlib `ThreadingHTTPServer`
+  (`app/`): the queue with category/sport/year/search filters, an item page
+  with resolve/ignore/exclude/pick/accept/link/trust/classify/create, and the
+  last action keys (`trust_intervals`, `classify_workout`) extracted into
+  `actions.py` so the CLI and the browser share every write. Each POST opens
+  one write connection, redirects after the write (PRG), and requires a
+  loopback `Host`, a same-origin `Origin` and a double-submit CSRF token; an
+  unfinished import run shows a banner. Ten tests drive the real server on an
+  ephemeral port against a temp DB: queue and item pages, the three refused
+  requests, resolve/exclude/pick, `edit_log`, and 404/400. `cli.py` (990) and
+  `parsers.py` (992) stayed under the 1,000-line budget by moving the brush
+  wiring into `app/` and replacing the dispatch chain with a handler table.
+  Still open from 65a: batch actions with a manifest, the provenance dossier,
+  the health drill-down and the CLI-parity acceptance run.
 - **Triage action service.** Root item 65a's first code step: the decisions
   behind the CLI keys now live in `actions.py` as non-interactive functions
   (`resolve_item`, `ignore_item`, `exclude_activity`, `link_candidate`,
@@ -441,13 +456,11 @@ on.
 
 ## Next
 
-- **Brush HTTP layer (root item 65a).** Add the stdlib `ThreadingHTTPServer`
-  app in import (`server`, `routes`, `forms`, `pages`): queue-first triage,
-  filters and name/date search, batch actions with a manifest, the provenance
-  dossier and the health drill-down, all calling the landed `actions.py`
-  service. Bind `127.0.0.1`, use PRG, a CSRF token plus an Origin/Host check,
-  and one write connection per POST with WAL; the scope and the 30-minute
-  acceptance stay in root item 65a.
+- **Brush follow-ups (root item 65a).** The queue-first server and the action
+  service have landed; what is left of 65a is batch actions with a
+  confirmation and a manifest, the provenance dossier, the health drill-down
+  and the 30-minute no-terminal acceptance run that proves CLI and browser
+  agree.
 - **Consistency audit** (`review scan --rules consistency`). A dataset-wide
   scan for contradictions between the stored classification and the evidence,
   producing `consistency` review items (info, non-hiding) with a suggestion in

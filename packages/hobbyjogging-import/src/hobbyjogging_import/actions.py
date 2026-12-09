@@ -9,6 +9,7 @@ audit trail.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 
 from hobbyjogging_core import TrainingWriter
@@ -16,7 +17,12 @@ from hobbyjogging_core import TrainingWriter
 from .causes import item_context
 from .create_activity import create_activity
 from .editing import EditApplication, apply_manual_edit
-from .quality import CONSISTENCY
+from .history import record_changes
+from .quality import (
+    CONFLICT,
+    CONSISTENCY,
+    refresh_activity_quality,
+)
 from .runalyze_import import apply_stored_enrichment
 
 RUNALYZE_SOURCE = "runalyze"
@@ -32,6 +38,19 @@ class ActionResult:
     resolved_items: int = 0
     application: EditApplication | None = None
     enriched: tuple[int, int, int] | None = None
+
+
+@dataclass(frozen=True)
+class TrustResult:
+    """The outcome of trusting one source: what changed and what is left."""
+
+    external_id: str
+    activity_id: str
+    changed: list[tuple[str, object, object, str]]
+    owned: int
+    resolved: int
+    remaining: int
+    findings: list
 
 
 def resolve_item(
@@ -226,3 +245,203 @@ def _set_status(
         note=note,
     )
     return ActionResult(status, item_id=item["id"])
+
+
+def classify_workout(
+    writer: TrainingWriter,
+    item,
+    methods: list[str],
+    targets: list[str],
+    *,
+    note: str = "triage: classification decision",
+) -> ActionResult:
+    """Write a manual workout set for the item's activity and resolve it."""
+    activity_id = item["activity_id"]
+    if not activity_id:
+        raise ValueError("this item has no linked activity")
+
+    old = {
+        "methods": _stored_set(writer, activity_id, "methods"),
+        "targets": _stored_set(writer, activity_id, "targets"),
+    }
+    writer.set_manual_activity_workout_methods(activity_id, methods)
+    writer.set_manual_activity_workout_targets(activity_id, targets)
+    new = {
+        "methods": _stored_set(writer, activity_id, "methods"),
+        "targets": _stored_set(writer, activity_id, "targets"),
+    }
+    record_changes(
+        writer,
+        entity_kind="activity",
+        entity_id=activity_id,
+        old=old,
+        new=new,
+        source="triage",
+        note=note,
+    )
+    writer.set_review_status(item["id"], "resolved", note=note)
+    return ActionResult("classified", item_id=item["id"], activity_id=activity_id)
+
+
+def trust_intervals(
+    writer: TrainingWriter,
+    item,
+    *,
+    reimport=None,
+    note: str = "triage: trusted Intervals",
+) -> TrustResult:
+    """Re-import the linked Intervals activity and take ownership of it.
+
+    The forced ownership is recorded as a manual owner patch per field, so a
+    rebuild keeps the decision, and the open conflicts it settles are closed.
+    """
+    from .intervals import IntervalsImporter
+    from .links import intervals_activity_id
+
+    activity_id = item["activity_id"]
+    if not activity_id:
+        raise ValueError("this item has no linked activity")
+
+    external_id = intervals_activity_id(writer.connection, activity_id)
+    if external_id is None:
+        raise ValueError("no Intervals activity linked to this item")
+
+    before = _field_sources(writer.connection, activity_id)
+    importer = reimport or (
+        lambda activity: IntervalsImporter(writer.connection).import_activity(
+            external_id,
+            force=True,
+        )
+    )
+    summary = importer(activity_id)
+    if getattr(summary, "activities_imported", 1) == 0:
+        raise ValueError("Intervals did not import an activity")
+
+    after = _field_sources(writer.connection, activity_id)
+    for field, (source, _value, is_manual) in after.items():
+        if source != "intervals" or is_manual:
+            continue
+        writer.set_manual_owner(activity_id, field, "intervals")
+        previous = before.get(field)
+        writer.record_edit_log(
+            entity_kind="activity",
+            entity_id=activity_id,
+            field=f"owner:{field}",
+            old=previous[0] if previous is not None else None,
+            new="intervals",
+            source="triage",
+            note=note,
+        )
+
+    changed = []
+    owned = 0
+    for field in sorted(after):
+        old_entry = before.get(field)
+        new_entry = after[field]
+        old_value = _decode_field_value(old_entry)
+        new_value = _decode_field_value(new_entry)
+        if old_value != new_value:
+            changed.append((field, old_value, new_value, new_entry[0]))
+        if old_entry is None or old_entry[0] != new_entry[0]:
+            owned += 1
+
+    resolved, remaining = _resolve_intervals_conflicts(
+        writer,
+        activity_id,
+        {
+            field
+            for field, (source, _value, _manual) in after.items()
+            if source == "intervals"
+        },
+        note=note,
+    )
+    findings = refresh_activity_quality(
+        writer,
+        activity_id=activity_id,
+        resolve_note=note,
+    )
+    return TrustResult(
+        external_id=external_id,
+        activity_id=activity_id,
+        changed=changed,
+        owned=owned,
+        resolved=resolved,
+        remaining=remaining,
+        findings=findings,
+    )
+
+
+def _stored_set(writer: TrainingWriter, activity_id: str, kind: str) -> list[str]:
+    if kind == "methods":
+        table, column = "activity_workout_methods", "method"
+    else:
+        table, column = "activity_workout_targets", "target"
+    return [
+        row[column]
+        for row in writer.connection.execute(
+            f"SELECT {column} FROM {table} "
+            "WHERE activity_id = ? ORDER BY rowid",
+            (activity_id,),
+        )
+    ]
+
+
+def _field_sources(
+    connection,
+    activity_id: str,
+) -> dict[str, tuple[str, str | None, bool]]:
+    rows = connection.execute(
+        """
+        SELECT field_name, source, value_json, is_manual
+        FROM activity_field_sources WHERE activity_id = ?
+        ORDER BY field_name
+        """,
+        (activity_id,),
+    ).fetchall()
+    return {
+        row["field_name"]: (
+            row["source"],
+            row["value_json"],
+            bool(row["is_manual"]),
+        )
+        for row in rows
+    }
+
+
+def _resolve_intervals_conflicts(
+    writer: TrainingWriter,
+    activity_id: str,
+    intervals_fields: set[str],
+    *,
+    note: str,
+) -> tuple[int, int]:
+    resolved = 0
+    remaining = 0
+    for conflict in writer.review_items(category=CONFLICT, status="open"):
+        if conflict["activity_id"] != activity_id:
+            continue
+
+        try:
+            context = json.loads(conflict["context_json"] or "{}")
+        except ValueError:
+            context = {}
+
+        if context.get("field") not in intervals_fields:
+            remaining += 1
+            continue
+
+        writer.set_review_status(conflict["id"], "resolved", note=note)
+        resolved += 1
+    return resolved, remaining
+
+
+def _decode_field_value(entry) -> object:
+    if entry is None:
+        return None
+    _source, value_json, _is_manual = entry
+    if value_json is None:
+        return None
+    try:
+        return json.loads(value_json)
+    except (TypeError, ValueError):
+        return value_json

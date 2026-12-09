@@ -1234,3 +1234,33 @@ The non-interactive twin is `review edit <activity-id> --duration 46:20
 Reports exclude activities with open review items by default and print an
 "excluded (import review)" note; `--include-review` shows them. Excluded
 (soft-deleted) activities never appear.
+
+### Brush (localhost UI)
+
+`brush` serves a queue-first triage UI on the loopback address as a comfort
+layer over the same decisions:
+
+```bash
+uv run --env-file .env hobbyjogging-import brush --no-open
+```
+
+Options: `--port` (default 8765), `--database PATH`, `--no-open` (print the
+URL instead of opening a browser). The server is a stdlib
+`ThreadingHTTPServer` bound to `127.0.0.1`, so it is not reachable from the
+network and has no auth.
+
+- `/` lists the open queue with category, sport and year filters plus a
+  date-or-name search.
+- `/item/<id>` shows one item and its context, with the decisions as buttons:
+  resolve, ignore, exclude, keep the current or take the incoming value,
+  accept a suggestion, link a candidate, trust Intervals, classify, create.
+- Every write is one POST through one write connection (WAL, 5 s busy
+  timeout) that redirects afterwards (PRG). A POST needs a loopback `Host`, a
+  same-origin `Origin` and a double-submit CSRF token. The browser and the CLI
+  both write through `actions.py` and append `edit_log`.
+- An import run left unfinished in the last 12 hours shows a banner, so it is
+  visible that the canonical rows may be moving.
+
+The CLI remains the reference: if the browser cannot do something the CLI can,
+the gap is fixed in the CLI first. Batch actions with a manifest, the
+provenance dossier and the health drill-down are not in the brush yet.

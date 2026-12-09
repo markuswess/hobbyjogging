@@ -32,6 +32,7 @@ from .actions import (
     link_candidate,
     pick_value,
     resolve_item,
+    trust_intervals,
 )
 from .editing import apply_manual_edit
 from .links import (
@@ -972,143 +973,47 @@ class TriageRunner(WorkoutClassificationTriage):
             self.print("  cancelled")
             return False
 
-        before = self._field_sources(activity_id)
         try:
-            summary = self.reimport(activity_id)
+            result = trust_intervals(
+                self.writer,
+                item,
+                reimport=self.reimport,
+                note=self.pending_note or "triage: trusted Intervals",
+            )
         except Exception as exc:
             self.print(f"  re-import failed: {exc}")
             return False
 
-        if getattr(summary, "activities_imported", 1) == 0:
-            self.print("  Intervals did not import an activity")
-            return False
-
-        after = self._field_sources(activity_id)
-        # Record the forced ownership so a rebuild keeps the decision.
-        for field, (source, _value, is_manual) in after.items():
-            if source == "intervals" and not is_manual:
-                self.writer.set_manual_owner(activity_id, field, "intervals")
-                previous = before.get(field)
-                self.writer.record_edit_log(
-                    entity_kind="activity",
-                    entity_id=activity_id,
-                    field=f"owner:{field}",
-                    old=previous[0] if previous is not None else None,
-                    new="intervals",
-                    source="triage",
-                    note=self.pending_note
-                    or "triage: trusted Intervals",
-                )
-        changed = []
-        owned = 0
-        for field in sorted(after):
-            old_entry = before.get(field)
-            new_entry = after[field]
-            old_value = _decode_field_value(old_entry)
-            new_value = _decode_field_value(new_entry)
-            if old_value != new_value:
-                changed.append(
-                    (field, old_value, new_value, new_entry[0])
-                )
-            if old_entry is None or old_entry[0] != new_entry[0]:
-                owned += 1
-
-        resolved, remaining = self._resolve_intervals_conflicts(activity_id)
-        findings = refresh_activity_quality(
-            self.writer,
-            activity_id=activity_id,
-            resolve_note=self.pending_note or "triage: Intervals re-import",
-        )
         self.writer.connection.commit()
         self.pending_note = ""
         self._count("reimported")
 
         self.print(
-            f"  re-imported {external_id}; "
-            f"{len(changed)} field(s) changed, "
-            f"{owned} ownership transfer(s)"
+            f"  re-imported {result.external_id}; "
+            f"{len(result.changed)} field(s) changed, "
+            f"{result.owned} ownership transfer(s)"
         )
-        for field, old_value, new_value, source in changed:
+        for field, old_value, new_value, source in result.changed:
             self.print(
                 f"    {field}: {format_field(field, old_value)} → "
                 f"{format_field(field, new_value)} ({source})"
             )
 
-        if resolved:
-            self.print(f"  resolved {resolved} field conflict(s)")
-        if remaining:
-            self.print(f"  {remaining} field conflict(s) still open")
-        if findings:
+        if result.resolved:
+            self.print(f"  resolved {result.resolved} field conflict(s)")
+        if result.remaining:
+            self.print(f"  {result.remaining} field conflict(s) still open")
+        if result.findings:
             self.print(
                 "  quality: still flagged — "
                 + "; ".join(
                     f"{finding.rule}: {finding.detail}"
-                    for finding in findings
+                    for finding in result.findings
                 )
             )
         else:
             self.print("  quality: ok")
         return True
-
-    def _field_sources(self, activity_id: str) -> dict:
-        rows = self.writer.connection.execute(
-            """
-            SELECT field_name, source, value_json, is_manual
-            FROM activity_field_sources
-            WHERE activity_id = ?
-            """,
-            (activity_id,),
-        ).fetchall()
-        return {
-            row["field_name"]: (
-                row["source"],
-                row["value_json"],
-                row["is_manual"],
-            )
-            for row in rows
-        }
-
-    def _resolve_intervals_conflicts(
-        self,
-        activity_id: str,
-    ) -> tuple[int, int]:
-        """Resolve conflicts on fields Intervals now owns."""
-        intervals_fields = {
-            row["field_name"]
-            for row in self.writer.connection.execute(
-                """
-                SELECT field_name FROM activity_field_sources
-                WHERE activity_id = ? AND source = 'intervals'
-                """,
-                (activity_id,),
-            )
-        }
-
-        resolved = 0
-        remaining = 0
-        for conflict in self.writer.review_items(
-            category=CONFLICT,
-            status="open",
-        ):
-            if conflict["activity_id"] != activity_id:
-                continue
-
-            try:
-                context = json.loads(conflict["context_json"] or "{}")
-            except ValueError:
-                context = {}
-
-            if context.get("field") not in intervals_fields:
-                remaining += 1
-                continue
-
-            self.writer.set_review_status(
-                conflict["id"],
-                "resolved",
-                note=self.pending_note or "triage: Intervals re-import",
-            )
-            resolved += 1
-        return resolved, remaining
 
     def _ask_note(self) -> None:
         try:

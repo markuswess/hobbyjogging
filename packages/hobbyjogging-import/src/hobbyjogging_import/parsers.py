@@ -167,8 +167,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="report matches without writing to the database",
     )
     fit.add_argument(
-        "--limit",
-        type=int,
+        "--limit", type=int,
         help="maximum number of activity FIT files to process",
     )
     fit.add_argument(
@@ -291,8 +290,7 @@ def build_parser() -> argparse.ArgumentParser:
     runalyze_inventory.add_argument("--since", dest="start", type=date_arg)
     runalyze_inventory.add_argument("--to", dest="end", type=date_arg)
     runalyze_inventory.add_argument(
-        "--limit",
-        type=int,
+        "--limit", type=int,
         help="read at most this many activities",
     )
     runalyze_inventory.add_argument(
@@ -318,8 +316,7 @@ def build_parser() -> argparse.ArgumentParser:
     runalyze_enrich.add_argument("--since", dest="start", type=date_arg)
     runalyze_enrich.add_argument("--to", dest="end", type=date_arg)
     runalyze_enrich.add_argument(
-        "--limit",
-        type=int,
+        "--limit", type=int,
         help="enrich at most this many Runalyze activities",
     )
     runalyze_enrich.add_argument(
@@ -391,8 +388,7 @@ def build_parser() -> argparse.ArgumentParser:
     runalyze_gear.add_argument("--since", dest="start", type=date_arg)
     runalyze_gear.add_argument("--to", dest="end", type=date_arg)
     runalyze_gear.add_argument(
-        "--limit",
-        type=int,
+        "--limit", type=int,
         help="process at most this many gear records",
     )
     runalyze_gear.add_argument("--database", type=Path)
@@ -414,8 +410,7 @@ def build_parser() -> argparse.ArgumentParser:
     runalyze_vo2max.add_argument("--since", dest="start", type=date_arg)
     runalyze_vo2max.add_argument("--to", dest="end", type=date_arg)
     runalyze_vo2max.add_argument(
-        "--limit",
-        type=int,
+        "--limit", type=int,
         help="process at most this many stored payloads",
     )
     runalyze_vo2max.add_argument("--database", type=Path)
@@ -436,8 +431,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="import official race results from Runalyze",
     )
     runalyze_races.add_argument(
-        "--limit",
-        type=int,
+        "--limit", type=int,
         help="import at most this many race results",
     )
     runalyze_races.add_argument(
@@ -481,8 +475,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     garmin_fetch.add_argument(
-        "--limit",
-        type=int,
+        "--limit", type=int,
         help="download at most this many new activities",
     )
     garmin_fetch.add_argument(
@@ -760,6 +753,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="refetch a cached coordinate/hour instead of using the cache",
     )
 
+    from .app import add_parser as add_brush_parser
+    add_brush_parser(subparsers)
+
     review = subparsers.add_parser(
         "review",
         help="list and resolve import conflicts and quality review items",
@@ -776,8 +772,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_review_status_args(review_list)
     review_list.add_argument(
-        "--limit",
-        type=int,
+        "--limit", type=int,
         help="show at most this many items",
     )
 
@@ -941,8 +936,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="interactively walk the open review queue",
     )
     review_triage.add_argument(
-        "--limit",
-        type=int,
+        "--limit", type=int,
         help="queue at most this many items",
     )
     review_triage.add_argument(

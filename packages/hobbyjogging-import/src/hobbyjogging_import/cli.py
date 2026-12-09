@@ -863,32 +863,21 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    if args.command == "fit":
-        return run_fit(args, parser)
-
-    if args.command == "sheet":
-        return run_sheet(args, parser)
-
-    if args.command == "sources":
-        return run_sources(args, parser)
-
-    if args.command == "settings":
-        return run_settings(args, parser)
-
-    if args.command == "strava":
-        return run_strava(args, parser)
-
-    if args.command == "runalyze":
-        return run_runalyze(args, parser)
-
-    if args.command == "garmin":
-        return run_garmin(args, parser)
-
-    if args.command == "events":
-        return run_events(args, parser)
-
-    if args.command == "sync":
-        return run_sync_command(args, parser)
+    handlers = {
+        "fit": run_fit,
+        "sheet": run_sheet,
+        "sources": run_sources,
+        "settings": run_settings,
+        "strava": run_strava,
+        "runalyze": run_runalyze,
+        "garmin": run_garmin,
+        "events": run_events,
+        "sync": run_sync_command,
+        "review": run_review,
+    }
+    handler = handlers.get(args.command)
+    if handler is not None:
+        return handler(args, parser)
 
     if args.command == "period":
         from .period_cli import run_period
@@ -905,8 +894,10 @@ def main(argv: list[str] | None = None) -> int:
 
         return run_race_result(args, parser)
 
-    if args.command == "review":
-        return run_review(args, parser)
+    if args.command == "brush":
+        from .app import serve_from_args
+
+        return serve_from_args(args)
 
     if args.command == "activity":
         from .activity_cli import run_activity

@@ -1,16 +1,19 @@
 import json
 import unittest
+from types import SimpleNamespace
 
 from hobbyjogging_core import TrainingWriter, connect, migrate
 
 from hobbyjogging_import.actions import (
     accept_suggestion,
+    classify_workout,
     create_from_item,
     exclude_activity,
     ignore_item,
     link_candidate,
     pick_value,
     resolve_item,
+    trust_intervals,
 )
 
 
@@ -208,6 +211,80 @@ class ActionTests(unittest.TestCase):
         ).fetchone()
         self.assertEqual("a1", link["activity_id"])
         self.assertEqual(1, len(self._edit_log("link")))
+
+    def test_classify_workout_writes_manual_sets_and_logs(self):
+        item = self._item(category="workout_classification")
+
+        result = classify_workout(
+            self.writer,
+            item,
+            ["intervals"],
+            ["threshold"],
+        )
+
+        self.assertEqual("classified", result.action)
+        methods = self.conn.execute(
+            "SELECT method FROM activity_workout_methods "
+            "WHERE activity_id = 'a1'"
+        ).fetchall()
+        self.assertEqual(["intervals"], [row["method"] for row in methods])
+        self.assertEqual("resolved", self._status(item["id"]))
+        self.assertEqual(
+            {"methods", "targets"},
+            {row[2] for row in self._edit_log() if row[0] == "activity"},
+        )
+
+    def test_trust_intervals_records_the_forced_owner(self):
+        source_id = self.writer.upsert_source_record(
+            source="intervals",
+            record_type="activity",
+            external_id="i1",
+            checksum="ci1",
+            import_run_id=self.run_id,
+        )
+        self.writer.link_activity_source(
+            "a1",
+            source_id,
+            match_method="created",
+        )
+        item = self._item(
+            category="field_conflict",
+            field="distance_m",
+            current={"source": "fit", "value": 10000},
+            incoming={"source": "intervals", "value": 10500},
+        )
+        self.conn.commit()
+
+        def fake_reimport(activity_id):
+            self.writer.upsert_activity(
+                activity_id,
+                {"distance_m": 10500},
+                source="intervals",
+                source_record_id=source_id,
+                force=True,
+            )
+            return SimpleNamespace(activities_imported=1)
+
+        result = trust_intervals(self.writer, item, reimport=fake_reimport)
+
+        self.assertEqual("i1", result.external_id)
+        self.assertEqual(10500.0, self.conn.execute(
+            "SELECT distance_m FROM activities WHERE id = 'a1'"
+        ).fetchone()["distance_m"])
+        owners = self.conn.execute(
+            "SELECT owner_source FROM activity_manual_fields "
+            "WHERE activity_id = 'a1' AND field_name = 'distance_m'"
+        ).fetchone()
+        self.assertEqual("intervals", owners["owner_source"])
+        self.assertEqual(1, result.resolved)
+        self.assertEqual("resolved", self._status(item["id"]))
+        self.assertEqual(1, len(self._edit_log("owner:distance_m")))
+
+    def test_trust_intervals_needs_a_linked_intervals_activity(self):
+        item = self._item(category="field_conflict", field="distance_m")
+
+        with self.assertRaises(ValueError):
+            trust_intervals(self.writer, item)
 
 
 if __name__ == "__main__":

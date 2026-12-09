@@ -21,8 +21,8 @@ from hobbyjogging_core.workouts import (
     canonical_target,
 )
 
+from .actions import classify_workout
 from .causes import item_context
-from .history import record_changes
 from .quality import WORKOUT_CLASSIFICATION
 
 
@@ -204,27 +204,17 @@ class WorkoutClassificationTriage:
             self.print("  cancelled")
             return False
 
-        old_methods = _stored_workout_values(
+        note = self.pending_note or f"triage: classification {label}"
+        classify_workout(
             self.writer,
-            item["activity_id"],
-            "activity_workout_methods",
-            "method",
-        )
-        old_targets = _stored_workout_values(
-            self.writer,
-            item["activity_id"],
-            "activity_workout_targets",
-            "target",
-        )
-
-        self.writer.set_manual_activity_workout_methods(
-            item["activity_id"],
+            item,
             methods,
-        )
-        self.writer.set_manual_activity_workout_targets(
-            item["activity_id"],
             targets,
+            note=note,
         )
+        self.writer.connection.commit()
+        self.pending_note = ""
+        self._count("classified")
         written_methods = _stored_workout_values(
             self.writer,
             item["activity_id"],
@@ -237,25 +227,6 @@ class WorkoutClassificationTriage:
             "activity_workout_targets",
             "target",
         )
-
-        note = self.pending_note or f"triage: classification {label}"
-        record_changes(
-            self.writer,
-            entity_kind="activity",
-            entity_id=item["activity_id"],
-            old={"methods": old_methods, "targets": old_targets},
-            new={"methods": written_methods, "targets": written_targets},
-            source="triage",
-            note=note,
-        )
-        self.writer.set_review_status(
-            item["id"],
-            "resolved",
-            note=note,
-        )
-        self.writer.connection.commit()
-        self.pending_note = ""
-        self._count("classified")
         self.print(
             f"  {label}: " + _format_sets(written_methods, written_targets)
         )
