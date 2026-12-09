@@ -1263,9 +1263,15 @@ network and has no auth.
   selected item and marks the ineligible ones; confirming applies the eligible
   subset and writes `brush-manifests/<stamp>-<action>.json` next to the
   database with the counts and the per-item status.
+- `/activity/<id>` is the provenance dossier: field owners, manual inputs,
+  every linked source with its payload, tags, gear, the race result, the
+  activity's review items and its `edit_log` history.
+- `/health` lists the coverage gaps (no start, duration, distance, device,
+  gear, weather or tags) with example activities, the open queue by category
+  and each source's last finished import run.
 - An import run left unfinished in the last 12 hours shows a banner, so it is
   visible that the canonical rows may be moving.
 
 The CLI remains the reference: if the browser cannot do something the CLI can,
-the gap is fixed in the CLI first. The provenance dossier and the health
-drill-down are not in the brush yet.
+the gap is fixed in the CLI first, and a test resolves the same item through
+the browser and through `actions.py` to prove the two write the same rows.

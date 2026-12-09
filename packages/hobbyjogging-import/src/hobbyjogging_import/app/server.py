@@ -20,7 +20,14 @@ from .forms import (
     origin_allowed,
     parse_form_values,
 )
-from .pages import batch_page, error_page, item_page, queue_page
+from .pages import (
+    batch_page,
+    dossier_page,
+    error_page,
+    health_page,
+    item_page,
+    queue_page,
+)
 from .routes import MAX_BATCH, ActionError, Brush, NotFound
 
 COOKIE_NAME = "brush_csrf"
@@ -69,6 +76,27 @@ class BrushHandler(BaseHTTPRequestHandler):
                     csrf=self.server.csrf,
                     banner=self._banner(),
                     message=query.get("msg", ""),
+                )
+                return self._html(200, body)
+
+            if url.path == "/health":
+                body = health_page(
+                    self.server.brush.health(),
+                    csrf=self.server.csrf,
+                    banner=self._banner(),
+                )
+                return self._html(200, body)
+
+            if url.path.startswith("/activity/"):
+                activity_id = url.path.split("/", 2)[-1]
+                dossier = self.server.brush.dossier(activity_id)
+                if dossier is None:
+                    raise NotFound(f"activity {activity_id}")
+                body = dossier_page(
+                    activity_id,
+                    dossier,
+                    csrf=self.server.csrf,
+                    banner=self._banner(),
                 )
                 return self._html(200, body)
 

@@ -5,6 +5,15 @@ on.
 
 ## Done
 
+- **Brush dossier and health.** `/activity/<id>` shows the provenance dossier —
+  field owners, manual inputs, every linked source with its payload, tags,
+  gear, the race result, the activity's review items and the `edit_log`
+  history — and `/health` lists the coverage gaps (start, duration, distance,
+  device, gear, weather, tags) with example activities, the open queue by
+  category and source freshness. A parity test resolves the same item through
+  HTTP and through `actions.py` on an identical copy and compares the review
+  statuses and `edit_log` rows. Remaining for 65a: the 30-minute no-terminal
+  acceptance run.
 - **Brush batch actions.** The queue takes checkboxes and a batch action
   (resolve, ignore, accept a suggestion, exclude). A batch first renders a
   preview that lists every selected item and marks the ineligible ones
@@ -465,10 +474,10 @@ on.
 
 ## Next
 
-- **Brush follow-ups (root item 65a).** The queue-first server, the action
-  service and batch actions with a preview and a manifest have landed; what is
-  left of 65a is the provenance dossier, the health drill-down and the
-  30-minute no-terminal acceptance run that proves CLI and browser agree.
+- **Brush acceptance run (root item 65a).** Do the 30-minute no-terminal triage
+  on the real database — duplicates, conflicts and coverage gaps through the
+  brush only — then confirm `review list` shows the same queue and `edit_log`
+  the same decisions.
 - **Consistency audit** (`review scan --rules consistency`). A dataset-wide
   scan for contradictions between the stored classification and the evidence,
   producing `consistency` review items (info, non-hiding) with a suggestion in

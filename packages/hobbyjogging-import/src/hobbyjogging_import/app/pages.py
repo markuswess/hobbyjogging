@@ -84,7 +84,8 @@ def queue_page(
     )
     body = f"""
 {flash}
-<h1>Review queue <span class="muted">({len(rows)} open)</span></h1>
+<h1>Review queue <span class="muted">({len(rows)} open)</span>
+  · <a href="/health">health</a></h1>
 <form method="get" action="/">
   <select name="category"><option value="">all categories</option>
     {options}</select>
@@ -182,7 +183,7 @@ def item_page(
 <p class="muted">
   severity {html.escape(item['severity'] or '-')}
   · {html.escape(item['local_date'] or 'no date')}
-  · {html.escape(item['activity_name'] or 'no activity')}
+  · {_activity_link(item)}
   · sport {html.escape(item['sport'] or '-')}
   · record {html.escape(item['record_source'] or '-')}
 </p>
@@ -267,6 +268,195 @@ def _form(item, csrf: str, action: str, label: str) -> str:
         f'<input name="note" placeholder="note" size="18">'
         f"<button>{label}</button></form>"
     )
+
+
+def _activity_link(item) -> str:
+    name = item["activity_name"] or "no activity"
+    activity_id = item["activity_id"]
+    if not activity_id:
+        return html.escape(name)
+    return (
+        f'<a href="/activity/{html.escape(activity_id)}">'
+        f"{html.escape(name)}</a>"
+    )
+
+
+def dossier_page(
+    activity_id: str,
+    dossier: dict,
+    *,
+    csrf: str,
+    banner: str = "",
+) -> str:
+    activity = dossier["activity"]
+    owners = "".join(
+        "<tr>"
+        f"<td>{html.escape(row['field_name'])}</td>"
+        f"<td>{html.escape(row['source'])}"
+        f"{' (manual)' if row['is_manual'] else ''}</td>"
+        f"<td>{html.escape(_short(row['value_json']))}</td>"
+        "</tr>"
+        for row in dossier["owners"]
+    )
+    manual = "".join(
+        "<tr>"
+        f"<td>{html.escape(row['field_name'])}</td>"
+        f"<td>{html.escape(row['value_json'] or '')}</td>"
+        f"<td>{html.escape(row['owner_source'] or '')}</td>"
+        "</tr>"
+        for row in dossier["manual"]
+    )
+    sources = "".join(
+        "<tr>"
+        f"<td>{html.escape(row['source'])}</td>"
+        f"<td>{html.escape(row['record_type'] or '')}</td>"
+        f"<td>{html.escape(str(row['external_id'] or ''))}</td>"
+        f"<td>{html.escape(row['match_method'] or '')}</td>"
+        f"<td>{html.escape(row['fetched_at'] or '')}</td>"
+        f"</tr><tr><td colspan=\"5\"><details><summary>payload"
+        f"</summary><pre>{html.escape(_short(row['payload_json'], 2000))}"
+        "</pre></details></td></tr>"
+        for row in dossier["sources"]
+    )
+    tags = ", ".join(
+        f"{html.escape(row['tag'])} [{html.escape(row['source'])}"
+        f"{', manual' if row['is_manual'] else ''}]"
+        for row in dossier["tags"]
+    ) or '<span class="muted">none</span>'
+    gear = "".join(
+        "<tr>"
+        f"<td>{html.escape(row['role'])}</td>"
+        f"<td>{html.escape(row['name'])}</td>"
+        f"<td>{html.escape(row['type'])}</td>"
+        f"<td>{html.escape(row['source'])}</td>"
+        "</tr>"
+        for row in dossier["gear"]
+    )
+    race = dossier["race"]
+    race_html = (
+        f"<p>official {race['official_distance_m']} m in "
+        f"{race['official_time_s']} s, place {race['place_total'] or '-'}</p>"
+        if race is not None
+        else '<p class="muted">none</p>'
+    )
+    items = "".join(
+        "<tr>"
+        f'<td><a href="/item/{row["id"]}">{row["id"]}</a></td>'
+        f"<td>{html.escape(row['category'])}</td>"
+        f"<td>{html.escape(row['status'])}</td>"
+        f"<td>{html.escape((row['detail'] or '')[:80])}</td>"
+        "</tr>"
+        for row in dossier["items"]
+    )
+    edits = "".join(
+        "<tr>"
+        f"<td>{html.escape(row['created_at'])}</td>"
+        f"<td>{html.escape(row['source'])}</td>"
+        f"<td>{html.escape(row['field'])}</td>"
+        f"<td>{html.escape(_short(row['old_json'], 60))}</td>"
+        f"<td>{html.escape(_short(row['new_json'], 60))}</td>"
+        f"<td>{html.escape(row['note'] or '')}</td>"
+        "</tr>"
+        for row in dossier["edits"]
+    )
+    body = f"""
+<p><a href="/">&larr; queue</a></p>
+<h1>{html.escape(activity['local_date'] or '')}
+  {html.escape(activity['name'] or '(unnamed)')}</h1>
+<p class="muted">activity {html.escape(activity_id)}
+  · {html.escape(activity['sport'] or '')}
+  · {html.escape(str(activity['duration_s'] or ''))} s /
+  {html.escape(str(activity['distance_m'] or ''))} m
+  {"· excluded" if activity["excluded_at"] else ""}
+</p>
+<h2>Field owners</h2>
+<table><thead><tr><th>field</th><th>owner</th>
+<th>value</th></tr></thead>
+<tbody>{owners or '<tr><td colspan="3">none</td></tr>'}</tbody></table>
+<h2>Manual inputs</h2>
+<table><thead><tr><th>field</th><th>value</th><th>owner</th></tr></thead>
+<tbody>{manual or '<tr><td colspan="3">none</td></tr>'}</tbody></table>
+<h2>Sources</h2>
+<table><thead><tr><th>source</th><th>record</th><th>external id</th>
+<th>matched by</th><th>fetched</th></tr></thead>
+<tbody>{sources or '<tr><td colspan="5">none</td></tr>'}</tbody></table>
+<h2>Tags</h2><p>{tags}</p>
+<h2>Gear</h2>
+<table><thead><tr><th>role</th><th>name</th>
+<th>type</th><th>source</th></tr></thead>
+<tbody>{gear or '<tr><td colspan="4">none</td></tr>'}</tbody></table>
+<h2>Race result</h2>{race_html}
+<h2>Review items</h2>
+<table><thead><tr><th>#</th><th>category</th>
+<th>status</th><th>detail</th></tr>
+</thead><tbody>{items or '<tr><td colspan="4">none</td></tr>'}</tbody></table>
+<h2>Edit history</h2>
+<table><thead><tr><th>when</th><th>source</th><th>field</th><th>old</th>
+<th>new</th><th>note</th></tr></thead>
+<tbody>{edits or '<tr><td colspan="6">none</td></tr>'}</tbody></table>
+"""
+    return _page(
+        f"Activity {activity_id}",
+        body,
+        csrf=csrf,
+        banner=banner,
+    )
+
+
+def health_page(
+    health: dict,
+    *,
+    csrf: str,
+    banner: str = "",
+) -> str:
+    sections = "".join(
+        "<tr>"
+        f"<td>{html.escape(section['title'])}</td>"
+        f"<td>{section['count']}</td>"
+        "<td>"
+        + ", ".join(
+            f'<a href="/activity/{html.escape(row["id"])}">'
+            f"{html.escape(row['local_date'] or '')}</a>"
+            for row in section["examples"]
+        )
+        + "</td></tr>"
+        for section in health["sections"]
+    )
+    queue = "".join(
+        "<tr>"
+        f'<td><a href="/?category={html.escape(row["category"])}">'
+        f"{html.escape(row['category'])}</a></td>"
+        f"<td>{row['n']}</td>"
+        "</tr>"
+        for row in health["queue"]
+    )
+    freshness = "".join(
+        "<tr>"
+        f"<td>{html.escape(row['source'])}</td>"
+        f"<td>{html.escape(row['last_finished'] or 'never')}</td>"
+        "</tr>"
+        for row in health["freshness"]
+    )
+    body = f"""
+<p><a href="/">&larr; queue</a></p>
+<h1>Health</h1>
+<p>{health['total']} active activities.</p>
+<h2>Coverage gaps</h2>
+<table><thead><tr><th>gap</th><th>activities</th><th>examples</th>
+</tr></thead><tbody>{sections}</tbody></table>
+<h2>Open review items</h2>
+<table><thead><tr><th>category</th><th>open</th></tr></thead>
+<tbody>{queue or '<tr><td colspan="2">none</td></tr>'}</tbody></table>
+<h2>Source freshness</h2>
+<table><thead><tr><th>source</th><th>last finished run</th></tr></thead>
+<tbody>{freshness or '<tr><td colspan="2">none</td></tr>'}</tbody></table>
+"""
+    return _page("Health", body, csrf=csrf, banner=banner)
+
+
+def _short(value: object, limit: int = 120) -> str:
+    text = str(value or "")
+    return text if len(text) <= limit else text[:limit] + "…"
 
 
 def error_page(code: int, message: str, *, csrf: str = "") -> str:

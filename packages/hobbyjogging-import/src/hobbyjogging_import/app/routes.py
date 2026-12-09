@@ -200,6 +200,139 @@ class Brush:
         )
         return BatchResult(applied, failed, skipped, manifest)
 
+    def dossier(self, activity_id: str) -> dict | None:
+        """Everything known about one activity: owners, sources, history."""
+        with self._writer() as writer:
+            conn = writer.connection
+            activity = conn.execute(
+                "SELECT * FROM activities WHERE id = ?",
+                (activity_id,),
+            ).fetchone()
+            if activity is None:
+                return None
+
+            return {
+                "activity": activity,
+                "owners": conn.execute(
+                    "SELECT field_name, source, value_json, is_manual "
+                    "FROM activity_field_sources WHERE activity_id = ? "
+                    "ORDER BY field_name",
+                    (activity_id,),
+                ).fetchall(),
+                "manual": conn.execute(
+                    "SELECT field_name, value_json, owner_source "
+                    "FROM activity_manual_fields WHERE activity_id = ? "
+                    "ORDER BY field_name",
+                    (activity_id,),
+                ).fetchall(),
+                "sources": conn.execute(
+                    """
+                    SELECT sr.source, sr.record_type, sr.external_id,
+                           sr.fetched_at, sr.payload_json,
+                           als.match_method, als.confidence
+                    FROM activity_sources als
+                    JOIN source_records sr ON sr.id = als.source_record_id
+                    WHERE als.activity_id = ?
+                    ORDER BY als.is_primary DESC, sr.source
+                    """,
+                    (activity_id,),
+                ).fetchall(),
+                "tags": conn.execute(
+                    "SELECT tag, source, is_manual FROM activity_tags "
+                    "WHERE activity_id = ? ORDER BY source, tag",
+                    (activity_id,),
+                ).fetchall(),
+                "gear": conn.execute(
+                    """
+                    SELECT e.id, e.name, e.type, ae.role, ae.source
+                    FROM activity_equipment ae
+                    JOIN equipment e ON e.id = ae.equipment_id
+                    WHERE ae.activity_id = ?
+                    ORDER BY ae.role, e.name
+                    """,
+                    (activity_id,),
+                ).fetchall(),
+                "race": conn.execute(
+                    "SELECT * FROM race_results "
+                    "WHERE activity_id = ? AND excluded_at IS NULL",
+                    (activity_id,),
+                ).fetchone(),
+                "items": conn.execute(
+                    "SELECT id, category, status, severity, detail "
+                    "FROM review_items WHERE activity_id = ? "
+                    "ORDER BY status, id",
+                    (activity_id,),
+                ).fetchall(),
+                "edits": conn.execute(
+                    "SELECT field, old_json, new_json, source, note, "
+                    "created_at FROM edit_log "
+                    "WHERE entity_kind = 'activity' AND entity_id = ? "
+                    "ORDER BY id DESC LIMIT 20",
+                    (activity_id,),
+                ).fetchall(),
+            }
+
+    def health(self) -> dict:
+        """Coverage gaps and queue load, with a few examples per gap."""
+        gaps = (
+            ("no start", "started_at_utc IS NULL OR started_at_utc = ''"),
+            ("no duration", "duration_s IS NULL OR duration_s <= 0"),
+            ("no distance", "distance_m IS NULL OR distance_m <= 0"),
+            ("no device", "device_id IS NULL"),
+            (
+                "no gear",
+                "NOT EXISTS (SELECT 1 FROM activity_equipment ae "
+                "WHERE ae.activity_id = a.id)",
+            ),
+            (
+                "no weather",
+                "NOT EXISTS (SELECT 1 FROM activity_weather w "
+                "WHERE w.activity_id = a.id)",
+            ),
+            (
+                "no tags",
+                "NOT EXISTS (SELECT 1 FROM activity_tags t "
+                "WHERE t.activity_id = a.id)",
+            ),
+        )
+        with self._writer() as writer:
+            conn = writer.connection
+            total = conn.execute(
+                "SELECT COUNT(*) AS n FROM activities "
+                "WHERE excluded_at IS NULL"
+            ).fetchone()["n"]
+            sections = []
+            for title, condition in gaps:
+                count = conn.execute(
+                    "SELECT COUNT(*) AS n FROM activities a "
+                    f"WHERE a.excluded_at IS NULL AND ({condition})"
+                ).fetchone()["n"]
+                examples = conn.execute(
+                    "SELECT id, local_date, name FROM activities a "
+                    f"WHERE a.excluded_at IS NULL AND ({condition}) "
+                    "ORDER BY local_date DESC LIMIT 8"
+                ).fetchall()
+                sections.append(
+                    {"title": title, "count": count, "examples": examples}
+                )
+
+            queue = conn.execute(
+                "SELECT category, COUNT(*) AS n FROM review_items "
+                "WHERE status = 'open' GROUP BY category ORDER BY n DESC"
+            ).fetchall()
+            freshness = conn.execute(
+                """
+                SELECT source, MAX(finished_at) AS last_finished
+                FROM import_runs GROUP BY source ORDER BY source
+                """
+            ).fetchall()
+            return {
+                "total": total,
+                "sections": sections,
+                "queue": queue,
+                "freshness": freshness,
+            }
+
     def sync_running(self) -> bool:
         with self._writer() as writer:
             row = writer.connection.execute(

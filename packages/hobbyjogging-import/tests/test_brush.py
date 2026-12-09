@@ -356,6 +356,106 @@ class BrushTests(unittest.TestCase):
 
         self.assertEqual(400, status)
 
+    # -- dossier and health ------------------------------------------------
+
+    def test_the_dossier_shows_owners_sources_tags_and_history(self):
+        conn = self._db()
+        try:
+            conn.execute(
+                "INSERT INTO activity_tags (activity_id, tag, source) "
+                "VALUES ('a1', 'kanal', 'intervals')"
+            )
+            conn.execute(
+                "INSERT INTO edit_log "
+                "(entity_kind, entity_id, field, old_json, new_json, source) "
+                "VALUES ('activity', 'a1', 'distance_m', '1', '2', 'manual')"
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        status, _, body = self._request("GET", "/activity/a1")
+
+        self.assertEqual(200, status)
+        self.assertIn("Field owners", body)
+        self.assertIn("distance_m", body)
+        self.assertIn("Sources", body)
+        self.assertIn("run.fit:1", body)
+        self.assertIn("kanal [intervals]", body)
+        self.assertIn("Edit history", body)
+
+    def test_the_item_page_links_to_the_dossier(self):
+        _, _, body = self._request("GET", f"/item/{self.quality_id}")
+
+        self.assertIn('href="/activity/a1"', body)
+
+    def test_the_health_page_counts_the_gaps(self):
+        status, _, body = self._request("GET", "/health")
+
+        self.assertEqual(200, status)
+        self.assertIn("Coverage gaps", body)
+        self.assertIn("no device", body)
+        self.assertIn("no gear", body)
+        self.assertIn("Open review items", body)
+        self.assertIn("Source freshness", body)
+
+    def test_an_unknown_activity_is_not_found(self):
+        status, _, _ = self._request("GET", "/activity/nope")
+
+        self.assertEqual(404, status)
+
+    # -- parity ------------------------------------------------------------
+
+    def test_the_browser_and_the_service_write_the_same_rows(self):
+        import shutil
+
+        from hobbyjogging_import.actions import resolve_item
+        from hobbyjogging_core import TrainingWriter
+
+        copy = Path(self.temp_dir.name) / "parity.db"
+        shutil.copy(self.database, copy)
+
+        status, _, _ = self._post(
+            self.quality_id,
+            "resolve",
+            note="parity",
+        )
+        self.assertEqual(303, status)
+
+        conn = open_database(copy)
+        try:
+            writer = TrainingWriter(conn)
+            item = writer.review_item(self.quality_id)
+            resolve_item(writer, item, note="parity")
+            conn.commit()
+        finally:
+            conn.close()
+
+        self.assertEqual(
+            self._snapshot(self.database),
+            self._snapshot(copy),
+        )
+
+    def _snapshot(self, database):
+        conn = open_database(database)
+        try:
+            statuses = [
+                tuple(row)
+                for row in conn.execute(
+                    "SELECT id, status FROM review_items ORDER BY id"
+                )
+            ]
+            log = [
+                tuple(row)
+                for row in conn.execute(
+                    "SELECT entity_kind, entity_id, field, old_json, "
+                    "new_json, source, note FROM edit_log ORDER BY id"
+                )
+            ]
+            return statuses, log
+        finally:
+            conn.close()
+
 
 if __name__ == "__main__":
     unittest.main()
