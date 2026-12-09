@@ -145,6 +145,14 @@ class TrainingRepositoryTests(unittest.TestCase):
         self.assertEqual(0.8, first.intensity)
         self.assertEqual([600, 0, 30], first.pace_zone_times)
         self.assertEqual([1800, 1800], first.hr_zone_times)
+        self.assertEqual("pace-zones", first.pace_zone_config_id)
+        self.assertEqual("hr-zones", first.hr_zone_config_id)
+        self.assertIsNone(activities[1].pace_zone_config_id)
+        self.assertIsNone(activities[1].hr_zone_config_id)
+        pace_config = self.repository.zone_config(first.pace_zone_config_id)
+        hr_config = self.repository.zone_config(first.hr_zone_config_id)
+        self.assertEqual("pace", pace_config.kind)
+        self.assertEqual("hr", hr_config.kind)
         self.assertEqual(
             ["shoe-1", "shoe-2"],
             [item.id for item in first.equipment],

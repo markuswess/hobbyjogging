@@ -114,6 +114,9 @@ class Activity:
     tags: list[str] = field(default_factory=list)
     pace_zone_times: list[float] = field(default_factory=list)
     hr_zone_times: list[float] = field(default_factory=list)
+    # Zone configs the activity's stored zone times were measured against.
+    pace_zone_config_id: str | None = None
+    hr_zone_config_id: str | None = None
     equipment: list[Equipment] = field(default_factory=list)
     routes: list[Route] = field(default_factory=list)
     device_id: str = ""

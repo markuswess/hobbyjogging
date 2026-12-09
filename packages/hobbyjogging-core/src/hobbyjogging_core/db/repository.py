@@ -109,7 +109,7 @@ class TrainingRepository:
                 distance_m, avg_hr, max_hr,
                 elevation_gain_m, elevation_loss_m, training_load,
                 rpe, feel, intensity, vo2max_garmin, vo2max_runalyze,
-                moving_s, device_id
+                moving_s, device_id, pace_zone_config_id, hr_zone_config_id
             FROM activities
             WHERE local_date BETWEEN ? AND ?
               AND excluded_at IS NULL
@@ -158,6 +158,8 @@ class TrainingRepository:
                 tags=tags[row["id"]],
                 pace_zone_times=zone_times[row["id"]]["pace"],
                 hr_zone_times=zone_times[row["id"]]["hr"],
+                pace_zone_config_id=row["pace_zone_config_id"],
+                hr_zone_config_id=row["hr_zone_config_id"],
                 equipment=equipment[row["id"]],
                 routes=routes[row["id"]],
                 device_id=row["device_id"] or "",
