@@ -716,8 +716,8 @@ rows). Until then the hover id is the honest way to tell the rows apart.
 Schema v12-v21 moved the data under several items, so the picture changed:
 the threshold trend, the season/illness bands, the device timeline, max HR,
 elevation and routes (v20) and the wellness extras (v19) landed. Routes and
-wellness are reports-only; the only remaining core prerequisite is the
-per-activity zone config ids (item 4). Item 11 has its data
+wellness are reports-only; the per-activity zone config ids are exposed
+(item 4 done). Item 11 has its data
 (`event_activity_links`, schema v21); 12's series needs the lab gate in root
 item 31. Item 10 stays parked on its page-coverage cost, 9 is recurring
 upkeep, and 14 is an open idea. Item 15 is retired by the effective-VO2max
