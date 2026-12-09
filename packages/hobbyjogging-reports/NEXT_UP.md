@@ -16,7 +16,8 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
   `build/<date>.html` with that build's weekly chart, actual-vs-planned week
   table and key long-run/quality sessions. The week containing today adds
   its remaining planned runs to the logged values in the table and both
-  plots. `source_marathon_builds` is the one pipeline behind the tab,
+  plots; today still counts until a matching activity is logged.
+  `source_marathon_builds` is the one pipeline behind the tab,
   `reports.sh marathon-builds`, `reports.sh marathon-build <date>`, and
   `charts.sh builds` (`--metric time`, `--build <date>`); `BuildSession`,
   `build_cumulative_series`, `build_metric_series` and `build_week_table`
@@ -936,8 +937,9 @@ Covered now:
 - marathon builds: key long runs/quality sessions and planned sessions, the
   metric series matching the weeks, the cumulative mileage/time comparison
   (including flat empty weeks and the plan continuing from the last actual
-  point), the current week's remaining plan in the table and plots, newest-
-  first columns, their hours conversion, the clickable build columns and
+  point), the current week's remaining plan in the table and plots with today
+  counted until it is logged, newest-first columns, their hours conversion,
+  the clickable build columns and
   detail pages, the actual-vs-planned week table, and the report/tab sharing
   the same cell;
 - social links: title plus link only, description-only fallback, a URL-only

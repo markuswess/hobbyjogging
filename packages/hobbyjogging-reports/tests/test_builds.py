@@ -272,18 +272,81 @@ class MarathonBuildTests(unittest.TestCase):
 
         self.assertTrue(week.current)
         self.assertFalse(week.planned)
+        self.assertEqual(28.0, week.planned_distance_km)
+        self.assertEqual(9900, week.planned_time_s)
+        self.assertEqual(2, week.planned_quality)
+
+        headers, rows = build_week_table(builds[0])
+        values = {row[0]: row for row in rows}
+        self.assertEqual("10 · 1h00 · - · 0", values["T-5"][1])
+        self.assertEqual("28 · 2h45 · - · 2 *", values["T-5"][2])
+
+        _, matrix = marathon_builds_table(builds)
+        matrix_row = {row[0]: row for row in matrix}["T-5"]
+        self.assertEqual("38 · 3h45 · - · 2 *", matrix_row[1])
+
+    def test_today_is_left_out_when_it_is_already_logged(self):
+        monday = run(
+            id="monday",
+            date=date(2026, 11, 23),
+            distance_m=10000,
+            duration_s=3600,
+            workout_targets=["base"],
+        )
+        today_run = run(
+            id="today",
+            date=TODAY,
+            distance_m=20000,
+            duration_s=7200,
+            workout_methods=["long_run"],
+        )
+        events = [
+            Event(
+                id="today",
+                date=TODAY,
+                name="Today run",
+                type="run",
+                distance_m=20000,
+                duration_s=7200,
+                workout_methods=["long_run"],
+            ),
+            Event(
+                id="remaining",
+                date=date(2026, 11, 26),
+                name="Thursday intervals",
+                type="run",
+                distance_m=8000,
+                duration_s=2700,
+                workout_methods=["intervals"],
+                workout_targets=["vo2max"],
+            ),
+            Event(
+                id="race",
+                date=UPCOMING,
+                name="Spring Marathon",
+                type="run",
+                distance_m=42195,
+                workout_methods=["race"],
+            ),
+        ]
+
+        builds = marathon_builds([monday, today_run], [], events, TODAY)
+        week = {
+            week.label: week for week in builds[0].weeks
+        }["T-5"]
+
         self.assertEqual(8.0, week.planned_distance_km)
         self.assertEqual(2700, week.planned_time_s)
         self.assertEqual(1, week.planned_quality)
 
         headers, rows = build_week_table(builds[0])
         values = {row[0]: row for row in rows}
-        self.assertEqual("10 · 1h00 · - · 0", values["T-5"][1])
+        self.assertEqual("30 · 3h00 · - · 1", values["T-5"][1])
         self.assertEqual("8 · 45min · - · 1 *", values["T-5"][2])
 
         _, matrix = marathon_builds_table(builds)
         matrix_row = {row[0]: row for row in matrix}["T-5"]
-        self.assertEqual("18 · 1h45 · - · 1 *", matrix_row[1])
+        self.assertEqual("38 · 3h45 · - · 2 *", matrix_row[1])
 
     def test_the_matrix_puts_the_planned_build_first(self):
         old = marathon_activity(

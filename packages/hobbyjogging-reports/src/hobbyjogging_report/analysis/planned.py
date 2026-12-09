@@ -5,9 +5,35 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date
 
-from hobbyjogging_core.model import Event
+from hobbyjogging_core.model import Activity, Event
 
 from .common import RUN_TYPES, _planned_events, week_start
+
+
+def match_planned_events(
+    activities: list[Activity],
+    events: list[Event],
+) -> dict[str, Activity]:
+    """Match events to activities by date and sport, one activity per event.
+
+    Reports do not read ``event_activity_links`` yet, so the dashboard, the
+    ``event`` report and the build's current week share this rule; exact links
+    would supersede it.
+    """
+    pools: dict[tuple[date, str], list[Activity]] = {}
+
+    for activity in activities:
+        pools.setdefault((activity.date, activity.type), []).append(activity)
+
+    matches: dict[str, Activity] = {}
+
+    for event in events:
+        pool = pools.get((event.date, event.type))
+
+        if pool:
+            matches[event.id] = pool.pop(0)
+
+    return matches
 
 
 def weekly_planned_distance(

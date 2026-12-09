@@ -5,9 +5,8 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from hobbyjogging_core.datasource import DataSource
-from hobbyjogging_core.model import Activity, Event
 
-from .analysis import event_zone_time
+from .analysis import event_zone_time, match_planned_events
 from .format import (
     fmt_clock,
     fmt_time,
@@ -16,31 +15,6 @@ from .format import (
     table_text,
 )
 from .review import exclude_review
-
-
-def match_planned_events(
-    activities: list[Activity],
-    events: list[Event],
-) -> dict[str, Activity]:
-    """Match events to activities by date and sport, one activity per event.
-
-    Reports do not read ``event_activity_links`` yet, so the dashboard and the
-    ``event`` report share this rule; exact links would supersede it.
-    """
-    pools: dict[tuple[date, str], list[Activity]] = {}
-
-    for activity in activities:
-        pools.setdefault((activity.date, activity.type), []).append(activity)
-
-    matches: dict[str, Activity] = {}
-
-    for event in events:
-        pool = pools.get((event.date, event.type))
-
-        if pool:
-            matches[event.id] = pool.pop(0)
-
-    return matches
 
 
 def _distance_cell(distance_m: float | None) -> str:

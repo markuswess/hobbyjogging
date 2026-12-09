@@ -143,12 +143,12 @@ Pages:
   before each marathon side by side, newest and planned builds first), plus
   one cumulative mileage and one cumulative time plot with a line per build;
   planned weeks are dashed open markers and the current week adds its
-  remaining plan. Every build column links to `build/<date>.html`, which
-  carries that build's weekly chart, its actual-versus-planned week table and
-  its key long-run and quality sessions.
-  `reports.sh marathon-builds` renders
-  the overview table, `reports.sh marathon-build DATE` one build, and
-  `./charts.sh builds` the comparison (`--metric time`, `--build DATE`).
+  remaining plan, including today until that session is logged. Every build
+  column links to `build/<date>.html`, which carries that build's weekly
+  chart, its actual-versus-planned week table and its key long-run and
+  quality sessions. `reports.sh marathon-builds` renders the overview table,
+  `reports.sh marathon-build DATE` one build, and `./charts.sh builds` the
+  comparison (`--metric time`, `--build DATE`).
 - `gear.html` (Gear) — gear mileage bars in one panel per category (shoes,
   bikes, other) with its own km axis, target markers and faded retired
   bars, one table
@@ -951,7 +951,8 @@ than to today. Each cell holds four numbers:
 The next planned marathon is added as a column of its own. Its weeks that
 have already started show actual values; future weeks with a plan use the
 event calendar and carry a `*`. The current week keeps its logged values and
-adds the remaining planned runs, so it is marked `*` as well. The Total row
+adds the remaining planned runs — today included until a matching activity
+is logged — so it is marked `*` as well. The Total row
 sums the values shown, so a column with any planned values is itself marked
 `*`. Columns are ordered newest first, with the planned build leading. A
 marathon is any race

@@ -20,7 +20,7 @@ from .review import exclude_review, review_note
 CELL_NOTE = (
     "Each cell: volume (km) · time · fast (Z3+Z4) · quality sessions; "
     "* marks planned values from the event calendar, and the current week "
-    "adds its remaining plan."
+    "adds its remaining plan; today still counts until it is logged."
 )
 SESSIONS_NOTE = (
     "Long runs and quality sessions inside the build; planned sessions "

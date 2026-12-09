@@ -11,7 +11,11 @@ from hobbyjogging_core.model import Activity, Event
 
 from .common import RUN_TYPES, week_start
 from .zones import normalized_zone_times
-from .planned import weekly_planned_distance, weekly_planned_time
+from .planned import (
+    match_planned_events,
+    weekly_planned_distance,
+    weekly_planned_time,
+)
 from .races import RaceResult
 from .zones import weekly_planned_time_by_zone
 
@@ -180,8 +184,13 @@ def _with_plan(
     weeks: list[BuildWeek],
     events: list[Event],
     today: date,
+    activities: list[Activity] | None = None,
 ) -> list[BuildWeek]:
-    """Use planned values on future weeks and the rest of the current week."""
+    """Use planned values on future weeks and the rest of the current week.
+
+    Today still belongs to the remaining plan unless an activity already
+    matches the planned session.
+    """
     distance, time, zones, quality = _planned_maps(
         events,
         weeks[0].week_start,
@@ -191,7 +200,18 @@ def _with_plan(
         set(distance) | set(time) | set(zones) | set(quality)
     )
     current_week = week_start(today)
-    remaining = [event for event in events if event.date > today]
+    current_events = [
+        event
+        for event in events
+        if current_week <= event.date <= current_week + timedelta(days=6)
+    ]
+    matched = match_planned_events(activities or [], current_events)
+    remaining = [
+        event
+        for event in events
+        if event.date > today
+        or (event.date == today and event.id not in matched)
+    ]
     c_distance, c_time, c_zones, c_quality = _planned_maps(
         remaining,
         current_week,
@@ -503,6 +523,7 @@ def marathon_builds(
                     _actual_weeks(activities, starts, zone_config),
                     events,
                     today,
+                    activities,
                 ),
                 key_sessions=_key_sessions(
                     activities,
