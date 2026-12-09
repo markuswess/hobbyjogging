@@ -9,6 +9,44 @@ Compatibility is stated as "requires schema ≥ N, migrates to M". The database
 records its own `PRAGMA user_version`, migrations are forward-only, and
 `migrate()` refuses a database newer than the code.
 
+## 0.3.2 — 2026-12-09
+
+Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
+No new registered data tasks; the rebuild now copies the child inputs.
+
+### Reports
+
+- The race prediction shows the actual and the execution-adjusted
+  predictions side by side; the race tables gain a Daniels VDOT column for
+  the predicted and the PB time (standard road distances only).
+- Marathon builds get a dedicated tab with one card per build, a weekly
+  actual-vs-planned chart, a cumulative comparison, the current week's plan
+  and the newest build first; `reports.sh marathon-builds` keeps the same
+  numbers.
+- Zone times normalize through each activity's own config (5/7 zones mapped
+  to the report's 4) in the time chart, zone EWMAs, overview bars, weekly
+  tables, marathon build and race zones; the core now exposes the
+  per-activity zone config ids.
+- A documented resting HR supplies the efficiency baseline when the athlete
+  has no wellness sample; it is marked `estimated` and the trend aggregates
+  stay measured-only.
+- The gear mileage chart gives shoes, bikes and other their own km scale; the
+  session Links line shows the social title and link only; the analysis
+  averages end at the last completed day when today has no run.
+
+### Import
+
+- Intervals activity tags and gear links are imported. Tags are a per-source
+  set; gear ids resolve through the athlete gear list and link primary or
+  secondary without rewriting an existing row. On the real DB: 5 tags on 2
+  sessions and one gear link; a re-import wrote neither again.
+
+### Maintenance
+
+- The rebuild copies the activity child inputs (tags, equipment links, race
+  results, routes, workout sets, intervals and laps) and diffs them against
+  live, so the canonical proof also covers the child tables.
+
 ## 0.3.1 — 2026-12-07
 
 Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
