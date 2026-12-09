@@ -113,6 +113,42 @@ class EfficiencyReportTests(unittest.TestCase):
         )
 
 
+class DefaultRestingHrTests(unittest.TestCase):
+
+    def test_daily_line_marks_the_default_as_estimated(self):
+        source = FakeSource([
+            activity(
+                name="Easy",
+                distance_m=10000,
+                duration_s=3600,
+                avg_hr=150,
+            )
+        ])
+
+        with patch("hobbyjogging_report.daily.date", FixedDate):
+            report = daily(source)
+
+        self.assertIn(
+            "- Efficiency: 1.75 m/excess beat (estimated baseline)",
+            report,
+        )
+
+    def test_period_aggregate_stays_measured_only(self):
+        source = FakeSource([
+            activity(
+                name="Easy",
+                distance_m=10000,
+                duration_s=3600,
+                avg_hr=150,
+            )
+        ])
+
+        report = period_report(D1, D1, "Test Report", source)
+
+        self.assertIn("| unknown | 1 | 1h00 | 0 | - | 100% | 0% |", report)
+        self.assertNotIn("estimated", report)
+
+
 class SeasonReportTests(unittest.TestCase):
 
     def test_period_report_lists_seasons_and_illness_days(self):

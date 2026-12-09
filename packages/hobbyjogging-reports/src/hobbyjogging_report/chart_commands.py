@@ -8,6 +8,7 @@ from hobbyjogging_core.datasource import DataSource
 
 from .command_support import (
     activity_start,
+    planned_zone_label,
     print_count_note,
     reviewed_range,
     reviewed_results,
@@ -79,15 +80,6 @@ def run_volume_chart(
     )
 
     print(path)
-
-
-def _planned_zone_label(kinds: set[str]) -> str:
-    """Legend label for the planned zone stack."""
-    if len(kinds) == 1:
-        kind = next(iter(kinds))
-        name = {"hr": "HR"}.get(kind, kind)
-        return f"planned {name} zones"
-    return "planned zones"
 
 
 TIME_ZONE_KIND = "pace"
@@ -195,7 +187,7 @@ def run_time_chart(
         kind=TIME_ZONE_KIND,
         zone_count=zones,
     )
-    planned_zone_label = _planned_zone_label({TIME_ZONE_KIND})
+    planned_zone_label = planned_zone_label({TIME_ZONE_KIND})
 
     path = plot_time(
         weeks,
@@ -695,7 +687,12 @@ def run_compare_pace_hr_chart(
     today = date.today()
     start = activity_start(source, today)
     activities = reviewed_range(source, start, today, include_review)
-    baseline = resting_hr_lookup(source, start, today)
+    baseline = resting_hr_lookup(
+        source,
+        start,
+        today,
+        fallback=None,
+    )
     points = pace_hr_points(
         activities,
         start,
@@ -944,7 +941,12 @@ def run_compare_chart(
         metric,
         window,
         today=today,
-        resting_hr=resting_hr_lookup(source, start, today),
+        resting_hr=resting_hr_lookup(
+            source,
+            start,
+            today,
+            fallback=None,
+        ),
     )
 
     path = plot_compare(

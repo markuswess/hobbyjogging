@@ -45,8 +45,10 @@ implementation, and the lab drafts the card text.
   covered per heartbeat above resting. Higher is better; it is linear, unlike
   pace/HR or HR/pace, which are reciprocal and average badly.
 - **Baseline**: resting HR = rolling 365-day median of
-  `wellness_days.resting_hr`, expanding median when history is shorter, `None`
-  when there is none at all. Guard: `avg_hr − rhr < 10` → `None`.
+  `wellness_days.resting_hr`, expanding median when history is shorter. With
+  no resting HR at all, sessions use the documented 55 bpm fallback and mark
+  it estimated; aggregates stay measured-only. Guard:
+  `avg_hr − rhr < 10` → `None`.
 - **Informs**: aerobic efficiency trends. Because the offset is removed, the
   number is comparable across paces *within a duration band*, so subT
   categories and year-over-year comparisons are meaningful.
@@ -88,8 +90,9 @@ implementation, and the lab drafts the card text.
   efficiency. Period, category, overview, compare and pace/HR efficiency lines
   use the same steady 40–75 min band, so their aggregates can be compared with
   each other but not with a raw session number or another run length.
-- **Rendered**: session report and daily compact line (raw per activity),
-  `eff` activities column, period/category reports (steady 40–75 min),
+- **Rendered**: session report and daily compact line (raw per activity,
+  with the fallback marked estimated), `eff` activities column, period/
+  category reports (steady 40–75 min),
   compare text report and tab (steady 40–75 min), overview EWMA row,
   pace/HR efficiency lines, subT work reps and summary tables (work-rep
   efficiency, labelled as such), subT EWMA report, subT chart panel. The

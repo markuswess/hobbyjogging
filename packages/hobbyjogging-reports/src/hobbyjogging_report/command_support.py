@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from hobbyjogging_core.datasource import DataSource
 from hobbyjogging_core.model import Activity
 
+from .defaults import DEFAULT_RESTING_HR
 from .review import exclude_review, review_note
 
 
@@ -29,6 +30,16 @@ def print_count_note(
     verb = "has" if count == 1 else "have"
 
     print(f"note: {count} {unit} {verb} {message}")
+
+
+def planned_zone_label(kinds: set[str]) -> str:
+    """Legend label for a planned zone stack."""
+    if len(kinds) == 1:
+        kind = next(iter(kinds))
+        name = {"hr": "HR"}.get(kind, kind)
+        return f"planned {name} zones"
+
+    return "planned zones"
 
 
 def reviewed_results(source: DataSource, include_review: bool):
@@ -98,6 +109,7 @@ def resting_hr_lookup(
     end: date,
     *,
     backfill: bool = False,
+    fallback: float | None = DEFAULT_RESTING_HR,
 ):
     """Resting-HR baseline lookup with a year of wellness lead-in.
 
@@ -111,7 +123,11 @@ def resting_hr_lookup(
         date.max if backfill else end,
     )
 
-    return resting_hr_baselines(wellness, backfill=backfill)
+    return resting_hr_baselines(
+        wellness,
+        backfill=backfill,
+        fallback=fallback,
+    )
 
 
 def subt_session_points(
@@ -131,6 +147,7 @@ def subt_session_points(
             source,
             min(activity.date for activity in activities),
             max(activity.date for activity in activities),
+            fallback=None,
         )
     else:
         baseline = lambda _day: None  # noqa: E731

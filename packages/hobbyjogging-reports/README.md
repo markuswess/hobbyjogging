@@ -955,7 +955,9 @@ per-sample ratios. Resting HR starts in Sep 2022 in the current database, so
 older years have no measured baseline and are left out of the compare
 efficiency chart. The session report and the `eff` column still show a value
 for those older runs by back-filling the earliest baseline, marked
-`(estimated baseline)`; the trend aggregates never use that estimate.
+`(estimated baseline)`; the trend aggregates never use that estimate. An
+athlete with no resting HR at all gets the documented 55 bpm fallback,
+also marked estimated, and the aggregates stay measured-only.
 
 ## Activities table
 

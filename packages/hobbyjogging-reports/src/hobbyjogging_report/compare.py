@@ -82,7 +82,12 @@ def compare_report(
         mode,
         start,
         end,
-        resting_hr_baseline=resting_hr_lookup(source, start, end),
+        resting_hr_baseline=resting_hr_lookup(
+            source,
+            start,
+            end,
+            fallback=None,
+        ),
     )
     title = "Training Comparison by Year" if mode == "years" else (
         "Training Comparison by Month"

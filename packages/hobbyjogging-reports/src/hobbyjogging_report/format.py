@@ -687,6 +687,7 @@ def format_activity(
     category: str | None = None,
     intervals: list[Interval] | None = None,
     resting_hr: float | None = None,
+    resting_hr_estimated: bool = False,
 ):
 
     lines = [f"\n### {heading}"]
@@ -695,7 +696,11 @@ def format_activity(
         lines.append(f"- Category: {category}")
 
     lines.extend(
-        _activity_metric_lines(activity, resting_hr=resting_hr)
+        _activity_metric_lines(
+            activity,
+            resting_hr=resting_hr,
+            resting_hr_estimated=resting_hr_estimated,
+        )
     )
     lines.extend(_activity_description_lines(activity))
 

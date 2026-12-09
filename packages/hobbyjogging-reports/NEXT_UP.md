@@ -1,13 +1,21 @@
 # Next up: reports package
 
-Updated 2026-12-07.
+Updated 2026-12-09.
 
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line CI budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 17–18 are small follow-ups; 20 is the next report feature.
+14 is an open idea; 17 is the small follow-up; 20 is the next report feature.
 
 ## Done
+
+- **Resting-HR fallback without wellness data.** Session reports, the daily
+  compact line and the `eff` column now use the documented 55 bpm default when
+  the wellness table has no resting HR at all, and mark it `(estimated)`.
+  Period, overview, compare, pace/HR and subT aggregates explicitly pass no
+  fallback and stay measured-only. `DEFAULT_RESTING_HR` lives in
+  `defaults.py`; `resting_hr_lookup` keeps the fallback optional for callers
+  that must stay measured.
 
 - **Actual and execution-adjusted race charts.** The Performance race chart
   now draws both the actual and adjusted model lines and best-to-last bands;
@@ -864,21 +872,6 @@ target promotes it).
       `ARCHITECTURE.md`; the private TODO points at the file instead of keeping
       a second list.
 
-18. **Resting-HR fallback for athletes without recovery metrics.**
-    `resting_hr_baselines` accepts a `fallback`, but no caller passes it, so an
-    athlete with no wellness resting HR still gets `eff = -` everywhere. Wire
-    it when the wellness table has no resting HR at all, using the configured
-    value from root item 33 (a documented default or a manual/dated
-    resting-HR setting, the same pattern as the threshold snapshots, not a
-    constant in the renderer), and mark it `estimated`; the period, overview
-    and compare aggregates stay measured-only. The session line and the `eff`
-    column say "estimated". The default needs no schema; a manual snapshot is
-    a core/import extension, so start with the default unless the root session
-    adds the field.
-    - **Tests**: no wellness sample → efficiency with the estimated flag; a
-      measured sample overrides the fallback; a fallback outside 35–70 is
-      rejected; the aggregates exclude it.
-
 20. **Marathon build tab.** The Performance tab has a `marathon-builds` table
     (volume · time · fast · quality per week). Promote it to a dedicated tab:
     one card per build with a weekly chart (actual vs planned), the key
@@ -922,6 +915,9 @@ Covered now:
 - execution adjustment: device and sheet splits, the no-split fallback, the
   75 % closure, GAP/gain routes, the weather factor, 5k/10k left actual, and
   the CLI flag's adjusted note;
+- resting-HR fallback: session/daily lines and the eff column use the
+  estimated default without wellness, a measured sample wins, an implausible
+  fallback is rejected, and the aggregates stay measured-only;
 - actual/adjusted charts: both model lines and bands, the PB midpoint
   lines, the threshold race-pace points, the two prediction tables and the
   report's two blocks;

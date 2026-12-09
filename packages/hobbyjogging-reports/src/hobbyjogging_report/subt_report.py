@@ -70,7 +70,12 @@ def subt_report(
     blocks = subt_report_blocks(
         activities,
         intervals_by_id,
-        resting_hr=resting_hr_lookup(source, start, end),
+        resting_hr=resting_hr_lookup(
+            source,
+            start,
+            end,
+            fallback=None,
+        ),
     )
     thresholds = running_thresholds(source.athlete_thresholds())
 

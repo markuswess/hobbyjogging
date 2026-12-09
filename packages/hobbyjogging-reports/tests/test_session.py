@@ -476,6 +476,24 @@ class SessionReportTests(unittest.TestCase):
 
         self.assertIn("(estimated baseline)", report)
 
+    def test_no_wellness_uses_the_estimated_default_baseline(self):
+        source = FakeSource([
+            activity(
+                id="a",
+                date=D1,
+                duration_s=3600,
+                distance_m=10000,
+                avg_hr=150,
+            )
+        ])
+
+        report = session_report("a", source, today=D2)
+
+        self.assertIn(
+            "- Efficiency: 1.75 m/excess beat (estimated baseline)",
+            report,
+        )
+
     def test_detailed_report_has_intervals_and_description(self):
         report = session_report("b", self.source)
 

@@ -76,7 +76,12 @@ def build_compare_section(
         include_review=include_review,
     )
 
-    baseline = resting_hr_lookup(source, start, today)
+    baseline = resting_hr_lookup(
+        source,
+        start,
+        today,
+        fallback=None,
+    )
     events = source.events(start, today + timedelta(days=366))
     pace_hr = pace_hr_points(
         activities,

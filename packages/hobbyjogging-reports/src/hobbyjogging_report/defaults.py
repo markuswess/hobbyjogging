@@ -46,6 +46,10 @@ MIN_EXCESS_HR = _efficiency.MIN_EXCESS_HR
 MIN_RESTING_HR = _efficiency.MIN_RESTING_HR
 MAX_RESTING_HR = _efficiency.MAX_RESTING_HR
 
+# Used only when the wellness table has no resting HR at all; the lookup marks
+# it estimated and the aggregates stay measured-only.
+DEFAULT_RESTING_HR = 55.0
+
 # --- charts ---------------------------------------------------------------
 
 # The pace/HR scatters share one linear-speed x-axis; fits run across it.

@@ -11,6 +11,7 @@ from .analysis import (
     activity_sort_key,
     resting_hr_baselines,
 )
+from .defaults import DEFAULT_RESTING_HR
 from .format import (
     fmt_clock,
     format_activity,
@@ -76,6 +77,11 @@ def _activity_lines(
                     if callable(resting_hr)
                     else resting_hr
                 ),
+                resting_hr_estimated=(
+                    resting_hr.estimated(activity.date)
+                    if hasattr(resting_hr, "estimated")
+                    else False
+                ),
             )
         )
 
@@ -127,7 +133,10 @@ def daily(
         today - timedelta(days=RESTING_HR_WINDOW_DAYS),
         today
     )
-    baseline = resting_hr_baselines(wellness)
+    baseline = resting_hr_baselines(
+        wellness,
+        fallback=DEFAULT_RESTING_HR,
+    )
 
     events = source.events(
         today,
