@@ -2,37 +2,47 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import sqlite3
-import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 
-from hobbyjogging_core import EventZoneTime, TrainingWriter
+from hobbyjogging_core import TrainingWriter
 from hobbyjogging_core.import_rules import CONFLICT_FIELDS
 from hobbyjogging_core.model import Interval
 from hobbyjogging_core.sports import canonical_sport
 
 from .client import IntervalsApi, IntervalsClient
 from .devices import resolve_provider_device
-from .event_zones import current_zone_times, event_zone_data
+from .intervals_common import (
+    SOURCE,
+    checksum,
+    date_prefix,
+    number,
+    payload_json,
+    stable_id,
+)
+from .intervals_events import (
+    EventSyncSummary,
+    IntervalsEventSync,
+    event_methods,
+)
+from .intervals_gear import IntervalsGear
 from .matching import ActivityMatcher, MatchCandidate, linked_activity
 from .metrics import derive_metrics
 from .quality import (
-    AMBIGUOUS_EQUIPMENT,
     record_ambiguous_match,
     record_field_conflicts,
     record_quality_findings,
     resolve_agreed_field_conflicts,
-    review_fingerprint,
 )
 
-SOURCE = "intervals"
-
-GEAR_RECORD_TYPE = "gear"
-GEAR_EXTERNAL_PREFIX = "intervals:"
-GEAR_EQUIPMENT_PREFIX = "intervals:gear:"
+__all__ = [
+    "EventSyncSummary",
+    "ImportSummary",
+    "IntervalsImporter",
+    "event_methods",
+    "is_empty_interval",
+]
 
 
 @dataclass
@@ -69,22 +79,6 @@ class ImportSummary:
 
 
 @dataclass
-class EventSyncSummary:
-    """Results of reconciling planned events with the Intervals calendar."""
-
-    run_id: int | None = None
-    dry_run: bool = False
-    start: date | None = None
-    end: date | None = None
-    fetched: int = 0
-    new: int = 0
-    updated: int = 0
-    unchanged: int = 0
-    removed: int = 0
-    revived: int = 0
-    skipped: int = 0
-
-
 class IntervalsImporter:
     """Import activities, wellness, events, and intervals from Intervals.icu."""
 
@@ -97,6 +91,16 @@ class IntervalsImporter:
         self.client = client or IntervalsClient()
         self.writer = TrainingWriter(connection)
         self.matcher = ActivityMatcher(connection)
+        self.event_sync = IntervalsEventSync(
+            connection,
+            self.writer,
+            self.client,
+        )
+        self.gear = IntervalsGear(
+            connection,
+            self.writer,
+            self.client,
+        )
 
     def sync_events(
         self,
@@ -106,91 +110,13 @@ class IntervalsImporter:
         dry_run: bool = False,
         plan_days: int | None = None,
     ) -> EventSyncSummary:
-        """Reconcile planned events with the current Intervals calendar.
-
-        Intervals is authoritative for events. Existing fields are replaced
-        (including NULLs), events that disappeared in the window are
-        soft-excluded, and reappearing events are revived. Events from other
-        sources are never touched.
-        """
-        if start > end:
-            raise ValueError("start must not be after end")
-
-        summary = EventSyncSummary(
+        """Reconcile planned events with the current Intervals calendar."""
+        return self.event_sync.sync(
+            start,
+            end,
             dry_run=dry_run,
-            start=start,
-            end=end,
+            plan_days=plan_days,
         )
-
-        if not dry_run:
-            summary.run_id = self.writer.start_import_run(
-                SOURCE,
-                {
-                    "events_sync": True,
-                    "start": start.isoformat(),
-                    "end": end.isoformat(),
-                    "plan_days": plan_days,
-                },
-            )
-
-        try:
-            events = list(self.client.events(start, end) or [])
-            summary.fetched = len(events)
-
-            if dry_run:
-                counts = self._sync_event_payloads(
-                    events,
-                    start,
-                    end,
-                    None,
-                    dry_run=True,
-                )
-            else:
-                with self.connection:
-                    counts = self._sync_event_payloads(
-                        events,
-                        start,
-                        end,
-                        summary.run_id,
-                    )
-
-            summary.new = counts.new
-            summary.updated = counts.updated
-            summary.unchanged = counts.unchanged
-            summary.removed = counts.removed
-            summary.revived = counts.revived
-            summary.skipped = counts.skipped
-
-            if summary.run_id is not None:
-                self.writer.finish_import_run(
-                    summary.run_id,
-                    "success",
-                    records_seen=summary.fetched,
-                    records_imported=(
-                        summary.new + summary.updated + summary.revived
-                    ),
-                    records_skipped=(
-                        summary.unchanged + summary.skipped
-                    ),
-                )
-            return summary
-
-        except Exception as exc:
-            if summary.run_id is not None:
-                self.connection.rollback()
-                self.writer.finish_import_run(
-                    summary.run_id,
-                    "failed",
-                    records_seen=summary.fetched,
-                    records_imported=(
-                        summary.new + summary.updated + summary.revived
-                    ),
-                    records_skipped=(
-                        summary.unchanged + summary.skipped
-                    ),
-                    error=str(exc),
-                )
-            raise
 
     def import_range(
         self,
@@ -228,8 +154,11 @@ class IntervalsImporter:
             activities = list(self.client.activities(start, end) or [])
             wellness = list(self.client.wellness(start, end) or [])
             events = list(self.client.events(start, plan_end) or [])
-            interval_payloads = self._fetch_intervals(activities, include_intervals)
-            gear_index = self._gear_index(activities, summary)
+            interval_payloads = self._fetch_intervals(
+                activities,
+                include_intervals,
+            )
+            gear_index = self.gear.index(activities, summary)
 
             summary.activities_seen = len(activities)
             summary.wellness_seen = len(wellness)
@@ -253,7 +182,7 @@ class IntervalsImporter:
                     if self._import_wellness(raw, summary.run_id):
                         summary.wellness_imported += 1
 
-                event_summary = self._sync_event_payloads(
+                event_summary = self.event_sync.sync_payloads(
                     events,
                     start,
                     plan_end,
@@ -328,7 +257,7 @@ class IntervalsImporter:
                     summary,
                     interval_payload,
                     force=force,
-                    gear_index=self._gear_index([raw], summary),
+                    gear_index=self.gear.index([raw], summary),
                 )
 
             if interval_count is None:
@@ -403,12 +332,12 @@ class IntervalsImporter:
         ):
             return None
 
-        payload = _payload_json(raw)
+        payload = payload_json(raw)
         source_record_id = self.writer.upsert_source_record(
             source=SOURCE,
             record_type="activity",
             external_id=external_id,
-            checksum=_checksum(payload),
+            checksum=checksum(payload),
             payload_json=payload,
             import_run_id=summary.run_id,
         )
@@ -465,7 +394,7 @@ class IntervalsImporter:
             source=SOURCE,
             source_record_id=source_record_id,
             temp_c=(
-                _float(raw.get("average_weather_temp"))
+                number(raw.get("average_weather_temp"))
                 if raw.get("has_weather")
                 else None
             ),
@@ -483,7 +412,7 @@ class IntervalsImporter:
             confidence=confidence,
         )
         if gear_index:
-            self._import_gear(
+            self.gear.link(
                 activity_id,
                 raw.get("gear"),
                 gear_index,
@@ -522,12 +451,12 @@ class IntervalsImporter:
         if interval_payload is None:
             return 0
 
-        interval_payload_json = _payload_json(interval_payload)
+        interval_payload_json = payload_json(interval_payload)
         interval_source_id = self.writer.upsert_source_record(
             source=SOURCE,
             record_type="intervals",
             external_id=external_id,
-            checksum=_checksum(interval_payload_json),
+            checksum=checksum(interval_payload_json),
             payload_json=interval_payload_json,
             import_run_id=summary.run_id,
         )
@@ -578,229 +507,6 @@ class IntervalsImporter:
             source_record_id=source_record_id,
         )
 
-    # -- gear ---------------------------------------------------------------
-
-    def _gear_index(
-        self,
-        raws: list[dict],
-        summary: ImportSummary,
-    ) -> dict[str, dict]:
-        """Resolve the gear ids on these activities through one gear call.
-
-        An activity payload carries only the gear id, so the athlete's gear
-        list is fetched once when at least one row has one. The list is
-        optional: a failure is a warning and the import continues.
-        """
-        needed = set()
-        for raw in raws:
-            if not isinstance(raw, dict):
-                continue
-            gear = raw.get("gear")
-            if isinstance(gear, dict) and gear.get("id"):
-                needed.add(str(gear["id"]).strip())
-        if not needed:
-            return {}
-
-        try:
-            rows = self.client.gear()
-        except Exception as exc:
-            summary.gear_errors.append(str(exc))
-            return {}
-
-        return {
-            str(row["id"]).strip(): row
-            for row in rows or []
-            if isinstance(row, dict) and row.get("id")
-        }
-
-    def _import_gear(
-        self,
-        activity_id: str,
-        value: object,
-        gear_index: dict[str, dict],
-        summary: ImportSummary,
-    ) -> None:
-        """Create or match the activity's gear and link it to the activity."""
-        if not isinstance(value, dict):
-            return
-        gear_id = str(value.get("id") or "").strip()
-        if not gear_id:
-            return
-
-        gear = gear_index.get(gear_id)
-        name = str((gear or {}).get("name") or "").strip()
-        if gear is None or not name:
-            summary.gear_skipped += 1
-            return
-
-        external_id = f"{GEAR_EXTERNAL_PREFIX}{gear_id}"
-        candidates = self._equipment_matches(name)
-        if len(candidates) > 1:
-            self._record_ambiguous_gear(
-                external_id,
-                name,
-                candidates,
-                summary,
-            )
-            return
-
-        if candidates:
-            equipment_id = candidates[0]
-            source_record_id = self._link_gear_source(
-                equipment_id,
-                gear_id,
-                gear,
-                summary,
-            )
-        else:
-            equipment_id = f"{GEAR_EQUIPMENT_PREFIX}{gear_id}"
-            source_record_id = self._gear_source_record(
-                gear_id,
-                gear,
-                summary,
-            )
-            self.writer.upsert_equipment(
-                equipment_id,
-                type=_equipment_type(gear.get("type")),
-                name=name,
-                source_record_id=source_record_id,
-            )
-            summary.gear_created += 1
-
-        self._link_activity_gear(
-            activity_id,
-            equipment_id,
-            source_record_id,
-            summary,
-        )
-
-    def _equipment_matches(self, name: str) -> list[str]:
-        """Equipment rows this gear name identifies, exactly.
-
-        The name is compared collapsed and case-folded against the row's name
-        and its brand + model label, the same two labels the other gear
-        importers use.
-        """
-        key = _equipment_key(name)
-        matches: list[str] = []
-        if not key:
-            return matches
-
-        for row in self.connection.execute(
-            "SELECT id, name, brand, model FROM equipment ORDER BY id"
-        ):
-            labels = {
-                _equipment_key(row["name"]),
-                _equipment_key(f"{row['brand']} {row['model']}"),
-            }
-            if key in labels and row["id"] not in matches:
-                matches.append(row["id"])
-        return matches
-
-    def _gear_source_record(
-        self,
-        gear_id: str,
-        gear: dict,
-        summary: ImportSummary,
-    ) -> int:
-        payload = _payload_json(
-            {
-                key: gear.get(key)
-                for key in ("id", "type", "name", "distance", "retired")
-            }
-        )
-        return self.writer.upsert_source_record(
-            source=SOURCE,
-            record_type=GEAR_RECORD_TYPE,
-            external_id=f"{GEAR_EXTERNAL_PREFIX}{gear_id}",
-            checksum=_checksum(payload),
-            payload_json=payload,
-            import_run_id=summary.run_id,
-        )
-
-    def _link_gear_source(
-        self,
-        equipment_id: str,
-        gear_id: str,
-        gear: dict,
-        summary: ImportSummary,
-    ) -> int:
-        source_record_id = self._gear_source_record(gear_id, gear, summary)
-        self.writer.link_equipment_source(equipment_id, source_record_id)
-        return source_record_id
-
-    def _link_activity_gear(
-        self,
-        activity_id: str,
-        equipment_id: str,
-        source_record_id: int,
-        summary: ImportSummary,
-    ) -> None:
-        """Fill the primary slot, then a secondary one if it is taken.
-
-        A manual link or another import source keeps the primary slot; the
-        Intervals gear becomes secondary there and never replaces it.
-        """
-        existing = self.connection.execute(
-            "SELECT equipment_id FROM activity_equipment "
-            "WHERE activity_id = ? AND role = 'primary'",
-            (activity_id,),
-        ).fetchone()
-        if existing is not None and existing["equipment_id"] == equipment_id:
-            return
-
-        written = self.writer.link_activity_equipment(
-            activity_id,
-            equipment_id,
-            source=SOURCE,
-            source_record_id=source_record_id,
-            role="primary",
-        )
-        if not written:
-            written = self.writer.link_activity_equipment(
-                activity_id,
-                equipment_id,
-                source=SOURCE,
-                source_record_id=source_record_id,
-                role="secondary",
-            )
-        if written:
-            summary.gear_linked += 1
-
-    def _record_ambiguous_gear(
-        self,
-        external_id: str,
-        name: str,
-        candidates: list[str],
-        summary: ImportSummary,
-    ) -> None:
-        summary.gear_ambiguous += 1
-        fingerprint = review_fingerprint(
-            [
-                AMBIGUOUS_EQUIPMENT,
-                GEAR_RECORD_TYPE,
-                external_id,
-                sorted(candidates),
-            ]
-        )
-        _, created = self.writer.record_review_item(
-            category=AMBIGUOUS_EQUIPMENT,
-            detail=(
-                f'gear "{name}" matches '
-                f"{len(candidates)} equipment rows"
-            ),
-            context={
-                "rule": AMBIGUOUS_EQUIPMENT,
-                "gear_external_id": external_id,
-                "gear_name": name,
-                "candidates": candidates,
-            },
-            severity="info",
-            fingerprint=fingerprint,
-            import_run_id=summary.run_id,
-        )
-        summary.review_recorded += int(created)
-
     def _resolve_activity(
         self,
         raw: dict,
@@ -823,8 +529,8 @@ class IntervalsImporter:
         matches = self.matcher.find(
             started_at_utc=str(raw.get("start_date") or ""),
             source=SOURCE,
-            elapsed_s=_float(raw.get("elapsed_time")) or 0.0,
-            duration_s=_float(raw.get("moving_time")) or 0.0,
+            elapsed_s=number(raw.get("elapsed_time")) or 0.0,
+            duration_s=number(raw.get("moving_time")) or 0.0,
         )
 
         if len(matches) > 1:
@@ -842,219 +548,43 @@ class IntervalsImporter:
             match = matches[0]
             return match.activity_id, match.match_method, match.confidence
 
-        return _stable_id("activity", external_id), "created", None
+        return stable_id("activity", external_id), "created", None
 
     def _import_wellness(self, raw: dict, run_id: int) -> bool:
         value = raw.get("id") or raw.get("date")
-        local_date = _date_prefix(value)
+        local_date = date_prefix(value)
         if local_date is None:
             return False
 
-        payload = _payload_json(raw)
+        payload = payload_json(raw)
         source_record_id = self.writer.upsert_source_record(
             source=SOURCE,
             record_type="wellness",
             external_id=local_date,
-            checksum=_checksum(payload),
+            checksum=checksum(payload),
             payload_json=payload,
             import_run_id=run_id,
         )
         self.writer.upsert_wellness(
             local_date=local_date,
             source_record_id=source_record_id,
-            hrv=_float(raw.get("hrv")),
-            resting_hr=_float(raw.get("restingHR")),
-            sleep_s=_float(raw.get("sleepSecs")),
-            sleep_score=_float(raw.get("sleepScore")),
-            sleep_quality=_float(raw.get("sleepQuality")),
-            spo2=_float(raw.get("spO2")),
-            weight_kg=_float(raw.get("weight")),
+            hrv=number(raw.get("hrv")),
+            resting_hr=number(raw.get("restingHR")),
+            sleep_s=number(raw.get("sleepSecs")),
+            sleep_score=number(raw.get("sleepScore")),
+            sleep_quality=number(raw.get("sleepQuality")),
+            spo2=number(raw.get("spO2")),
+            weight_kg=number(raw.get("weight")),
             steps=_int(raw.get("steps")),
             floors_climbed=_int(raw.get("floorsClimbed")),
-            ctl=_float(raw.get("ctl")),
-            atl=_float(raw.get("atl")),
+            ctl=number(raw.get("ctl")),
+            atl=number(raw.get("atl")),
         )
         return True
-
-    def _sync_event_payloads(
-        self,
-        events: list[dict],
-        start: date,
-        end: date,
-        run_id: int | None,
-        *,
-        dry_run: bool = False,
-    ) -> EventSyncSummary:
-        summary = EventSyncSummary(
-            dry_run=dry_run,
-            start=start,
-            end=end,
-            fetched=len(events),
-        )
-
-        rows = self.connection.execute(
-            """
-            SELECT e.id, e.local_date, e.name, e.type, e.description,
-                   e.duration_s, e.distance_m, e.training_load,
-                   e.zone_kind, e.excluded_at, sr.external_id
-            FROM events e
-            JOIN source_records sr ON sr.id = e.source_record_id
-            WHERE sr.source = ? AND sr.record_type = 'event'
-              AND e.local_date BETWEEN ? AND ?
-            """,
-            (SOURCE, start.isoformat(), end.isoformat()),
-        ).fetchall()
-        existing = {
-            str(row["external_id"]): row
-            for row in rows
-        }
-        existing_zones = current_zone_times(
-            self.connection,
-            [row["id"] for row in rows],
-        )
-
-        fetched_ids: set[str] = set()
-
-        for raw in events:
-            external_id = _event_external_id(raw)
-            fetched_ids.add(external_id)
-            values = _event_values(raw)
-            if values is None:
-                summary.skipped += 1
-                continue
-
-            kind, zones = event_zone_data(raw, str(values["type"]))
-            row = existing.get(external_id)
-            if row is None:
-                summary.new += 1
-            elif row["excluded_at"]:
-                summary.revived += 1
-            elif _event_changed(
-                row,
-                values,
-                kind=kind,
-                zones=zones,
-                existing_zones=existing_zones.get(row["id"], {}),
-            ):
-                summary.updated += 1
-            else:
-                summary.unchanged += 1
-
-            if dry_run:
-                continue
-
-            payload = _payload_json(raw)
-            source_record_id = self.writer.upsert_source_record(
-                source=SOURCE,
-                record_type="event",
-                external_id=external_id,
-                checksum=_checksum(payload),
-                payload_json=payload,
-                import_run_id=run_id,
-            )
-            self.writer.upsert_event(
-                event_id=values["event_id"],
-                local_date=values["local_date"],
-                name=values["name"],
-                type=values["type"],
-                description=values["description"],
-                duration_s=values["duration_s"],
-                distance_m=values["distance_m"],
-                training_load=values["training_load"],
-                source_record_id=source_record_id,
-            )
-            self.writer.set_event_zone_times(
-                values["event_id"],
-                kind,
-                zones,
-            )
-            self.writer.replace_event_workout_methods(
-                values["event_id"],
-                event_methods(raw),
-                source=SOURCE,
-                source_record_id=source_record_id,
-            )
-
-        for external_id, row in existing.items():
-            if external_id in fetched_ids or row["excluded_at"]:
-                continue
-            if dry_run:
-                summary.removed += 1
-            elif self.writer.exclude_event(row["id"]):
-                summary.removed += 1
-
-        return summary
-
 
 def _activity_external_id(raw: dict) -> str | None:
     value = raw.get("id")
     return str(value) if value is not None else None
-
-
-def _event_external_id(raw: dict) -> str:
-    value = raw.get("id")
-    if value is not None:
-        return str(value)
-    return _checksum(_payload_json(raw))
-
-
-RACE_CATEGORIES = {"RACE_A", "RACE_B", "RACE_C"}
-
-
-def event_methods(raw: dict) -> list[str]:
-    """Map Intervals' race categories onto the canonical ``race`` method.
-
-    Public because the maintenance backfill re-derives the method set for
-    events that predate the mapping.
-    """
-    category = str(raw.get("category") or "").upper()
-    return ["race"] if category in RACE_CATEGORIES else []
-
-
-def _event_values(raw: dict) -> dict[str, object] | None:
-    local_date = _date_prefix(
-        raw.get("start_date_local") or raw.get("date")
-    )
-    if local_date is None:
-        return None
-
-    external_id = _event_external_id(raw)
-    duration = _float(raw.get("moving_time"))
-    if duration is None:
-        duration = _float(raw.get("duration"))
-
-    return {
-        "event_id": _stable_id("event", external_id),
-        "local_date": local_date,
-        "name": str(raw.get("name") or ""),
-        "type": canonical_sport(raw.get("type")),
-        "description": str(raw.get("description") or ""),
-        "duration_s": duration,
-        "distance_m": _float(raw.get("distance")),
-        "training_load": _float(raw.get("icu_training_load")),
-    }
-
-
-def _event_changed(
-    row,
-    values: dict[str, object],
-    *,
-    kind: str,
-    zones: list[EventZoneTime],
-    existing_zones: dict[str, float],
-) -> bool:
-    return (
-        row["local_date"] != values["local_date"]
-        or row["name"] != values["name"]
-        or row["type"] != values["type"]
-        or row["description"] != values["description"]
-        or row["duration_s"] != values["duration_s"]
-        or row["distance_m"] != values["distance_m"]
-        or row["training_load"] != values["training_load"]
-        or row["zone_kind"] != kind
-        or existing_zones
-        != {zone.zone_label: float(zone.seconds) for zone in zones}
-    )
 
 
 def _fit_backed(connection: sqlite3.Connection, activity_id: str) -> bool:
@@ -1078,7 +608,7 @@ def _fit_backed(connection: sqlite3.Connection, activity_id: str) -> bool:
 
 
 def _activity_values(raw: dict) -> dict[str, object]:
-    local_date = _date_prefix(
+    local_date = date_prefix(
         raw.get("start_date_local") or raw.get("start_date")
     )
     if local_date is None:
@@ -1092,25 +622,25 @@ def _activity_values(raw: dict) -> dict[str, object]:
         # Garmin records timer/recording time. Intervals' recording time is
         # the equivalent; moving_time is only a fallback for old payloads.
         "duration_s": (
-            _float(raw.get("icu_recording_time"))
-            or _float(raw.get("moving_time"))
+            number(raw.get("icu_recording_time"))
+            or number(raw.get("moving_time"))
             or 0.0
         ),
-        "elapsed_s": _float(raw.get("elapsed_time")) or 0.0,
-        "distance_m": _float(raw.get("distance")) or 0.0,
+        "elapsed_s": number(raw.get("elapsed_time")) or 0.0,
+        "distance_m": number(raw.get("distance")) or 0.0,
     }
 
     optional = {
         "started_at_utc": raw.get("start_date"),
         "tz_offset_min": _tz_offset_min(raw),
         "sub_sport": raw.get("sub_type"),
-        "moving_s": _float(raw.get("moving_time")),
-        "avg_hr": _float(raw.get("average_heartrate")),
-        "max_hr": _float(raw.get("max_heartrate")),
-        "elevation_gain_m": _float(raw.get("total_elevation_gain")),
-        "elevation_loss_m": _float(raw.get("total_elevation_loss")),
-        "training_load": _float(raw.get("icu_training_load")),
-        "rpe": _float(raw.get("icu_rpe")),
+        "moving_s": number(raw.get("moving_time")),
+        "avg_hr": number(raw.get("average_heartrate")),
+        "max_hr": number(raw.get("max_heartrate")),
+        "elevation_gain_m": number(raw.get("total_elevation_gain")),
+        "elevation_loss_m": number(raw.get("total_elevation_loss")),
+        "training_load": number(raw.get("icu_training_load")),
+        "rpe": number(raw.get("icu_rpe")),
         "feel": _int(raw.get("feel")),
         "intensity": _fraction(raw.get("icu_intensity")),
     }
@@ -1129,10 +659,10 @@ def _to_interval(raw: dict) -> Interval:
         group_id=raw.get("group_id"),
         type=str(raw.get("type") or ""),
         start_time=str(raw.get("start_time") or ""),
-        duration_s=_float(raw.get("moving_time")) or 0.0,
-        distance_m=_float(raw.get("distance")) or 0.0,
-        avg_hr=_float(raw.get("average_heartrate")),
-        max_hr=_float(raw.get("max_heartrate")),
+        duration_s=number(raw.get("moving_time")) or 0.0,
+        distance_m=number(raw.get("distance")) or 0.0,
+        avg_hr=number(raw.get("average_heartrate")),
+        max_hr=number(raw.get("max_heartrate")),
     )
 
 
@@ -1150,55 +680,16 @@ def is_empty_interval(interval: Interval) -> bool:
     )
 
 
-def _stable_id(kind: str, external_id: str) -> str:
-    return str(
-        uuid.uuid5(
-            uuid.NAMESPACE_URL,
-            f"hobbyjogging:intervals:{kind}:{external_id}",
-        )
-    )
-
-
-def _payload_json(raw: object) -> str:
-    return json.dumps(
-        raw,
-        sort_keys=True,
-        separators=(",", ":"),
-        default=str,
-    )
-
-
-def _checksum(payload: str) -> str:
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
-
-
-def _date_prefix(value: object) -> str | None:
-    if not isinstance(value, str) or len(value) < 10:
-        return None
-    text = value[:10]
-    try:
-        date.fromisoformat(text)
-    except ValueError:
-        return None
-    return text
-
-
 def _fraction(value: object) -> float | None:
-    number = _float(value)
-    if number is None:
+    result = number(value)
+    if result is None:
         return None
-    return number / 100 if number > 1 else number
-
-
-def _float(value: object) -> float | None:
-    if value is None or value == "":
-        return None
-    return float(value)
+    return result / 100 if result > 1 else result
 
 
 def _int(value: object) -> int | None:
-    number = _float(value)
-    return int(number) if number is not None else None
+    result = number(value)
+    return int(result) if result is not None else None
 
 
 def _number_list(value: object) -> list[float]:
@@ -1217,21 +708,6 @@ def _tag_list(value: object) -> list[str]:
         if text and text not in tags:
             tags.append(text)
     return tags
-
-
-def _equipment_type(value: object) -> str:
-    """Intervals gear type to the canonical equipment type."""
-    text = str(value or "").strip().casefold()
-    if text == "bike":
-        return "bike"
-    if text in ("shoe", "shoes"):
-        return "shoe"
-    return "other"
-
-
-def _equipment_key(value: object) -> str:
-    """Collapsed, case-folded label for an equipment name match."""
-    return " ".join(str(value or "").split()).casefold()
 
 
 def _tz_offset_min(raw: dict) -> int | None:

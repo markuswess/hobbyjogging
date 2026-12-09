@@ -5,6 +5,15 @@ on.
 
 ## Done
 
+- **`intervals.py` split under the size budget.** The importer had grown to
+  1,254 lines once the tags and gear passes landed. The shared payload helpers
+  moved to `intervals_common.py`, the planned-event sync to
+  `intervals_events.py` (`IntervalsEventSync`, `EventSyncSummary`) and the gear
+  pass to `intervals_gear.py` (`IntervalsGear`). `IntervalsImporter` keeps
+  `sync_events` as a one-line delegate and re-exports `EventSyncSummary` and
+  `event_methods` for the CLI and the maintenance backfill. `intervals.py` is
+  now 729 lines, `check_size.py` passes with the allowlist unchanged, and all
+  four suites are green.
 - **Intervals gear.** An activity payload carries only the gear id, so the
   importer makes one `/athlete/{id}/gear` call per import when a row has one
   and resolves the id to a name. The name is matched against existing equipment
