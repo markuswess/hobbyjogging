@@ -24,7 +24,15 @@ from hobbyjogging_core.sports import (
 
 from .causes import UNCLASSIFIED, item_cause, item_context
 from .clipboard import copy_text
-from .create_activity import create_activity
+from .actions import (
+    accept_suggestion,
+    create_from_item,
+    exclude_activity,
+    ignore_item,
+    link_candidate,
+    pick_value,
+    resolve_item,
+)
 from .editing import apply_manual_edit
 from .links import (
     GARMIN_URL,
@@ -42,8 +50,6 @@ from .quality import (
     refresh_activity_quality,
 )
 from .review_cli import _format_summary_line
-from .runalyze_import import SOURCE as RUNALYZE_SOURCE
-from .runalyze_import import apply_stored_enrichment
 from .sheet import DEFAULT_TIMEZONE, as_date, as_seconds, local_start
 from .values import (
     VALUE_PROMPTS,
@@ -505,11 +511,11 @@ class TriageRunner(WorkoutClassificationTriage):
     # -- actions ------------------------------------------------------------
 
     def _close(self, item, status: str, *, note: str) -> None:
-        self.writer.set_review_status(
-            item["id"],
-            status,
-            note=self.pending_note or note,
-        )
+        note = self.pending_note or note
+        if status == "resolved":
+            resolve_item(self.writer, item, note=note)
+        else:
+            ignore_item(self.writer, item, note=note)
         self.writer.connection.commit()
         self.pending_note = ""
         self._count("resolved" if status == "resolved" else "ignored")
@@ -580,19 +586,18 @@ class TriageRunner(WorkoutClassificationTriage):
         note: str,
     ) -> None:
         try:
-            application = apply_manual_edit(
+            action = pick_value(
                 self.writer,
-                activity_id=item["activity_id"],
-                field=field,
-                value=value,
-                resolve_item_id=item["id"],
+                item,
+                field,
+                value,
                 note=f"triage: {note}",
-                source="triage",
             )
         except ValueError as exc:
             self.print(f"  error: {exc}")
             return
 
+        application = action.application
         self.writer.connection.commit()
         self._count("picked_value")
         self.print(f"  {application.describe()}")
@@ -604,33 +609,20 @@ class TriageRunner(WorkoutClassificationTriage):
 
     def _accept_consistency(self, item) -> bool:
         """Accept a consistency suggestion by writing it as a manual value."""
-        if item["category"] != CONSISTENCY:
-            self.print("  this item has no suggestion")
-            return False
-        if not item["activity_id"]:
-            self.print("  this item has no linked activity")
-            return False
-
-        suggested = str(item_context(item).get("suggested") or "")
-        if not suggested:
-            self.print("  no suggested value in this item")
-            return False
-
         try:
-            application = apply_manual_edit(
+            action = accept_suggestion(
                 self.writer,
-                activity_id=item["activity_id"],
-                field="sport",
-                value=suggested,
-                resolve_item_id=item["id"],
-                note=self.pending_note or "triage: accepted evidence suggestion",
-                source="triage",
+                item,
+                note=self.pending_note
+                or "triage: accepted evidence suggestion",
             )
         except ValueError as exc:
             self.print(f"  error: {exc}")
             return False
 
+        application = action.application
         self.writer.connection.commit()
+        self.pending_note = ""
         self._count("edited")
         self.print(f"  {application.describe()}")
         self.print(f"  resolved #{item['id']}")
@@ -675,10 +667,12 @@ class TriageRunner(WorkoutClassificationTriage):
             self.print("  cancelled")
             return False
 
-        resolved = self.writer.exclude_activity(
+        resolved = exclude_activity(
+            self.writer,
             activity_id,
-            resolve_note=self.pending_note or "triage: excluded",
-        )
+            item_id=item["id"],
+            note=self.pending_note or "triage: excluded",
+        ).resolved_items
         self.writer.connection.commit()
         self.pending_note = ""
         self._count("excluded")
@@ -941,27 +935,19 @@ class TriageRunner(WorkoutClassificationTriage):
         )
 
     def _create_activity(self, item) -> bool:
-        context = item_context(item)
-        values = context.get("values") or {}
-        source = context.get("source") or ""
-        record_id = context.get("source_record_id") or item["source_record_id"]
-        if not source or not values or record_id is None:
-            self.print("  the item has no stored values")
-            return False
         try:
-            activity_id = create_activity(
-                self.writer,
-                source=source,
-                values=values,
-                source_record_id=record_id,
-            )
+            action = create_from_item(self.writer, item)
         except Exception as exc:
             self.print(f"  create failed: {exc}")
             return False
         self.writer.connection.commit()
-        self._close(item, "resolved", note=f"triage: created {activity_id}")
+        self._close(
+            item,
+            "resolved",
+            note=f"triage: created {action.activity_id}",
+        )
         self._count("created")
-        self.print(f"  created {activity_id}")
+        self.print(f"  created {action.activity_id}")
         return True
 
     def _force_intervals(self, item) -> bool:
@@ -1238,8 +1224,9 @@ class TriageRunner(WorkoutClassificationTriage):
         candidate = self._candidates(item)[index]
         activity_id = candidate[0]
         try:
-            self.writer.resolve_review_match(
-                item["id"],
+            action = link_candidate(
+                self.writer,
+                item,
                 activity_id,
                 note=self.pending_note or "triage: linked candidate",
             )
@@ -1247,29 +1234,18 @@ class TriageRunner(WorkoutClassificationTriage):
             self.print(f"  error: {exc}")
             return
 
-        applied = None
-        if (
-            item["record_source"] == RUNALYZE_SOURCE
-            and item["record_type"] == "activity"
-            and item["source_record_id"] is not None
-        ):
-            applied = apply_stored_enrichment(
-                self.writer.connection,
-                item["source_record_id"],
-            )
-
         self.writer.connection.commit()
         self.pending_note = ""
         self._count("linked")
         self.print(f"  linked record → {activity_id}")
 
-        if applied is None:
+        if action.enriched is None:
             self.print(
                 "  re-run the importer for this record to apply its fields"
             )
             return
 
-        filled, kept, tags = applied
+        filled, kept, tags = action.enriched
         comment = "filled" if filled else "kept" if kept else "none"
         self.print(f"  applied: {tags} tags, description {comment}")
 

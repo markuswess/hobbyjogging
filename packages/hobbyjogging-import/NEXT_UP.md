@@ -5,6 +5,15 @@ on.
 
 ## Done
 
+- **Triage action service.** Root item 65a's first code step: the decisions
+  behind the CLI keys now live in `actions.py` as non-interactive functions
+  (`resolve_item`, `ignore_item`, `exclude_activity`, `link_candidate`,
+  `create_from_item`, `pick_value`, `accept_suggestion`) that return an
+  `ActionResult`, while `TriageRunner` keeps the prompts and the printing.
+  Every one appends an `edit_log` row (field edits already did through
+  `apply_manual_edit`), so a future browser handler and the CLI leave one audit
+  trail. Eight tests cover the DB effect, the log row and the rejections on a
+  temp DB; the CLI suite is unchanged.
 - **`intervals.py` split under the size budget.** The importer had grown to
   1,254 lines once the tags and gear passes landed. The shared payload helpers
   moved to `intervals_common.py`, the planned-event sync to
@@ -432,6 +441,13 @@ on.
 
 ## Next
 
+- **Brush HTTP layer (root item 65a).** Add the stdlib `ThreadingHTTPServer`
+  app in import (`server`, `routes`, `forms`, `pages`): queue-first triage,
+  filters and name/date search, batch actions with a manifest, the provenance
+  dossier and the health drill-down, all calling the landed `actions.py`
+  service. Bind `127.0.0.1`, use PRG, a CSRF token plus an Origin/Host check,
+  and one write connection per POST with WAL; the scope and the 30-minute
+  acceptance stay in root item 65a.
 - **Consistency audit** (`review scan --rules consistency`). A dataset-wide
   scan for contradictions between the stored classification and the evidence,
   producing `consistency` review items (info, non-hiding) with a suggestion in
