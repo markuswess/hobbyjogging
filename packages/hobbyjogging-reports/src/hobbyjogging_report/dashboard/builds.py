@@ -16,6 +16,7 @@ from ..builds_report import (
     build_title,
     build_week_table,
     marathon_builds_table,
+    recent_first,
     session_rows,
     source_marathon_builds,
 )
@@ -110,7 +111,7 @@ def build_builds_section(
             numeric=tuple(range(1, len(headers))),
             header_links={
                 index: build_card_href(build)
-                for index, build in enumerate(builds, start=1)
+                for index, build in enumerate(recent_first(builds), start=1)
             },
         ) + f'<p class="muted">{esc(CELL_NOTE)}</p>'
     else:

@@ -19,7 +19,8 @@ from .review import exclude_review, review_note
 
 CELL_NOTE = (
     "Each cell: volume (km) · time · fast (Z3+Z4) · quality sessions; "
-    "* marks planned values from the event calendar."
+    "* marks planned values from the event calendar, and the current week "
+    "adds its remaining plan."
 )
 SESSIONS_NOTE = (
     "Long runs and quality sessions inside the build; planned sessions "
@@ -105,7 +106,7 @@ def _actual_values(week):
 
 def _planned_values(week):
     """The four planned numbers for one week, or ``None`` when unplanned."""
-    if not week.planned:
+    if not (week.planned or week.current):
         return None
 
     return (
@@ -116,12 +117,31 @@ def _planned_values(week):
     )
 
 
+def _merge_values(actual, planned):
+    """Add the remaining plan to the current week's logged values."""
+    if actual is None:
+        return planned
+
+    if planned is None:
+        return actual
+
+    return tuple(
+        right if left is None else left if right is None else left + right
+        for left, right in zip(actual, planned, strict=True)
+    )
+
+
 def _display_values(week):
     """The four numbers to show for one week, or ``None`` when empty."""
+    if week.planned:
+        return _planned_values(week)
+
+    actual = _actual_values(week)
+
     return (
-        _planned_values(week)
-        if week.planned
-        else _actual_values(week)
+        _merge_values(actual, _planned_values(week))
+        if week.current
+        else actual
     )
 
 
@@ -141,7 +161,10 @@ def _cell(values, *, planned: bool) -> str:
 
 
 def _week_cell(week) -> str:
-    return _cell(_display_values(week), planned=week.planned)
+    return _cell(
+        _display_values(week),
+        planned=week.planned or week.current,
+    )
 
 
 def _sum_cell(values: list[tuple], *, planned: bool) -> str:
@@ -170,7 +193,7 @@ def _total_cell(build: MarathonBuild) -> str:
 
     return _sum_cell(
         [values for _, values in weeks],
-        planned=any(week.planned for week, _ in weeks),
+        planned=any(week.planned or week.current for week, _ in weeks),
     )
 
 
@@ -209,10 +232,16 @@ def build_week_table(
     return headers, rows
 
 
+def recent_first(builds: list[MarathonBuild]) -> list[MarathonBuild]:
+    """Newest (and planned) builds first, the matrix column order."""
+    return sorted(builds, key=lambda build: build.date, reverse=True)
+
+
 def marathon_builds_table(
     builds: list[MarathonBuild],
 ) -> tuple[list[str], list[list[str]]]:
     """Headers and rows for the build matrix, weeks newest last."""
+    builds = recent_first(builds)
     headers = ["Week", *(build_title(build) for build in builds)]
 
     if not builds:

@@ -140,11 +140,12 @@ Pages:
   the measured activity is the fallback and is italicised with a note.
   Results and PBs link to per-race pages with splits and execution details.
 - `builds.html` (Builds) — the marathon-build comparison table (the 18 weeks
-  before each marathon side by side, with the next race's planned weeks), plus
+  before each marathon side by side, newest and planned builds first), plus
   one cumulative mileage and one cumulative time plot with a line per build;
-  planned weeks are dashed open markers. Every build column links to
-  `build/<date>.html`, which carries that build's weekly chart, its
-  actual-versus-planned week table and its key long-run and quality sessions.
+  planned weeks are dashed open markers and the current week adds its
+  remaining plan. Every build column links to `build/<date>.html`, which
+  carries that build's weekly chart, its actual-versus-planned week table and
+  its key long-run and quality sessions.
   `reports.sh marathon-builds` renders
   the overview table, `reports.sh marathon-build DATE` one build, and
   `./charts.sh builds` the comparison (`--metric time`, `--build DATE`).
@@ -379,10 +380,12 @@ stay compact (`1h02`).
 - **marathon-builds** — The last N calendar weeks (default 18) of training
   before each marathon, one column per build, so builds compare side by side.
   Each cell is volume (km) · time · fast (Z3+Z4) · quality sessions; a Total
-  row sums what is shown. The next planned marathon adds a column whose
-  future weeks come from the event calendar and are marked `*`, with actual
-  values for weeks that have already started. `--weeks N` changes the
-  window.
+  row sums what is shown. Columns run from the newest build (the planned one
+  when it exists) to the oldest. The next planned marathon adds a column
+  whose future weeks come from the event calendar and are marked `*`, with
+  actual values for weeks that have already started; the week containing
+  today adds its remaining planned runs to the values already logged.
+  `--weeks N` changes the window.
 - **marathon-build** — One build, selected by its race date: the same four
   values per week in an Actual and a Planned column, a Total row, then the
   key long-run and quality sessions. This is the Markdown form of a build
@@ -947,8 +950,11 @@ than to today. Each cell holds four numbers:
 
 The next planned marathon is added as a column of its own. Its weeks that
 have already started show actual values; future weeks with a plan use the
-event calendar and carry a `*`. The Total row sums the values shown, so a
-column with any planned weeks is itself marked `*`. A marathon is any race
+event calendar and carry a `*`. The current week keeps its logged values and
+adds the remaining planned runs, so it is marked `*` as well. The Total row
+sums the values shown, so a column with any planned values is itself marked
+`*`. Columns are ordered newest first, with the planned build leading. A
+marathon is any race
 in the `M` bucket (40–44.5 km); an upcoming race is the next event of that
 distance.
 

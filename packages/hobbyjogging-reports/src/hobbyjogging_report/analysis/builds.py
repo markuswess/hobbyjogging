@@ -26,8 +26,9 @@ class BuildWeek:
     """One week of a build, labelled by its distance to the race week.
 
     Actual values come from the log; ``planned_*`` values come from the event
-    calendar and are only set on upcoming weeks. ``planned`` says which set the
-    display should use.
+    calendar. ``planned`` marks a future week whose display uses the plan
+    only; ``current`` marks the week in progress, where ``planned_*`` holds
+    the remaining runs and the display adds them to the logged values.
     """
 
     label: str
@@ -38,6 +39,7 @@ class BuildWeek:
     quality: int = 0
     has_data: bool = False
     planned: bool = False
+    current: bool = False
     planned_distance_km: float | None = None
     planned_time_s: float | None = None
     planned_fast_s: float | None = None
@@ -179,7 +181,7 @@ def _with_plan(
     events: list[Event],
     today: date,
 ) -> list[BuildWeek]:
-    """Use planned values on future weeks that have a plan."""
+    """Use planned values on future weeks and the rest of the current week."""
     distance, time, zones, quality = _planned_maps(
         events,
         weeks[0].week_start,
@@ -188,20 +190,41 @@ def _with_plan(
     planned_weeks = (
         set(distance) | set(time) | set(zones) | set(quality)
     )
+    current_week = week_start(today)
+    remaining = [event for event in events if event.date > today]
+    c_distance, c_time, c_zones, c_quality = _planned_maps(
+        remaining,
+        current_week,
+        current_week + timedelta(days=6),
+    )
+    current_planned = (
+        set(c_distance) | set(c_time) | set(c_zones) | set(c_quality)
+    )
 
-    return [
-        replace(
-            week,
-            planned=True,
-            planned_distance_km=distance.get(week.week_start),
-            planned_time_s=time.get(week.week_start),
-            planned_fast_s=zones.get(week.week_start),
-            planned_quality=quality.get(week.week_start, 0),
-        )
-        if week.week_start > today and week.week_start in planned_weeks
-        else week
-        for week in weeks
-    ]
+    def _replace(week: BuildWeek) -> BuildWeek:
+        if week.week_start > today and week.week_start in planned_weeks:
+            return replace(
+                week,
+                planned=True,
+                planned_distance_km=distance.get(week.week_start),
+                planned_time_s=time.get(week.week_start),
+                planned_fast_s=zones.get(week.week_start),
+                planned_quality=quality.get(week.week_start, 0),
+            )
+
+        if week.week_start == current_week and current_week in current_planned:
+            return replace(
+                week,
+                current=True,
+                planned_distance_km=c_distance.get(week.week_start),
+                planned_time_s=c_time.get(week.week_start),
+                planned_fast_s=c_zones.get(week.week_start),
+                planned_quality=c_quality.get(week.week_start, 0),
+            )
+
+        return week
+
+    return [_replace(week) for week in weeks]
 
 
 def _key_sessions(
@@ -294,7 +317,8 @@ def build_metric_series(
     planned = [
         (week.label, value)
         for week in build.weeks
-        if week.planned and (value := planned_value(week)) is not None
+        if (week.planned or week.current)
+        and (value := planned_value(week)) is not None
     ]
 
     return actual, planned
@@ -328,7 +352,7 @@ def build_cumulative_series(
         (
             index
             for index, week in enumerate(build.weeks)
-            if week.has_data or week.planned
+            if week.has_data or week.planned or week.current
         ),
         default=-1,
     )
@@ -360,6 +384,19 @@ def build_cumulative_series(
             total += actual_value(week)
 
         actual.append((week.label, total))
+
+        if week.current:
+            value = planned_value(week)
+
+            if value is None:
+                continue
+
+            if not plan_started:
+                planned.append(actual[-1])
+                plan_started = True
+
+            total += value
+            planned.append((week.label, total))
 
     return actual, planned
 

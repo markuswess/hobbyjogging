@@ -10,11 +10,13 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 ## Done
 
 - **Marathon build tab.** The Performance table is now a dedicated Builds tab:
-  the comparison matrix, one cumulative mileage and one cumulative time plot
-  with a line per build (planned weeks as dashed open markers), and a
-  clickable build column that opens `build/<date>.html` with that build's
-  weekly chart, actual-vs-planned week table and key long-run/quality
-  sessions. `source_marathon_builds` is the one pipeline behind the tab,
+  the comparison matrix (newest and planned builds first), one cumulative
+  mileage and one cumulative time plot with a line per build (planned weeks
+  as dashed open markers), and a clickable build column that opens
+  `build/<date>.html` with that build's weekly chart, actual-vs-planned week
+  table and key long-run/quality sessions. The week containing today adds
+  its remaining planned runs to the logged values in the table and both
+  plots. `source_marathon_builds` is the one pipeline behind the tab,
   `reports.sh marathon-builds`, `reports.sh marathon-build <date>`, and
   `charts.sh builds` (`--metric time`, `--build <date>`); `BuildSession`,
   `build_cumulative_series`, `build_metric_series` and `build_week_table`
@@ -934,9 +936,10 @@ Covered now:
 - marathon builds: key long runs/quality sessions and planned sessions, the
   metric series matching the weeks, the cumulative mileage/time comparison
   (including flat empty weeks and the plan continuing from the last actual
-  point), their hours conversion, the clickable build columns and detail
-  pages, the actual-vs-planned week table, and the report/tab sharing the same
-  cell;
+  point), the current week's remaining plan in the table and plots, newest-
+  first columns, their hours conversion, the clickable build columns and
+  detail pages, the actual-vs-planned week table, and the report/tab sharing
+  the same cell;
 - social links: title plus link only, description-only fallback, a URL-only
   link, and an empty row skipped;
 - incomplete today: distance, time, zone and load series end yesterday, a

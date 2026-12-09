@@ -617,6 +617,10 @@ class VolumeChartTests(unittest.TestCase):
         self.assertIn('"symbol":"circle-open"', html)
         self.assertIn('"categoryorder":"array"', html)
         self.assertIn("Cumulative mileage by build", html)
+        self.assertLess(
+            html.index('"name":"Spring 2027-01-03 (planned)"'),
+            html.index('"name":"Autumn 2026-10-04 (3:20:00)"'),
+        )
 
     def test_build_comparison_converts_time_to_hours(self):
         html = plot_build_comparison(
@@ -646,6 +650,39 @@ class VolumeChartTests(unittest.TestCase):
                     [],
                     str(Path(tmp) / "builds.png"),
                 )
+
+    def test_marathon_build_chart_stacks_the_current_week_plan(self):
+        build = MarathonBuild(
+            name="Spring",
+            date=date(2027, 1, 3),
+            result_s=None,
+            planned=True,
+            weeks=[
+                BuildWeek(
+                    "T-1",
+                    date(2026, 12, 21),
+                    distance_km=10.0,
+                    time_s=3600,
+                    has_data=True,
+                    current=True,
+                    planned_distance_km=8.0,
+                    planned_time_s=2700,
+                    planned_quality=1,
+                ),
+                BuildWeek(
+                    "T-0",
+                    date(2026, 12, 28),
+                    planned=True,
+                    planned_distance_km=42.195,
+                ),
+            ],
+        )
+
+        html = plot_marathon_builds([build], "", as_html=True)
+
+        self.assertIn('"y":[10.0]', html)
+        self.assertIn('"y":[8.0,42.195]', html)
+        self.assertIn('"base":[10.0,0.0]', html)
 
     def test_marathon_builds_chart_rejects_no_builds(self):
         with tempfile.TemporaryDirectory() as tmp:

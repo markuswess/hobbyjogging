@@ -419,6 +419,10 @@ class DashboardBuildTests(unittest.TestCase):
             'href="build/2027-01-03.html"',
             section.summary_html,
         )
+        self.assertLess(
+            section.summary_html.index("build/2027-01-03.html"),
+            section.summary_html.index("build/2026-10-04.html"),
+        )
         for metric_html in (section.volume_html, section.time_html):
             self.assertIn(
                 '"name":"Autumn Marathon 2026-10-04 (3:20:00)"',

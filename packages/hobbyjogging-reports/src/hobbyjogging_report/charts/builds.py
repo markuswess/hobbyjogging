@@ -10,7 +10,7 @@ from ..analysis import (
     build_cumulative_series,
     build_metric_series,
 )
-from ..builds_report import build_title
+from ..builds_report import build_title, recent_first
 from .common import (
     COMPARE_COLORS,
     VOLUME_BAR_COLOR,
@@ -42,6 +42,7 @@ def plot_build_comparison(
     if metric not in BUILD_METRICS:
         raise ValueError(f"unknown build metric: {metric}")
 
+    builds = recent_first(builds)
     ylabel, default_title = BUILD_METRICS[metric]
     labels = [week.label for week in builds[0].weeks]
     figure = go.Figure()
@@ -121,6 +122,10 @@ def plot_marathon_builds(
 
     for row, build in enumerate(builds, start=1):
         actual, planned = build_metric_series(build, "volume")
+        actual_by_label = dict(actual)
+        current = {
+            week.label for week in build.weeks if week.current
+        }
         figure.add_trace(
             go.Bar(
                 x=[label for label, _value in actual],
@@ -139,6 +144,14 @@ def plot_marathon_builds(
                 go.Bar(
                     x=[label for label, _value in planned],
                     y=[value for _label, value in planned],
+                    # The current week's logged bar already carries the done
+                    # part; stack only the remaining plan on top of it.
+                    base=[
+                        actual_by_label.get(label, 0.0)
+                        if label in current
+                        else 0.0
+                        for label, _value in planned
+                    ],
                     name="planned km",
                     marker={
                         "color": _fade(VOLUME_BAR_COLOR, 0.45),

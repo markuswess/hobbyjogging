@@ -226,6 +226,91 @@ class MarathonBuildTests(unittest.TestCase):
         self.assertTrue(current.has_data)
         self.assertEqual(12.0, current.distance_km)
 
+    def test_the_current_week_adds_its_remaining_plan(self):
+        done = run(
+            id="done",
+            date=date(2026, 11, 23),
+            name="Monday run",
+            distance_m=10000,
+            duration_s=3600,
+            workout_targets=["base"],
+        )
+        events = [
+            Event(
+                id="today",
+                date=TODAY,
+                name="Today run",
+                type="run",
+                distance_m=20000,
+                duration_s=7200,
+                workout_methods=["long_run"],
+            ),
+            Event(
+                id="remaining",
+                date=date(2026, 11, 26),
+                name="Thursday intervals",
+                type="run",
+                distance_m=8000,
+                duration_s=2700,
+                workout_methods=["intervals"],
+                workout_targets=["vo2max"],
+            ),
+            Event(
+                id="race",
+                date=UPCOMING,
+                name="Spring Marathon",
+                type="run",
+                distance_m=42195,
+                workout_methods=["race"],
+            ),
+        ]
+
+        builds = marathon_builds([done], [], events, TODAY)
+        week = {
+            week.label: week for week in builds[0].weeks
+        }["T-5"]
+
+        self.assertTrue(week.current)
+        self.assertFalse(week.planned)
+        self.assertEqual(8.0, week.planned_distance_km)
+        self.assertEqual(2700, week.planned_time_s)
+        self.assertEqual(1, week.planned_quality)
+
+        headers, rows = build_week_table(builds[0])
+        values = {row[0]: row for row in rows}
+        self.assertEqual("10 · 1h00 · - · 0", values["T-5"][1])
+        self.assertEqual("8 · 45min · - · 1 *", values["T-5"][2])
+
+        _, matrix = marathon_builds_table(builds)
+        matrix_row = {row[0]: row for row in matrix}["T-5"]
+        self.assertEqual("18 · 1h45 · - · 1 *", matrix_row[1])
+
+    def test_the_matrix_puts_the_planned_build_first(self):
+        old = marathon_activity(
+            id="old",
+            date=date(2026, 4, 5),
+            name="Old Marathon",
+        )
+        upcoming = Event(
+            id="race",
+            date=UPCOMING,
+            name="Spring Marathon",
+            type="run",
+            distance_m=42195,
+            workout_methods=["race"],
+        )
+        builds = marathon_builds(
+            [old, marathon_activity()],
+            [marathon_result(old), marathon_result()],
+            [upcoming],
+            TODAY,
+        )
+        headers, _rows = marathon_builds_table(builds)
+
+        self.assertIn("Spring Marathon 2027-01-03 (planned)", headers[1])
+        self.assertIn("Marathon 2026-10-04", headers[2])
+        self.assertIn("Old Marathon 2026-04-05", headers[3])
+
     def test_a_long_run_plan_is_not_an_upcoming_race(self):
         events = [
             Event(
@@ -360,6 +445,43 @@ class MarathonBuildTests(unittest.TestCase):
         self.assertEqual(("T-4", 12.0), planned[0])
         self.assertEqual(("T-3", 40.0), planned[1])
         self.assertEqual(("T-0", 82.195), planned[-1])
+
+    def test_cumulative_series_adds_the_rest_of_the_current_week(self):
+        done = run(
+            id="done",
+            date=date(2026, 11, 23),
+            distance_m=10000,
+            duration_s=3600,
+            workout_targets=["base"],
+        )
+        events = [
+            Event(
+                id="remaining",
+                date=date(2026, 11, 26),
+                name="Thursday intervals",
+                type="run",
+                distance_m=8000,
+                duration_s=2700,
+                workout_methods=["intervals"],
+                workout_targets=["vo2max"],
+            ),
+            Event(
+                id="race",
+                date=UPCOMING,
+                name="Spring Marathon",
+                type="run",
+                distance_m=42195,
+                workout_methods=["race"],
+            ),
+        ]
+
+        builds = marathon_builds([done], [], events, TODAY)
+        actual, planned = build_cumulative_series(builds[0], "volume")
+
+        self.assertEqual(10.0, dict(actual)["T-5"])
+        self.assertEqual(("T-5", 10.0), planned[0])
+        self.assertEqual(("T-5", 18.0), planned[1])
+        self.assertEqual(("T-0", 60.195), planned[-1])
 
     def test_volume_series_matches_the_weekly_weeks(self):
         planned = Event(
