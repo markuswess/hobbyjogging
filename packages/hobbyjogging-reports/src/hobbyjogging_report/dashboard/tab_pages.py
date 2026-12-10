@@ -56,7 +56,10 @@ def recovery_page(
         f"{len(points)} of {total_days} days have wellness data."
     )
     coverage_link = (
-        " " + link("health.html", "Wellness coverage details")
+        " " + link(
+            "health.html#wellness-coverage",
+            "Wellness coverage details",
+        )
         if len(points) < total_days
         else ""
     )

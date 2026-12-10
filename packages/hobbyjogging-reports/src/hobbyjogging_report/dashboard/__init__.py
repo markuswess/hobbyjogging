@@ -323,6 +323,7 @@ def build_dashboard(
         start=start,
         end=today,
         include_review=include_review,
+        wellness=source.wellness(start, today),
     )
 
     listed_activities, listed_excluded = select_activities(
@@ -399,6 +400,7 @@ def build_dashboard(
         start=coverage_start,
         end=today,
         include_review=include_review,
+        wellness=source.wellness(coverage_start, today),
     )
 
     generated_at = datetime.now().astimezone().strftime(

@@ -9,6 +9,11 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 
 ## Done
 
+- **Dashboard readability pass 10.** Data Health adds a wellness coverage
+  card: stored wellness days, resting-HR days and weight days with their
+  share of the tab's window. The Recovery completeness link now targets that
+  card (`health.html#wellness-coverage`) instead of the page top.
+
 - **Dashboard readability pass 9.** The Overview glance now shows this
   week's done/planned totals for km, time, Z3+Z4 and running load, and the
   same four planned metrics for next week (including Z3+Z4); the two weeks
@@ -984,6 +989,8 @@ Covered now:
 - overview glance: this-week done/planned km/time/Z3+Z4/load, next-week
   planned km/time/Z3+Z4/load, the four-column alignment of the two weeks, and
   the 7-day resting HR and weight, with empty states;
+- Data Health wellness coverage: wellness, resting-HR and weight day counts
+  and shares, and the Recovery link landing on that card;
 - NSA subT tables showing five rows before the toggle;
 - the race chart line passes through the reference race and matches the
   equivalent-time table at every standard distance, and the CLI `races`

@@ -464,6 +464,32 @@ def health_page(
         missing_rows,
         numeric=(1,),
     )
+    total_days = max((health.end - health.start).days + 1, 1)
+    wellness_html = table(
+        ["Check", "Days", "Share"],
+        [
+            [
+                "Wellness days",
+                str(health.wellness_days),
+                f"{health.wellness_days / total_days:.0%}",
+            ],
+            [
+                "Resting HR",
+                str(health.resting_hr_days),
+                f"{health.resting_hr_days / total_days:.0%}",
+            ],
+            [
+                "Weight",
+                str(health.weight_days),
+                f"{health.weight_days / total_days:.0%}",
+            ],
+        ],
+        numeric=(1, 2),
+    ) + (
+        '<p class="muted">Stored wellness records, resting-HR values and '
+        "weight measurements in this window; the Recovery tab covers the "
+        "last two years.</p>"
+    )
 
     brush_html = ""
     if demo_label is None:
@@ -504,6 +530,11 @@ def health_page(
         + card("Review queue", queue_html)
         + card("Activities with open review items", review_html)
         + card("Missing data", missing_html)
+        + card(
+            "Wellness coverage",
+            wellness_html,
+            anchor="wellness-coverage",
+        )
         + coverage_html
     )
 

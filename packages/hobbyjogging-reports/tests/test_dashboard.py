@@ -587,7 +587,10 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("Sickness and illness periods", recovery)
             self.assertIn("Show the readiness notes", recovery)
             self.assertIn("Wellness coverage details", recovery)
-            self.assertIn('href="health.html"', recovery)
+            self.assertIn(
+                'href="health.html#wellness-coverage"',
+                recovery,
+            )
 
             activities = (target / "activities.html").read_text()
             self.assertIn("activity/run1.html", activities)
@@ -759,6 +762,10 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("Flagged", health)
             self.assertIn("hidden", health)
             self.assertIn("Missing data", health)
+            self.assertIn("Wellness coverage", health)
+            self.assertIn('id="wellness-coverage"', health)
+            self.assertIn("Resting HR", health)
+            self.assertIn("Weight", health)
 
             docs = (target / "docs.html").read_text()
             self.assertIn(">Docs</a>", docs)

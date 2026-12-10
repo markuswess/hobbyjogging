@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
-from hobbyjogging_core.model import Activity
+from hobbyjogging_core.model import Activity, WellnessDay
 
 from ..analysis import RUN_TYPES
 
@@ -22,6 +22,9 @@ class DataHealth:
     runs_without_distance: int
     runs_without_hr: int
     activities_without_load: int
+    wellness_days: int = 0
+    resting_hr_days: int = 0
+    weight_days: int = 0
 
     @property
     def missing_total(self) -> int:
@@ -45,8 +48,10 @@ def collect_health(
     start: date,
     end: date,
     include_review: bool,
+    wellness: list[WellnessDay] | None = None,
 ) -> DataHealth:
     """Build health counts from the raw and review-filtered window."""
+    wellness = wellness or []
     review_flagged = [
         activity for activity in raw_activities if activity.needs_review
     ]
@@ -82,6 +87,17 @@ def collect_health(
             for activity in display_activities
             if activity.training_load is None
         ),
+        wellness_days=len({day.date for day in wellness}),
+        resting_hr_days=len({
+            day.date
+            for day in wellness
+            if day.resting_hr is not None
+        }),
+        weight_days=len({
+            day.date
+            for day in wellness
+            if day.weight_kg is not None
+        }),
     )
 
 

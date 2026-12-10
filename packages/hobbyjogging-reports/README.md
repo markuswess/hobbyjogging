@@ -199,12 +199,14 @@ summary, so the headline stays visible.
   the metric registry from `docs/METRICS.md`, each with a contents list.
 - `health.html` (Data Health) — the open review queue (severity, category,
   detail, the item's activity or candidate activities as links, reported
-  date), the activities hidden by review, missing-data counts, and a per-year
+  date), the activities hidden by review, missing-data counts, wellness
+  coverage (wellness days, resting HR and weight), and a per-year
   data-coverage table (activities and how many carry stored ambient weather
   or a session max HR). Review candidates outside the recent list get an
   activity page too, so the links never dangle. The tab's counts cover **all
   history**, while the banner on every other page uses the short dashboard
-  window.
+  window. The Recovery completeness note links to the wellness coverage card
+  when its two-year window is short.
 
 The `--reports` dashboard option is accepted as a compatibility no-op;
 those Markdown reports are already embedded on their relevant pages. The Docs
