@@ -543,7 +543,9 @@ class DashboardBuildTests(unittest.TestCase):
                 'href="https://github.com/markuswess/hobbyjogging"',
                 index,
             )
-            self.assertIn("activities with open review items are hidden", index)
+            self.assertIn("hidden by review", index)
+            self.assertIn("Details → Data Health", index)
+            self.assertIn("missing-data check", index)
             self.assertIn("Recovery and Health", index)
             self.assertIn(">Data Health</a>", index)
             self.assertIn(">Docs</a>", index)
@@ -877,10 +879,7 @@ class DashboardBuildTests(unittest.TestCase):
             )
 
             index = (target / "index.html").read_text()
-            self.assertIn(
-                "activities with open review items are included",
-                index,
-            )
+            self.assertIn("included with review items", index)
             self.assertTrue(
                 (target / "activity" / "bad.html").exists()
             )

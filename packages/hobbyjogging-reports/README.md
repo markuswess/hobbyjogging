@@ -253,13 +253,13 @@ place.
 It refuses to replace a non-empty directory unless it is a previous
 dashboard (marked with `.hobbyjogging-dashboard`).
 
-The data-health banner counts activities with open review items, missing
-load, missing pace zones, missing HR zones, missing HR, and missing distance.
-A run without an average HR is reported by the HR check rather than the HR
-zone check, so the two counts do not double-report. The health page also
-lists the open review queue itself (severity, category, detail, the item's
-activity and any review candidates, date) through
-`DataSource.review_items(status="open")`.
+The data-health banner is one status line: hidden review activities and the
+number of missing-data checks, with a “Details → Data Health” link. The Data
+Health tab carries the full per-check counts and the open review queue itself
+(severity, category, detail, the item's activity and any review candidates,
+date) through `DataSource.review_items(status="open")`. A run without an
+average HR is reported by the HR check rather than the HR zone check, so the
+two counts do not double-report.
 
 ## Synthetic demo database
 

@@ -308,6 +308,10 @@ a { color: #1769aa; }
 .stat-value { font-size: 1.55rem; font-weight: 650; }
 .muted { color: #616e7c; font-size: 0.9rem; }
 .banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
   border-radius: 8px;
   padding: 11px 14px;
   margin-bottom: 18px;
@@ -316,6 +320,7 @@ a { color: #1769aa; }
 .banner.ok { background: #e3f9e5; color: #1b5e20; }
 .banner.warn { background: #fff4e5; color: #8a4b00; }
 .banner.bad { background: #ffe3e3; color: #8a1f1f; }
+.banner a { font-weight: 600; }
 .table-wrap { overflow-x: auto; }
 table {
   width: 100%;

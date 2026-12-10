@@ -91,43 +91,31 @@ def banner(
     root: str = "",
     include_review: bool = False,
 ) -> str:
-    """Render the compact banner shown on every page."""
+    """Render one compact status line; details live on the health tab."""
     parts = []
 
     if health.review_hidden:
-        parts.append(
-            f"{health.review_hidden} activities with open review items "
-            "are hidden"
-        )
+        parts.append(f"{health.review_hidden} hidden by review")
     elif health.review_flagged and include_review:
         parts.append(
-            f"{len(health.review_flagged)} activities with open review "
-            "items are included"
+            f"{len(health.review_flagged)} included with review items"
         )
 
-    missing = []
-
-    if health.runs_without_pace_zones:
-        missing.append(
-            f"{health.runs_without_pace_zones} runs without pace zones"
+    missing = sum(
+        1
+        for count in (
+            health.runs_without_pace_zones,
+            health.runs_without_hr_zones,
+            health.activities_without_load,
+            health.runs_without_hr,
+            health.runs_without_distance,
         )
-    if health.runs_without_hr_zones:
-        missing.append(
-            f"{health.runs_without_hr_zones} runs without HR zones"
-        )
-    if health.activities_without_load:
-        missing.append(
-            f"{health.activities_without_load} without load"
-        )
-    if health.runs_without_hr:
-        missing.append(f"{health.runs_without_hr} runs without HR")
-    if health.runs_without_distance:
-        missing.append(
-            f"{health.runs_without_distance} runs without distance"
-        )
+        if count
+    )
 
     if missing:
-        parts.append("missing data: " + ", ".join(missing))
+        unit = "check" if missing == 1 else "checks"
+        parts.append(f"{missing} missing-data {unit}")
 
     if not parts:
         return (
@@ -135,11 +123,13 @@ def banner(
         )
 
     severity = "bad" if health.review_hidden else "warn"
-    details = f' <a href="{root}health.html">Details</a>'
+    details = (
+        f'<a href="{root}health.html">Details → Data Health</a>'
+    )
 
     return (
         f'<div class="banner {severity}">'
-        + " · ".join(parts)
+        + f"<span>{' · '.join(parts)}</span>"
         + details
         + "</div>"
     )

@@ -9,6 +9,11 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 
 ## Done
 
+- **Dashboard readability pass 6.** The global health banner is now one
+  status line (hidden review activities plus the number of missing-data
+  checks) with a “Details → Data Health” link; the full per-check counts and
+  review queue stay on the Data Health tab.
+
 - **Dashboard readability pass 5.** Single-panel charts settle at 700–750 px
   and the multi-panel time/subT charts at 1100 px, with a smaller legend
   font. The Activities table opens with the core columns and a CSS-only
@@ -954,8 +959,9 @@ Covered now:
 - long-tab navigation: the sticky index links and card anchors on Analysis,
   Compare, Recovery, Performance, Gear and NSA, and the folded daily,
   comparison, sickness/readiness, adjusted-prediction and gear-item blocks;
-- dashboard density: the standard chart heights and legend font, and the
-  Activities column toggle keeping every row and link;
+- dashboard density: the standard chart heights and legend font, the
+  Activities column toggle keeping every row and link, and the one-line
+  health banner linked to the full Data Health tab;
 - the race chart line passes through the reference race and matches the
   equivalent-time table at every standard distance, and the CLI `races`
   report and the Performance tab print the same predictions;
