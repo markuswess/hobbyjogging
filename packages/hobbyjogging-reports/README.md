@@ -51,13 +51,14 @@ summary, so the headline stays visible.
   and `daily` Markdown reports; the weekly comparison is the rendered
   `compare weeks` report, and the chart uses the last 182 days plus the next
   14 by default.
-- `activities.html` — a training log: the recent activities (default 42) with
-  workout methods and targets, linked to per-activity pages, plus a row for
-  every planned event in the shown range and the next 14 days that has no
-  matching activity. The Status column reads `done`, `planned` or `missed`
-  (past date, no activity); planned rows show the target time, distance and
-  load, and link to their event page. The Climb column is the stored gain
-  per km.
+- `activities.html` — a training log: the recent activities (default 42),
+  linked to per-activity pages, plus a row for every planned event in the
+  shown range and the next 14 days that has no matching activity. The table
+  opens with the core columns; “Show more columns” reveals methods, targets,
+  climb and feel, with every row and link still in the HTML. The Status
+  column reads `done`, `planned` or `missed` (past date, no activity);
+  planned rows show the target time, distance and load, and link to their
+  event page.
   Long log tables — activities, race results, PBs, the review queue and gear —
   collapse past 20 rows behind a native checkbox toggle: the first 20 stay
   visible, the label says "Show all N rows", and every row remains in the

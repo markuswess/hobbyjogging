@@ -213,7 +213,7 @@ def _add(figure, trace, *, row: int | None = None, col: int | None = None):
 
 def _legend_below(
     *,
-    font_size: int | None = None,
+    font_size: int | None = 10,
     columns: int | None = None,
 ) -> dict:
     legend = {
@@ -221,10 +221,9 @@ def _legend_below(
         "y": -0.07,
         "yanchor": "top",
         "x": 0,
+        "font": {"size": font_size or 10},
     }
 
-    if font_size is not None:
-        legend["font"] = {"size": font_size}
     if columns:
         legend["entrywidth"] = round(1 / columns, 4)
         legend["entrywidthmode"] = "fraction"
@@ -264,8 +263,8 @@ def _base_layout(figure, *, title: str, xlabel: str, ylabel: str):
         # Planned bars stack on the actual bar of the same week; the grouped
         # default would place them side by side instead.
         barmode="overlay",
-        height=800,
-        margin={"l": 60, "r": 30, "t": 60, "b": 100},
+        height=700,
+        margin={"l": 60, "r": 30, "t": 60, "b": 90},
         legend=_legend_below(),
         hovermode="x unified",
     )

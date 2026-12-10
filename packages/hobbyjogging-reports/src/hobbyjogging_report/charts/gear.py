@@ -472,7 +472,7 @@ def plot_thresholds(
     figure.update_layout(
         template="plotly_white",
         title=title,
-        height=900,
+        height=750,
         margin={"l": 60, "r": 70, "t": 70, "b": 110},
         legend=_legend_below(),
         hovermode="x unified",

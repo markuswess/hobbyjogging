@@ -217,13 +217,22 @@ def activities_page(
 
     rows.sort(key=lambda row: row[0], reverse=True)
 
-    body = table(
+    table_html = table(
         ["Date", "Status", "Sport", "Name", "Methods", "Targets", "Time",
          "Distance", "Climb", "Pace", "Avg HR", "Load", "Feel"],
         [row for _day, row in rows],
         numeric=(6, 7, 8, 9, 10, 11),
         empty="No activities found.",
         collapse="activities",
+    )
+    body = (
+        '<input type="checkbox" id="activities-columns" '
+        'class="columns-toggle">'
+        '<label for="activities-columns" class="columns-toggle-label">'
+        '<span class="more">Show more columns</span>'
+        '<span class="less">Show fewer columns</span>'
+        "</label>"
+        f'<div class="activities-table">{table_html}</div>'
     )
 
     if excluded:

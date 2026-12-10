@@ -135,7 +135,7 @@ def plot_vo2max_methods(
         ylabel="VO2max (mL/kg/min)",
     )
     figure.update_layout(
-        height=850,
+        height=750,
         legend=_legend_below(font_size=10, columns=4),
     )
     _crosshair(figure)

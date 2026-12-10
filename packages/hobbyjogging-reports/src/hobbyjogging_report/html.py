@@ -352,6 +352,40 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   outline: 2px solid #1769aa;
   outline-offset: 2px;
 }
+.columns-toggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.columns-toggle-label {
+  display: inline-block;
+  margin: 0 0 8px;
+  color: #1769aa;
+  cursor: pointer;
+  font-size: 0.9rem;
+  text-decoration: underline;
+}
+.columns-toggle:focus-visible ~ .columns-toggle-label {
+  outline: 2px solid #1769aa;
+  outline-offset: 2px;
+}
+.columns-toggle:not(:checked) ~ .activities-table th:nth-child(5),
+.columns-toggle:not(:checked) ~ .activities-table td:nth-child(5),
+.columns-toggle:not(:checked) ~ .activities-table th:nth-child(6),
+.columns-toggle:not(:checked) ~ .activities-table td:nth-child(6),
+.columns-toggle:not(:checked) ~ .activities-table th:nth-child(9),
+.columns-toggle:not(:checked) ~ .activities-table td:nth-child(9),
+.columns-toggle:not(:checked) ~ .activities-table th:nth-child(13),
+.columns-toggle:not(:checked) ~ .activities-table td:nth-child(13) {
+  display: none;
+}
+.columns-toggle:checked ~ .columns-toggle-label .more { display: none; }
+.columns-toggle:not(:checked) ~ .columns-toggle-label .less { display: none; }
 @media print {
   .table-toggle:not(:checked) ~ .table-wrap tbody tr.extra-row {
     display: table-row;

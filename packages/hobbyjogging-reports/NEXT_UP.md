@@ -9,6 +9,12 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 
 ## Done
 
+- **Dashboard readability pass 5.** Single-panel charts settle at 700–750 px
+  and the multi-panel time/subT charts at 1100 px, with a smaller legend
+  font. The Activities table opens with the core columns and a CSS-only
+  “Show more columns” switch reveals methods, targets, climb and feel while
+  every row and link stays in the HTML.
+
 - **Dashboard readability pass 4.** Analysis, Compare, Recovery,
   Performance, Gear and NSA open with a sticky “On this page” strip and
   anchored cards. Secondary blocks now fold behind a summary: the Overview
@@ -947,6 +953,8 @@ Covered now:
 - long-tab navigation: the sticky index links and card anchors on Analysis,
   Compare, Recovery, Performance, Gear and NSA, and the folded daily,
   comparison, sickness/readiness, adjusted-prediction and gear-item blocks;
+- dashboard density: the standard chart heights and legend font, and the
+  Activities column toggle keeping every row and link;
 - the race chart line passes through the reference race and matches the
   equivalent-time table at every standard distance, and the CLI `races`
   report and the Performance tab print the same predictions;

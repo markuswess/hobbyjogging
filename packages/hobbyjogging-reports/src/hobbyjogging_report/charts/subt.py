@@ -381,7 +381,7 @@ def plot_subt(
     figure.update_layout(
         template="plotly_white",
         title=title,
-        height=1200,
+        height=1100,
         margin={"l": 60, "r": 30, "t": 70, "b": 110},
         legend=_legend_below(),
         hovermode="x unified",

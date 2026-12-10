@@ -203,8 +203,8 @@ def plot_compare(
     figure.update_layout(
         template="plotly_white",
         title=title,
-        height=900,
-        margin={"l": 60, "r": 30, "t": 70, "b": 110},
+        height=750,
+        margin={"l": 60, "r": 30, "t": 70, "b": 100},
         legend=_legend_below(),
         hovermode="x unified",
     )

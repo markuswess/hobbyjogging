@@ -247,7 +247,7 @@ def plot_pace_hr(
     figure.update_layout(
         template="plotly_white",
         title=title,
-        height=900,
+        height=750,
         margin={"l": 60, "r": 30, "t": 70, "b": 110},
         legend=_legend_below(),
         hovermode="closest",
@@ -394,7 +394,7 @@ def plot_compare_pace_hr(
     figure.update_layout(
         template="plotly_white",
         title=title,
-        height=900,
+        height=750,
         margin={"l": 60, "r": 30, "t": 70, "b": 110},
         legend=_legend_below(),
         hovermode="closest",

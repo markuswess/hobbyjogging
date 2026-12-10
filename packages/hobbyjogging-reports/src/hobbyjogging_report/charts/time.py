@@ -531,7 +531,7 @@ def plot_time(
         template="plotly_white",
         title=title,
         barmode="overlay",
-        height=1500,
+        height=1100,
         margin={"l": 60, "r": 30, "t": 70, "b": 110},
         legend=_legend_below(),
         hovermode="x unified",
