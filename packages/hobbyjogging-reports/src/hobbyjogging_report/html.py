@@ -373,7 +373,8 @@ def page(
   <nav><span class="brand">hobbyjogging</span>{nav}</nav>
   <div class="header-actions">
     <button type="button" class="theme-toggle" id="theme-toggle"
-      aria-pressed="false" aria-label="Switch to dark theme">Dark</button>
+      title="Theme: Auto. Switch to dark."
+      aria-label="Theme: Auto. Switch to dark.">Auto</button>
     <a class="repo" href="{REPO_URL}" target="_blank" rel="noopener">GitHub ↗</a>
   </div>
 </header>

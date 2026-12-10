@@ -117,9 +117,23 @@ class PageThemeTests(unittest.TestCase):
         html = self.render()
 
         self.assertIn('id="theme-toggle"', html)
-        self.assertIn('aria-label="Switch to dark theme"', html)
-        self.assertIn('localStorage.getItem("hobbyjogging-theme")', html)
-        self.assertIn('setAttribute(\n    "data-theme"', html)
+        self.assertIn('aria-label="Theme: Auto. Switch to dark."', html)
+        self.assertIn(
+            'localStorage.getItem("hobbyjogging-theme-preference")',
+            html,
+        )
+        self.assertNotIn('getItem("hobbyjogging-theme")', html)
+        self.assertIn('setAttribute("data-theme", resolved)', html)
+        self.assertIn('setAttribute(\n    "data-theme-preference"', html)
+        self.assertIn("prefers-color-scheme: dark", html)
+        self.assertIn('"auto"', html)
+
+    def test_theme_toggle_cycles_back_to_the_system_scheme(self):
+        html = self.render()
+
+        self.assertIn('removeItem("hobbyjogging-theme-preference")', html)
+        self.assertIn("function next(", html)
+        self.assertIn('return value === "light" ? "dark" : "auto";', html)
 
     def test_page_defines_light_and_dark_variables(self):
         html = self.render()
@@ -129,7 +143,9 @@ class PageThemeTests(unittest.TestCase):
         self.assertIn("--surface: #fff;", html)
         self.assertIn("--surface: #161b22;", html)
         self.assertIn("--text: #1f2933;", html)
-        self.assertIn("--text: #e6edf3;", html)
+        self.assertIn("--text: #d5dde5;", html)
+        self.assertIn("--link: #6f9cc2;", html)
+        self.assertIn("--text-muted: #8b98a5;", html)
 
     def test_charts_get_a_relayout_hook(self):
         html = self.render(plotly=True)
@@ -137,7 +153,8 @@ class PageThemeTests(unittest.TestCase):
         self.assertIn("Plotly.relayout", html)
         self.assertIn('"paper_bgcolor": "#161b22"', html)
         self.assertIn('"plot_bgcolor": "#161b22"', html)
-        self.assertIn('"xaxis.gridcolor": "#30363d"', html)
+        self.assertIn('"font.color": "#d5dde5"', html)
+        self.assertIn('"xaxis.gridcolor": "#2a313a"', html)
 
     def test_print_stays_light(self):
         html = self.render()

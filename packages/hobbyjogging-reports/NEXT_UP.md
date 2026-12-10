@@ -13,13 +13,16 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
   HRV average and 7-day sleep time next to resting HR and weight, all linked
   to the Recovery trends.
 
-- **Dashboard dark mode.** A header toggle switches between the light and
-  dark palette, follows `prefers-color-scheme` until the user chooses, and
-  stores that choice; a pre-paint script sets `data-theme` so the first paint
-  does not flash. The page chrome runs on CSS variables, every Plotly chart is
-  relaid out to the matching paper/plot/font/grid colours, and printing forces
-  the light palette. The page CSS and scripts moved to `assets.py` so
-  `html.py` stays inside the file budget. The CLI reports are unchanged.
+- **Dashboard dark mode.** The header button shows the current theme choice —
+  **Auto**, **Light** or **Dark** — and cycles through them. Auto is the
+  default and follows `prefers-color-scheme`; a manual choice is stored, and
+  Auto clears it again. A pre-paint script sets `data-theme` so the first
+  paint does not flash. The page chrome runs on CSS variables with a muted
+  dark palette (soft blue links, off-white text, low-contrast borders), every
+  Plotly chart is relaid out to the matching paper/plot/font/grid colours, and
+  printing forces the light palette. The page CSS and scripts moved to
+  `assets.py` so `html.py` stays inside the file budget. The CLI reports are
+  unchanged.
 
 - **Dashboard readability pass 13.** Race results, personal bests and every
   gear table show 10 rows before the same “Show all” toggle, matching the NSA
@@ -1036,8 +1039,8 @@ Covered now:
 - the 10-row preview on the race results, personal-best and gear tables, and
   the accessibility baseline (skip link, `aria-current`, focus rings, card
   labels);
-- the theme toggle, the pre-paint script, the light/dark variables, the
-  Plotly relayout hook and the light print palette;
+- the Auto/light/dark theme cycle, the pre-paint script, the light/dark
+  variables, the Plotly relayout hook and the light print palette;
 - the race chart line passes through the reference race and matches the
   equivalent-time table at every standard distance, and the CLI `races`
   report and the Performance tab print the same predictions;

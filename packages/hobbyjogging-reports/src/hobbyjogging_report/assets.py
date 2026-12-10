@@ -34,16 +34,16 @@ CSS = """
   color-scheme: dark;
   --bg: #0d1117;
   --surface: #161b22;
-  --surface-muted: #1c2128;
-  --surface-header: #21262d;
-  --text: #e6edf3;
-  --text-muted: #9aa7b4;
-  --border: #30363d;
-  --border-strong: #3d444d;
-  --link: #58a6ff;
-  --header-bg: #010409;
-  --header-text: #f0f6fc;
-  --header-muted: #9aa7b4;
+  --surface-muted: #1b2027;
+  --surface-header: #1e242c;
+  --text: #d5dde5;
+  --text-muted: #8b98a5;
+  --border: #2a313a;
+  --border-strong: #3a434e;
+  --link: #6f9cc2;
+  --header-bg: #0b0f14;
+  --header-text: #dfe6ed;
+  --header-muted: #95a1ad;
   --ok-bg: #12261a;
   --ok-text: #7ee787;
   --warn-bg: #2a1e08;
@@ -467,19 +467,27 @@ THEME_PREPAINT_JS = """
   var stored = null;
 
   try {
-    stored = window.localStorage.getItem("hobbyjogging-theme");
+    stored = window.localStorage.getItem("hobbyjogging-theme-preference");
   } catch (error) {
     stored = null;
   }
 
-  var dark = stored === "dark"
-    || (stored !== "light"
-      && window.matchMedia
-      && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  var preference = stored === "light" || stored === "dark"
+    ? stored
+    : "auto";
+  var resolved = preference;
 
+  if (preference === "auto") {
+    resolved = window.matchMedia
+      && window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }
+
+  document.documentElement.setAttribute("data-theme", resolved);
   document.documentElement.setAttribute(
-    "data-theme",
-    dark ? "dark" : "light"
+    "data-theme-preference",
+    preference
   );
 })();
 """
@@ -519,21 +527,21 @@ THEME_JS = """
     dark: {
       "paper_bgcolor": "#161b22",
       "plot_bgcolor": "#161b22",
-      "font.color": "#e6edf3",
-      "title.font.color": "#e6edf3",
-      "legend.font.color": "#e6edf3",
-      "xaxis.gridcolor": "#30363d",
-      "yaxis.gridcolor": "#30363d",
-      "xaxis.zerolinecolor": "#30363d",
-      "yaxis.zerolinecolor": "#30363d",
-      "xaxis.linecolor": "#3d444d",
-      "yaxis.linecolor": "#3d444d",
-      "yaxis2.gridcolor": "#30363d",
-      "yaxis2.zerolinecolor": "#30363d",
-      "yaxis2.linecolor": "#3d444d",
-      "hoverlabel.bgcolor": "#21262d",
-      "hoverlabel.bordercolor": "#3d444d",
-      "hoverlabel.font.color": "#e6edf3"
+      "font.color": "#d5dde5",
+      "title.font.color": "#d5dde5",
+      "legend.font.color": "#d5dde5",
+      "xaxis.gridcolor": "#2a313a",
+      "yaxis.gridcolor": "#2a313a",
+      "xaxis.zerolinecolor": "#2a313a",
+      "yaxis.zerolinecolor": "#2a313a",
+      "xaxis.linecolor": "#3a434e",
+      "yaxis.linecolor": "#3a434e",
+      "yaxis2.gridcolor": "#2a313a",
+      "yaxis2.zerolinecolor": "#2a313a",
+      "yaxis2.linecolor": "#3a434e",
+      "hoverlabel.bgcolor": "#1e242c",
+      "hoverlabel.bordercolor": "#3a434e",
+      "hoverlabel.font.color": "#d5dde5"
     }
   };
 
@@ -541,9 +549,35 @@ THEME_JS = """
     return root.getAttribute("data-theme") === "dark" ? "dark" : "light";
   }
 
+  function preference() {
+    var value = root.getAttribute("data-theme-preference");
+
+    return value === "light" || value === "dark" ? value : "auto";
+  }
+
+  function resolve(value) {
+    if (value === "light" || value === "dark") {
+      return value;
+    }
+
+    return media && media.matches ? "dark" : "light";
+  }
+
+  function next(value) {
+    if (value === "auto") {
+      return resolve(value) === "dark" ? "light" : "dark";
+    }
+
+    return value === "light" ? "dark" : "auto";
+  }
+
   function remember(value) {
     try {
-      window.localStorage.setItem("hobbyjogging-theme", value);
+      if (value === "auto") {
+        window.localStorage.removeItem("hobbyjogging-theme-preference");
+      } else {
+        window.localStorage.setItem("hobbyjogging-theme-preference", value);
+      }
     } catch (error) {
       return;
     }
@@ -554,14 +588,16 @@ THEME_JS = """
       return;
     }
 
-    var dark = value === "dark";
+    var shown = value === "auto"
+      ? "Auto"
+      : (value === "dark" ? "Dark" : "Light");
 
-    button.textContent = dark ? "Light" : "Dark";
-    button.setAttribute("aria-pressed", dark ? "true" : "false");
+    button.textContent = shown;
     button.setAttribute(
       "aria-label",
-      dark ? "Switch to light theme" : "Switch to dark theme"
+      "Theme: " + shown + ". Switch to " + next(value) + "."
     );
+    button.title = "Theme: " + shown + ". Switch to " + next(value) + ".";
   }
 
   function charts(value) {
@@ -577,9 +613,10 @@ THEME_JS = """
   }
 
   function apply(value, persist) {
-    root.setAttribute("data-theme", value);
+    root.setAttribute("data-theme", resolve(value));
+    root.setAttribute("data-theme-preference", value);
     label(value);
-    charts(value);
+    charts(theme());
 
     if (persist) {
       remember(value);
@@ -588,22 +625,14 @@ THEME_JS = """
 
   if (button) {
     button.addEventListener("click", function () {
-      apply(theme() === "dark" ? "light" : "dark", true);
+      apply(next(preference()), true);
     });
   }
 
   if (media) {
-    media.addEventListener("change", function (event) {
-      var stored = null;
-
-      try {
-        stored = window.localStorage.getItem("hobbyjogging-theme");
-      } catch (error) {
-        stored = null;
-      }
-
-      if (stored !== "dark" && stored !== "light") {
-        apply(event.matches ? "dark" : "light", false);
+    media.addEventListener("change", function () {
+      if (preference() === "auto") {
+        apply("auto", false);
       }
     });
   }
@@ -615,7 +644,7 @@ THEME_JS = """
     charts(theme());
   });
 
-  label(theme());
+  label(preference());
   charts(theme());
 })();
 """

@@ -40,7 +40,7 @@ AVERAGE_COLORS = {
     "fatigue": "#d62728",
 }
 
-VOLUME_BAR_COLOR = "lightgrey"
+VOLUME_BAR_COLOR = "#8b98a5"
 LOAD_BAR_COLOR = "#b0bec5"
 CROSS_LOAD_COLOR = "#d8cfc2"
 
