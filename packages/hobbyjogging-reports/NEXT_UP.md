@@ -13,10 +13,12 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
   the year/month tables: recent weeks plus the coming plan, with future weeks
   taken from the event calendar and the current week showing its actual
   values with the expected total (logged plus the remaining plan, today
-  included until matched) in brackets after them. The Overview tab embeds the
-  same Markdown table;
-  `compare_periods` carries the planned/current flags and `weekly_compare_range`
-  fixes the default 12 past + 4 future weeks.
+  included until matched) in brackets after them. The same bracket rule now
+  covers the current month and year rows, and extending a month/year range
+  into the future shows those periods as planned. The Overview tab embeds the
+  weekly Markdown table; `compare_periods` carries the planned/current flags,
+  `compare_period_end` widens the event lookup to the current period, and
+  `weekly_compare_range` fixes the default 12 past + 4 future weeks.
 
 - **Marathon build tab.** The Performance table is now a dedicated Builds tab:
   the comparison matrix (newest and planned builds first), one cumulative
@@ -946,7 +948,8 @@ Covered now:
 - weekly comparison: future weeks from the calendar, the current week's
   actual values with the expected total in brackets, today excluded only when
   a matching activity exists, the planned run/cross totals and the
-  newest-first rows;
+  newest-first rows; the current month/year brackets and future planned
+  months/years when the range extends past today;
 - marathon builds: key long runs/quality sessions and planned sessions, the
   metric series matching the weeks, the cumulative mileage/time comparison
   (including flat empty weeks and the plan continuing from the last actual

@@ -83,6 +83,22 @@ def _label(period: date, mode: str) -> str:
     return f"{iso.year}-W{iso.week:02d}"
 
 
+def compare_period_end(day: date, mode: str) -> date:
+    """The last day of the year, month or week containing ``day``."""
+    if mode == "years":
+        return date(day.year, 12, 31)
+    if mode == "months":
+        return (
+            date(day.year, 12, 31)
+            if day.month == 12
+            else date(day.year, day.month + 1, 1) - timedelta(days=1)
+        )
+    if mode == "weeks":
+        return week_start(day) + timedelta(days=6)
+
+    raise ValueError(f"unknown compare mode: {mode}")
+
+
 def compare_periods(
     activities: list[Activity],
     mode: str,
@@ -171,9 +187,9 @@ def compare_periods(
             row["cross_sessions"] += 1
             row["cross_time_s"] += duration
 
-    current_week = (
-        week_start(today)
-        if mode == "weeks" and today is not None
+    current_period = (
+        _period_key(today, mode)
+        if today is not None
         else None
     )
     planned = {
@@ -187,13 +203,11 @@ def compare_periods(
         for period in rows
     }
 
-    if mode == "weeks" and events and current_week is not None:
-        current_events = [
-            event
-            for event in events
-            if current_week <= event.date <= current_week + timedelta(days=6)
-        ]
-        matched = match_planned_events(activities, current_events)
+    if events and current_period is not None:
+        matched = match_planned_events(
+            activities,
+            [event for event in events if event.date == today],
+        )
 
         for event in events:
             if not event.type or event.date < today:
@@ -201,7 +215,7 @@ def compare_periods(
             if event.date == today and event.id in matched:
                 continue
 
-            target = planned.get(week_start(event.date))
+            target = planned.get(_period_key(event.date, mode))
 
             if target is None:
                 continue
@@ -241,12 +255,14 @@ def compare_periods(
             else None
         )
         plan = planned.get(period)
-        is_current = current_week is not None and period == current_week
+        is_current = (
+            current_period is not None and period == current_period
+        )
 
         if (
             plan is not None
-            and current_week is not None
-            and period > current_week
+            and current_period is not None
+            and period > current_period
             and any(plan.values())
         ):
             result.append(

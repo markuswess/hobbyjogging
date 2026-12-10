@@ -72,6 +72,7 @@ from .efficiency import (
 from .compare import (
     COMPARE_METRICS,
     COMPARE_MODES,
+    compare_period_end,
     compare_periods,
     compare_year_ewma,
     compare_year_planned_ewma,
@@ -256,6 +257,7 @@ __all__ = [
     "build_volume_series",
     "climb_per_km",
     "climb_summary",
+    "compare_period_end",
     "compare_periods",
     "compare_year_ewma",
     "compare_year_planned_ewma",

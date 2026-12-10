@@ -474,6 +474,7 @@ class CompareReportTests(unittest.TestCase):
             None,
             date(2026, 12, 31),
             source,
+            today=date(2027, 1, 1),
         )
 
         self.assertIn("# Training Comparison by Year", report)
@@ -521,6 +522,106 @@ class CompareReportTests(unittest.TestCase):
         self.assertIn(
             "| 2026-01 | 1 | 0 | 1h00 | - | 10.0 | 6:00/km | - | - | - |",
             report,
+        )
+
+    def test_years_report_brackets_the_current_year_total(self):
+        today = date(2026, 12, 10)
+        source = FakeSource(
+            [
+                activity(
+                    id="a",
+                    date=date(2026, 11, 1),
+                    duration_s=3600,
+                    distance_m=10000,
+                )
+            ],
+            events=[
+                Event(
+                    id="this-year",
+                    date=date(2026, 12, 20),
+                    type="run",
+                    distance_m=10000,
+                    duration_s=3600,
+                ),
+                Event(
+                    id="next-year",
+                    date=date(2027, 1, 5),
+                    type="run",
+                    distance_m=20000,
+                    duration_s=7200,
+                ),
+            ],
+        )
+
+        report = compare_report(
+            "years",
+            None,
+            today,
+            source,
+            today=today,
+        )
+
+        self.assertIn(
+            "| 2026 (current) | 1 (2) | 0 | 1h00 (2h00) | - | "
+            "10.0 (20.0) | 6:00/km | - | - | - |",
+            report,
+        )
+        self.assertNotIn("2027", report)
+
+    def test_months_report_brackets_the_current_month_and_shows_plan(self):
+        today = date(2026, 12, 10)
+        source = FakeSource(
+            [
+                activity(
+                    id="a",
+                    date=date(2026, 12, 8),
+                    duration_s=3600,
+                    distance_m=10000,
+                )
+            ],
+            events=[
+                Event(
+                    id="this-month",
+                    date=date(2026, 12, 20),
+                    type="run",
+                    distance_m=10000,
+                    duration_s=3600,
+                ),
+                Event(
+                    id="next-month",
+                    date=date(2027, 1, 5),
+                    type="run",
+                    distance_m=20000,
+                    duration_s=7200,
+                ),
+            ],
+        )
+
+        report = compare_report(
+            "months",
+            date(2026, 11, 1),
+            today,
+            source,
+            today=today,
+        )
+
+        self.assertIn(
+            "| 2026-12 (current) | 1 (2) | 0 | 1h00 (2h00) | - | "
+            "10.0 (20.0) | 6:00/km | - | - | - |",
+            report,
+        )
+
+        extended = compare_report(
+            "months",
+            date(2026, 12, 1),
+            date(2027, 1, 31),
+            source,
+            today=today,
+        )
+
+        self.assertIn(
+            "| 2027-01 * | 1 | 0 | 2h00 | - | 20.0 | - | - | - | - |",
+            extended,
         )
 
     def test_weeks_report_shows_plan_and_current_total(self):
@@ -615,7 +716,13 @@ class CompareReportTests(unittest.TestCase):
             ]
         )
 
-        report = compare_report("years", D, D, source)
+        report = compare_report(
+            "years",
+            D,
+            D,
+            source,
+            today=date(2027, 1, 1),
+        )
 
         self.assertIn("1 activity excluded (import review)", report)
         self.assertIn(

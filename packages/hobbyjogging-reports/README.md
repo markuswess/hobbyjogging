@@ -107,9 +107,10 @@ Pages:
   coloured by year with weather in its hover and one dashed steady-efficiency
   line per year (`HR = RHR + v·60/E`, with the yearly `E` values in the chart
   note), plus the year and month comparison reports (which include the
-  period average Garmin VO2max and a weighted efficiency column); the weekly
-  form of the same comparison sits on the Overview tab. All charts show only
-  the
+  period average Garmin VO2max and a weighted efficiency column). The current
+  month and year rows put their expected total (logged plus the remaining
+  plan) in brackets after the actual values; the weekly form of the same
+  comparison sits on the Overview tab. All charts show only the
   five most recent years by default; older years remain available from the
   legend. The efficiency chart drops years with
   fewer than 20 HR-backed runs and years without a resting-HR baseline
@@ -565,7 +566,9 @@ stay compact (`1h02`).
   be enabled there. The current year is partial and marks today. `compare
   weeks` renders the weekly table used on Overview: future weeks come from
   the event calendar and the current week puts its expected total (done plus
-  the remaining plan) in brackets after each actual value.
+  the remaining plan) in brackets after each actual value. The month and year
+  tables use the same rule; extend their range with `--to` to show future
+  planned periods.
 - **classify** — Print the workout category for each activity over
   the last N days (default 30).
 - **activities** — Table of recent activities (default: last 20), with

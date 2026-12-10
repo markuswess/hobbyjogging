@@ -6,7 +6,12 @@ from datetime import date
 
 from hobbyjogging_core.datasource import DataSource
 
-from .analysis import COMPARE_MODES, STEADY_BAND_LABEL, compare_periods
+from .analysis import (
+    COMPARE_MODES,
+    STEADY_BAND_LABEL,
+    compare_period_end,
+    compare_periods,
+)
 from .command_support import resting_hr_lookup
 from .format import fmt_time, format_pace
 from .review import exclude_review, review_note
@@ -71,8 +76,9 @@ def compare_report(
     """Render a compact year, month or week comparison table.
 
     ``start`` may be ``None`` for the default ``years`` view, which starts at
-    the first year present in the source. In ``weeks`` mode, future weeks use
-    the event calendar and the current week also shows its expected total.
+    the first year present in the source. Future periods use the event
+    calendar, and the current period puts its expected total in brackets
+    after the actual values.
     """
     if mode not in COMPARE_MODES:
         raise ValueError(f"unknown compare mode: {mode}")
@@ -89,10 +95,9 @@ def compare_report(
         source.activities(start, end),
         include_review=include_review,
     )
-    events = (
-        source.events(start, end)
-        if mode == "weeks"
-        else None
+    events = source.events(
+        start,
+        max(end, compare_period_end(today, mode)),
     )
     periods = compare_periods(
         activities,
@@ -124,7 +129,7 @@ def compare_report(
         lines.append(f"\n> {note}")
 
     has_plan = any(
-        period.planned or period.current
+        period.planned or period.planned_time_s is not None
         for period in periods
     )
 
