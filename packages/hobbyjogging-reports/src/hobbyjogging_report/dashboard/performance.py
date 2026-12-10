@@ -32,7 +32,7 @@ from ..format import (
     format_vdot,
 )
 from ..execution import execution_adjusted_times
-from ..html import esc, table
+from ..html import details, esc, table
 from ..prediction_table import prediction_rows, upcoming_prediction
 from ..review import exclude_review
 
@@ -376,10 +376,13 @@ def build_performance_section(
         equivalent_html = _prediction_block(prediction, pbs)
 
         if adjusted_prediction is not None:
-            equivalent_html += _prediction_block(
-                adjusted_prediction,
-                pbs,
-                adjusted=True,
+            equivalent_html += details(
+                "Show the execution-adjusted prediction",
+                _prediction_block(
+                    adjusted_prediction,
+                    pbs,
+                    adjusted=True,
+                ),
             )
 
         equivalent_html += (

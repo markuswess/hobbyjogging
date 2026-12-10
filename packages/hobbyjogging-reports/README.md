@@ -34,6 +34,11 @@ seconds and the number of cache misses.
 
 Pages:
 
+Long tabs start with a sticky “On this page” strip. Secondary reports and
+tables — the daily log, the Compare year/month tables, sickness and readiness
+notes, the adjusted prediction table and the gear item tables — fold behind a
+summary, so the headline stays visible.
+
 - `index.html` — a 7/42/182-day EWMA overview (weekly equivalents of runs,
   cross sessions, time, km, running load, and Z3+4) plus a planned weekly
   average for

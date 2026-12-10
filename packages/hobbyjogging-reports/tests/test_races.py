@@ -921,9 +921,14 @@ class RaceReportTests(unittest.TestCase):
         self.assertIn("band ", section.pb_html)
         self.assertIn("Actual history", section.equivalent_html)
         self.assertIn(
+            "Show the execution-adjusted prediction",
+            section.equivalent_html,
+        )
+        self.assertIn(
             "Execution-adjusted HM/M history",
             section.equivalent_html,
         )
+        self.assertIn('<details class="fold">', section.equivalent_html)
         self.assertIn("Range", section.equivalent_html)
         self.assertNotIn("Riegel exponent", section.equivalent_html)
 

@@ -9,6 +9,13 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 
 ## Done
 
+- **Dashboard readability pass 4.** Analysis, Compare, Recovery,
+  Performance, Gear and NSA open with a sticky “On this page” strip and
+  anchored cards. Secondary blocks now fold behind a summary: the Overview
+  daily report, the Compare year/month tables, Recovery sickness and
+  readiness notes, the Performance execution-adjusted prediction table, and
+  the gear item activity/co-used tables.
+
 - **Dashboard readability pass 3.** Builds add a cumulative Z3+Z4 line per
   build, keep the established colours, draw newer builds on top and keep the
   legend newest-first (`charts.sh builds --metric fast`). Compare adds the
@@ -937,6 +944,9 @@ Covered now:
   the measured fallback when only one half exists, placement ordinals and
   field sizes, and the Place/AG columns in the report and Performance tab;
 - the Docs page render (README content present, nav marks Docs active);
+- long-tab navigation: the sticky index links and card anchors on Analysis,
+  Compare, Recovery, Performance, Gear and NSA, and the folded daily,
+  comparison, sickness/readiness, adjusted-prediction and gear-item blocks;
 - the race chart line passes through the reference race and matches the
   equivalent-time table at every standard distance, and the CLI `races`
   report and the Performance tab print the same predictions;

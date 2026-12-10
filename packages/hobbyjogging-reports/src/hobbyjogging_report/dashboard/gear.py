@@ -20,7 +20,7 @@ from ..analysis import (
 from ..charts import plot_devices, plot_equipment, plot_gear_mileage
 from ..command_support import activity_start
 from ..format import activity_display_name, pace
-from ..html import card, esc, link, stat_grid, table
+from ..html import card, details, esc, link, stat_grid, table
 from ..review import exclude_review
 from .paths import activity_href, gear_filename
 
@@ -183,8 +183,8 @@ def _gear_item_page(stat, detail, linked_ids) -> GearItemPage:
     body = (
         card(None, summary_html)
         + card("Mileage", chart_html)
-        + card("Activities", activities_html)
-        + card("Co-used gear", co_used_html)
+        + card(None, details("Activities", activities_html))
+        + card(None, details("Co-used gear", co_used_html))
     )
 
     if item.notes:

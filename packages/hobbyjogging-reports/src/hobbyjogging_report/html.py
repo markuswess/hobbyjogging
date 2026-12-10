@@ -201,9 +201,39 @@ def stat_grid(stats) -> str:
     return '<div class="grid">' + "".join(cards) + "</div>"
 
 
-def card(title: str | None, body: str) -> str:
+def card(
+    title: str | None,
+    body: str,
+    *,
+    anchor: str | None = None,
+) -> str:
     heading = f"<h2>{esc(title)}</h2>" if title else ""
-    return f'<section class="card">{heading}{body}</section>'
+    id_attr = f' id="{esc(anchor)}"' if anchor else ""
+
+    return f'<section class="card"{id_attr}>{heading}{body}</section>'
+
+
+def details(summary: str, body: str, *, open: bool = False) -> str:
+    """A folded secondary block; the summary stays visible."""
+    opened = " open" if open else ""
+
+    return (
+        f'<details class="fold"{opened}>'
+        f"<summary>{esc(summary)}</summary>{body}</details>"
+    )
+
+
+def section_index(items: tuple[tuple[str, str], ...]) -> str:
+    """A compact, sticky jump list for a long tab."""
+    links = "".join(
+        f'<a href="#{esc(anchor)}">{esc(label)}</a>'
+        for anchor, label in items
+    )
+
+    return (
+        '<nav class="page-toc" aria-label="On this page">'
+        f"<span>On this page</span>{links}</nav>"
+    )
 
 
 def chart(body: str) -> str:
@@ -373,6 +403,31 @@ pre.description {
 .toc h3 { margin-top: 14px; }
 .toc ul { columns: 2; margin: 6px 0 0 20px; padding: 0; }
 .toc li { break-inside: avoid; margin: 3px 0; }
+.page-toc {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 0 0 18px;
+  padding: 8px 0;
+  background: #f6f7f9;
+  border-bottom: 1px solid #e4e7eb;
+  font-size: 0.88rem;
+}
+.page-toc span { color: #616e7c; font-weight: 600; }
+.page-toc a { color: #1769aa; text-decoration: none; }
+.page-toc a:hover { text-decoration: underline; }
+details.fold { margin: 8px 0; }
+details.fold summary {
+  cursor: pointer;
+  color: #1769aa;
+  font-weight: 600;
+  padding: 4px 0;
+}
+details.fold summary:hover { text-decoration: underline; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 @media (max-width: 800px) { .split { grid-template-columns: 1fr; } }
 footer {

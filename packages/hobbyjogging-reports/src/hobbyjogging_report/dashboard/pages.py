@@ -18,9 +18,18 @@ from ..format import (
     pace,
     sport_label,
 )
-from ..charts import plot_overview, plot_recovery, plot_weight
-from ..html import card, chart, esc, link, page, stat_grid, table
-from ..model import RecoveryPoint, Vo2maxPoint, WeightPoint
+from ..charts import plot_overview
+from ..html import (
+    card,
+    chart,
+    details,
+    esc,
+    link,
+    page,
+    stat_grid,
+    table,
+)
+from ..model import Vo2maxPoint
 from ..planned import match_planned_events
 from .paths import (
     activity_filename,
@@ -28,15 +37,19 @@ from .paths import (
     event_filename,
     event_href,
 )
-from .analysis import AnalysisSection
 from .builds import BuildCard, BuildsSection
-from .compare import CompareSection
 from .docs import DocsSection
-from .gear import GearItemPage, GearSection
-from .performance import PerformanceSection
+from .gear import GearItemPage
 from .lab import LabSection
 from .health import DataHealth, banner
-from .nsa import NsaSection
+from .tab_pages import (
+    analysis_page,
+    compare_page,
+    gear_page,
+    nsa_page,
+    performance_page,
+    recovery_page,
+)
 from ..zone_groups import ZoneGroupSeries
 
 
@@ -113,7 +126,13 @@ def overview_page(
         card(None, f'<div class="report">{overview_html}</div>')
         + card("Overview", volume_html)
         + card(None, f'<div class="report">{weekly_html}</div>')
-        + card(None, f'<div class="report">{daily_html}</div>')
+        + card(
+            None,
+            details(
+                "Daily training report",
+                f'<div class="report">{daily_html}</div>',
+            ),
+        )
         + f'<p>{link("activities.html", "All activities →")}</p>'
     )
 
@@ -285,206 +304,6 @@ def event_page(
         demo_label=demo_label,
         active="activities",
         root="../",
-    )
-
-
-def recovery_page(
-    *,
-    generated_at: str,
-    health: DataHealth,
-    include_review: bool,
-    demo_label: str | None = None,
-    points: list[RecoveryPoint],
-    report_html: str,
-    start: date,
-    end: date,
-    baseline_points: list[RecoveryPoint] | None = None,
-    periods=None,
-    sickness_html: str = "",
-    weight: list[WeightPoint] | None = None,
-) -> str:
-    if points:
-        chart_html = chart(
-            plot_recovery(
-                points,
-                output="",
-                as_html=True,
-                baseline_points=baseline_points,
-                periods=periods,
-            )
-        )
-    else:
-        chart_html = '<p class="muted">No wellness data in this window.</p>'
-
-    total_days = (end - start).days + 1
-    completeness = (
-        f"{len(points)} of {total_days} days have wellness data."
-    )
-
-    measured_weight = [
-        point for point in (weight or []) if point.weight_kg is not None
-    ]
-
-    if measured_weight:
-        weight_html = chart(
-            plot_weight(
-                weight or [],
-                "",
-                as_html=True,
-                start=start,
-                end=end,
-            )
-        ) + (
-            '<p class="muted">Measurements in the recovery window are shown, '
-            "so long gaps stay gaps; the line is the 7-day mean over measured "
-            "days. Weight is descriptive and has no readiness bands.</p>"
-        )
-    else:
-        weight_html = '<p class="muted">No weight data.</p>'
-
-    body = (
-        card(None, f'<div class="report">{report_html}</div>')
-        + card("Recovery trends", chart_html)
-        + card("Body weight", weight_html)
-        + card(None, f'<div class="report">{sickness_html}</div>')
-        + card(
-            "Data completeness",
-            f'<p class="muted">{esc(completeness)}</p>'
-            '<p class="muted">Daily values are points; lines are 7-day '
-            "calendar-day averages. Missing values are skipped.</p>"
-            '<p class="muted">Bands compare a robust 365-day baseline '
-            "(median centre, 1.4826 \u00d7 MAD spread) computed at the end "
-            "of this window: HRV is green at or above the centre, amber "
-            "within one spread below, red below that; resting HR is mirrored; "
-            "sleep is green 7\u20139 h, amber 6\u20137 h or 9\u201310 h, "
-            "red outside.</p>",
-        )
-    )
-
-    return page(
-        title=f"Recovery and Health · {start} → {end}",
-        body=body,
-        generated_at=generated_at,
-        health_html=banner(
-            health,
-            include_review=include_review,
-        ),
-        demo_label=demo_label,
-        active="recovery",
-        plotly=True,
-    )
-
-
-def nsa_page(
-    *,
-    generated_at: str,
-    health: DataHealth,
-    include_review: bool,
-    demo_label: str | None = None,
-    section: NsaSection,
-    start: date,
-    end: date,
-) -> str:
-    """Render the NSA tab: the EWMA report, the subT chart, and the report."""
-    body = (
-        card(
-            None,
-            f'<div class="report">{section.ewma_report_html}</div>',
-        )
-        + card("subT and LT1 intervals", section.subt_html)
-        + card(
-            None,
-            f'<div class="report">{section.subt_report_html}</div>',
-        )
-    )
-
-    return page(
-        title=f"NSA · {start} → {end}",
-        body=body,
-        generated_at=generated_at,
-        health_html=banner(
-            health,
-            include_review=include_review,
-        ),
-        demo_label=demo_label,
-        active="nsa",
-        plotly=True,
-    )
-
-
-def compare_page(
-    *,
-    generated_at: str,
-    health: DataHealth,
-    include_review: bool,
-    demo_label: str | None = None,
-    section: CompareSection,
-) -> str:
-    """Render the compare tab: year chart plus the year/month reports."""
-    body = (
-        card(None, section.volume_html)
-        + card(None, section.time_html)
-        + card(None, section.fast_html)
-        + card(None, section.efficiency_html)
-        + card(None, section.vo2max_html)
-        + card(None, section.threshold_html)
-        + card(None, section.pace_hr_html)
-        + card(
-            None,
-            f'<div class="report">{section.years_report_html}</div>',
-        )
-        + card(
-            None,
-            f'<div class="report">{section.months_report_html}</div>',
-        )
-    )
-
-    return page(
-        title="Compare",
-        body=body,
-        generated_at=generated_at,
-        health_html=banner(
-            health,
-            include_review=include_review,
-        ),
-        demo_label=demo_label,
-        active="compare",
-        plotly=True,
-    )
-
-
-def analysis_page(
-    *,
-    generated_at: str,
-    health: DataHealth,
-    include_review: bool,
-    demo_label: str | None = None,
-    section: AnalysisSection,
-    start: date,
-    end: date,
-) -> str:
-    """Render the analysis tab: volume, time, and load charts."""
-    body = (
-        card("Weekly running volume", section.volume_html)
-        + card("Weekly running time by pace zone", section.time_html)
-        + card("Training load and session RPE", section.load_html)
-        + card("Pace vs heart rate", section.pace_hr_html)
-        + card("VO2max methods", section.vo2max_html)
-        + card("Running streaks", section.streaks_html)
-        + card("Elevation and routes", section.elevation_html)
-    )
-
-    return page(
-        title=f"Analysis · {start} → {end}",
-        body=body,
-        generated_at=generated_at,
-        health_html=banner(
-            health,
-            include_review=include_review,
-        ),
-        demo_label=demo_label,
-        active="analysis",
-        plotly=True,
     )
 
 
@@ -684,39 +503,6 @@ def health_page(
     )
 
 
-def performance_page(
-    *,
-    generated_at: str,
-    health: DataHealth,
-    include_review: bool,
-    demo_label: str | None = None,
-    section: PerformanceSection,
-) -> str:
-    """Render race results, personal bests, upcoming races, and the fit."""
-    body = (
-        card(None, section.summary_html)
-        + card("Upcoming races", section.upcoming_html)
-        + card("Results", section.results_html)
-        + card("Personal bests", section.pbs_html)
-        + card("PB progression", section.pb_html)
-        + card("Race performance", section.chart_html)
-        + card("Race prediction", section.equivalent_html)
-    )
-
-    return page(
-        title="Performance",
-        body=body,
-        generated_at=generated_at,
-        health_html=banner(
-            health,
-            include_review=include_review,
-        ),
-        demo_label=demo_label,
-        active="performance",
-        plotly=True,
-    )
-
-
 def builds_page(
     *,
     generated_at: str,
@@ -803,38 +589,6 @@ def race_page(
         demo_label=demo_label,
         active="performance",
         root="../",
-    )
-
-
-def gear_page(
-    *,
-    generated_at: str,
-    health: DataHealth,
-    include_review: bool,
-    demo_label: str | None = None,
-    section: GearSection,
-) -> str:
-    """Render gear mileage, coverage, and retirement candidates."""
-    body = (
-        card(None, section.summary_html)
-        + card("Mileage", section.chart_html)
-        + card("Gear", section.table_html)
-        + card("Coverage", section.coverage_html)
-        + card("Devices", section.devices_html)
-        + card("Retirement candidates", section.candidates_html)
-    )
-
-    return page(
-        title="Gear",
-        body=body,
-        generated_at=generated_at,
-        health_html=banner(
-            health,
-            include_review=include_review,
-        ),
-        demo_label=demo_label,
-        active="gear",
-        plotly=True,
     )
 
 
