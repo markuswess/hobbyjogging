@@ -5,8 +5,9 @@ Updated 2026-12-09.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 17 is the small follow-up; 24 is the phone-width pass and
-25 builds every activity page with a cache.
+14 is an open idea; 17 is the small follow-up; 24 is the phone-width pass,
+25 builds every activity page with a cache, and 26 adds the zone-time and
+EWMA plots to the build pages.
 
 ## Done
 
@@ -1034,6 +1035,21 @@ source target promotes it).
       private cache.
     - **Measure**: record the full and incremental build times and the cache
       size on the real DB; the cache is gitignored/private.
+
+26. **Zone-time and EWMA plots on each marathon build page.** The single
+    build page (`build_page` / `BuildCard`) carries only the weekly volume
+    chart. Add:
+    - a second weekly chart with time in pace zones (stacked, the same zone
+      colours as the Analysis time chart), with the current and planned weeks
+      marked like the volume chart;
+    - the 7/42/182-day distance EWMAs on the volume chart, sampled at each
+      build week and labelled by the `T-…` axis (or the Analysis volume chart
+      restricted to the build window), keeping the weekly bars and the plan.
+    - **Parity**: the same data in the CLI build report or chart; a build
+      without zones still renders the volume chart.
+    - **Tests**: the page has both charts; the zone stacks match the Analysis
+      weekly numbers for the build weeks; the three EWMAs are present; the
+      current/planned weeks; a zone-less build; CLI and dashboard agree.
 
 ## Tests and docs
 
