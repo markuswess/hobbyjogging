@@ -564,8 +564,8 @@ stay compact (`1h02`).
   recent years are visible by default; older years stay in the legend and can
   be enabled there. The current year is partial and marks today. `compare
   weeks` renders the weekly table used on Overview: future weeks come from
-  the event calendar and the current week also shows its expected total
-  (done plus the remaining plan).
+  the event calendar and the current week puts its expected total (done plus
+  the remaining plan) in brackets after each actual value.
 - **classify** — Print the workout category for each activity over
   the last N days (default 30).
 - **activities** — Table of recent activities (default: last 20), with

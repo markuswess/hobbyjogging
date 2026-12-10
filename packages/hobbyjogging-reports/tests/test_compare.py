@@ -338,6 +338,12 @@ class ComparePeriodsTests(unittest.TestCase):
                 duration_s=2700,
             ),
             Event(
+                id="current-ride",
+                date=date(2026, 12, 12),
+                type="ride",
+                duration_s=3600,
+            ),
+            Event(
                 id="future-run",
                 date=date(2026, 12, 15),
                 type="run",
@@ -373,7 +379,9 @@ class ComparePeriodsTests(unittest.TestCase):
         self.assertEqual(1, current.runs)
         self.assertEqual(3600, current.run_time_s)
         self.assertEqual(3, current.planned_runs)
+        self.assertEqual(1, current.planned_cross_sessions)
         self.assertEqual(8100, current.planned_time_s)
+        self.assertEqual(3600, current.planned_cross_time_s)
         self.assertEqual(23000, current.planned_distance_m)
 
         future = by_label["2026-W51"]
@@ -572,18 +580,17 @@ class CompareReportTests(unittest.TestCase):
         )
 
         self.assertIn("# Training Comparison by Week", report)
-        self.assertIn("| Planned total |", report)
         self.assertIn(
-            "| 2026-W51 * | 1 | 1 | 1h00 | 1h00 | 12.0 | - | - | - | - | - |",
+            "| 2026-W51 * | 1 | 1 | 1h00 | 1h00 | 12.0 | - | - | - | - |",
             report,
         )
         self.assertIn(
-            "| 2026-W50 (current) | 1 | 0 | 1h00 | - | 10.0 | "
-            "6:00/km | - | - | - | 3 · 2h15 · 23.0 |",
+            "| 2026-W50 (current) | 1 (3) | 0 | 1h00 (2h15) | - | "
+            "10.0 (23.0) | 6:00/km | - | - | - |",
             report,
         )
         self.assertIn(
-            "| 2026-W49 | 1 | 0 | 1h00 | - | 10.0 | 6:00/km | - | - | - | - |",
+            "| 2026-W49 | 1 | 0 | 1h00 | - | 10.0 | 6:00/km | - | - | - |",
             report,
         )
         self.assertLess(

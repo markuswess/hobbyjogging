@@ -51,15 +51,12 @@ def _all_years_start(source: DataSource, end: date) -> date:
     return min(date(first.year, 1, 1), end)
 
 
-def _planned_total_cell(period) -> str:
-    if period.planned_time_s is None:
-        return "-"
+def _bracket(actual: str, actual_value, planned_value, formatter) -> str:
+    """Append the planned total in brackets when it adds something."""
+    if planned_value is None or planned_value == actual_value:
+        return actual
 
-    return (
-        f"{period.planned_runs or 0} · "
-        f"{_time_cell(period.planned_time_s)} · "
-        f"{_km_cell(period.planned_distance_m or 0)}"
-    )
+    return f"{actual} ({formatter(planned_value)})"
 
 
 def compare_report(
@@ -148,9 +145,6 @@ def compare_report(
         f"Steady efficiency ({STEADY_BAND_LABEL})",
     ]
 
-    if mode == "weeks":
-        headers.append("Planned total")
-
     lines.extend([
         "",
         "| " + " | ".join(headers) + " |",
@@ -166,22 +160,56 @@ def compare_report(
         elif period.current:
             label += " (current)"
 
+        runs = str(period.runs)
+        cross = str(period.cross_sessions)
+        run_time = _time_cell(period.run_time_s)
+        cross_time = _time_cell(period.cross_time_s)
+        run_km = _km_cell(period.run_distance_m)
+
+        if period.current:
+            runs = _bracket(
+                runs,
+                period.runs,
+                period.planned_runs,
+                lambda value: f"{int(value)}",
+            )
+            cross = _bracket(
+                cross,
+                period.cross_sessions,
+                period.planned_cross_sessions,
+                lambda value: f"{int(value)}",
+            )
+            run_time = _bracket(
+                run_time,
+                period.run_time_s,
+                period.planned_time_s,
+                _time_cell,
+            )
+            cross_time = _bracket(
+                cross_time,
+                period.cross_time_s,
+                period.planned_cross_time_s,
+                _time_cell,
+            )
+            run_km = _bracket(
+                run_km,
+                period.run_distance_m,
+                period.planned_distance_m,
+                _km_cell,
+            )
+
         cells = [
             label,
-            str(period.runs),
-            str(period.cross_sessions),
-            _time_cell(period.run_time_s),
-            _time_cell(period.cross_time_s),
-            _km_cell(period.run_distance_m),
+            runs,
+            cross,
+            run_time,
+            cross_time,
+            run_km,
             _pace_cell(period.pace_s_per_km),
             _hr_cell(period.avg_hr),
             _vo2max_cell(period.vo2max_garmin),
             _efficiency_cell(period.efficiency),
         ]
-
-        if mode == "weeks":
-            cells.append(_planned_total_cell(period))
-
         lines.append("| " + " | ".join(cells) + " |")
 
     return "\n".join(lines)

@@ -489,7 +489,6 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("15min", index)
             self.assertIn(">Overview</h2>", index)
             self.assertIn("Training Comparison by Week", index)
-            self.assertIn("Planned total", index)
             self.assertIn("(current)", index)
             self.assertIn("hard 7d", index)
             self.assertIn("hard 42d", index)

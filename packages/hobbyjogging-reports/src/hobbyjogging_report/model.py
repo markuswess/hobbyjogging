@@ -187,7 +187,9 @@ class ComparePeriod:
     planned: bool = False
     current: bool = False
     planned_runs: int | None = None
+    planned_cross_sessions: int | None = None
     planned_time_s: float | None = None
+    planned_cross_time_s: float | None = None
     planned_distance_m: float | None = None
 
 

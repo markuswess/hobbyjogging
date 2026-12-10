@@ -277,7 +277,14 @@ def compare_periods(
                     vo2max_garmin=vo2max,
                     current=True,
                     planned_runs=row["runs"] + int(plan["runs"]),
+                    planned_cross_sessions=(
+                        row["cross_sessions"]
+                        + int(plan["cross_sessions"])
+                    ),
                     planned_time_s=row["run_time_s"] + plan["run_time_s"],
+                    planned_cross_time_s=(
+                        row["cross_time_s"] + plan["cross_time_s"]
+                    ),
                     planned_distance_m=(
                         row["run_distance_m"] + plan["run_distance_m"]
                     ),
