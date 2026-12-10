@@ -187,6 +187,7 @@ class PeriodBandTests(unittest.TestCase):
             ),
         )
         self.assertIn('"text":"Base"', html)
+        self.assertIn('"name":"period-label"', html)
 
     def test_one_day_period_is_a_thin_band_and_others_are_filtered(self):
         data = [(date(2026, 1, 5), 30.0)]

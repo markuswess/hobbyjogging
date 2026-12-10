@@ -12,6 +12,7 @@ from .assets import CSS, MORE_NAV, NAV, REPO_URL
 from .scripts import (
     CROSSHAIR_JS,
     NAV_JS,
+    RESPONSIVE_JS,
     STICKY_JS,
     THEME_JS,
     THEME_PREPAINT_JS,
@@ -370,6 +371,7 @@ def page(
     sticky_script = f"<script>{STICKY_JS}</script>"
     nav_script = f"<script>{NAV_JS}</script>"
     toc_script = f"<script>{TOC_JS}</script>"
+    responsive_script = f"<script>{RESPONSIVE_JS}</script>"
     theme_script = f"<script>{THEME_JS}</script>"
     demo_banner = (
         f'<div class="demo-banner">{esc(demo_label)}</div>'
@@ -407,6 +409,7 @@ def page(
 {sticky_script}
 {nav_script}
 {toc_script}
+{responsive_script}
 {theme_script}
 <footer>Generated {esc(generated_at)}</footer>
 </main>

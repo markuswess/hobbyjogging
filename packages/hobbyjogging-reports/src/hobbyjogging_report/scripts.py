@@ -297,6 +297,15 @@ TOC_JS = """
     if (link) {
       link.classList.add("active");
       link.setAttribute("aria-current", "location");
+
+      var tocRect = toc.getBoundingClientRect();
+      var linkRect = link.getBoundingClientRect();
+
+      if (linkRect.left < tocRect.left) {
+        toc.scrollLeft -= tocRect.left - linkRect.left + 8;
+      } else if (linkRect.right > tocRect.right) {
+        toc.scrollLeft += linkRect.right - tocRect.right + 8;
+      }
     }
 
     current = link;
@@ -363,6 +372,116 @@ TOC_JS = """
   window.addEventListener("resize", schedule);
   document.addEventListener("change", schedule);
   document.addEventListener("toggle", schedule, true);
+  update();
+})();
+"""
+
+# Hide dense period labels and widen the legend columns on narrow screens.
+RESPONSIVE_JS = """
+(function () {
+  "use strict";
+
+  var NARROW = 640;
+  var frame = null;
+
+  function setup(plot) {
+    if (plot.__responsive) {
+      return;
+    }
+
+    var legend = plot.layout && plot.layout.legend;
+
+    plot.__responsive = {
+      entrywidth: legend && legend.entrywidth !== undefined
+        ? legend.entrywidth
+        : 0,
+      entrywidthmode: legend && legend.entrywidthmode
+        ? legend.entrywidthmode
+        : "fraction",
+      fontsize: legend && legend.font && legend.font.size
+        ? legend.font.size
+        : null,
+      hasLegend: !!legend,
+      narrow: null
+    };
+  }
+
+  function update() {
+    var narrow = window.innerWidth < NARROW;
+    var plots = document.querySelectorAll(".js-plotly-plot");
+
+    for (var i = 0; i < plots.length; i += 1) {
+      var plot = plots[i];
+
+      setup(plot);
+
+      if (plot.__responsive.narrow === narrow) {
+        continue;
+      }
+
+      if (!narrow && plot.__responsive.narrow === null) {
+        plot.__responsive.narrow = narrow;
+        continue;
+      }
+
+      var update = {};
+      var changed = false;
+      var annotations = plot.layout && plot.layout.annotations;
+
+      if (annotations) {
+        var next = JSON.parse(JSON.stringify(annotations));
+        var labels = false;
+
+        for (var j = 0; j < next.length; j += 1) {
+          if (next[j].name === "period-label") {
+            next[j].visible = !narrow;
+            labels = true;
+          }
+        }
+
+        if (labels) {
+          update["annotations"] = next;
+          changed = true;
+        }
+      }
+
+      if (plot.__responsive.hasLegend) {
+        update["legend.entrywidth"] = narrow
+          ? 0.5
+          : plot.__responsive.entrywidth;
+        update["legend.entrywidthmode"] = narrow
+          ? "fraction"
+          : plot.__responsive.entrywidthmode;
+
+        if (plot.__responsive.fontsize) {
+          update["legend.font.size"] = narrow
+            ? 9
+            : plot.__responsive.fontsize;
+        }
+
+        changed = true;
+      }
+
+      plot.__responsive.narrow = narrow;
+
+      if (changed && window.Plotly) {
+        window.Plotly.relayout(plot, update);
+      }
+    }
+  }
+
+  function schedule() {
+    if (frame !== null) {
+      return;
+    }
+
+    frame = window.requestAnimationFrame(function () {
+      frame = null;
+      update();
+    });
+  }
+
+  window.addEventListener("resize", schedule);
   update();
 })();
 """

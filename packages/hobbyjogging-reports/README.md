@@ -54,6 +54,12 @@ is no flash. The page chrome uses one set of CSS variables with a muted dark
 palette, every Plotly chart is relaid out to the matching paper/plot/font/grid
 colours, and printing forces the light palette. The CLI reports are unchanged.
 
+On a phone the header navigation and the sticky page index scroll sideways,
+the active index link scrolls itself into view, the glance and filter controls
+stack into one column, and tables tighten their padding while keeping the
+frozen first column. Dense season/period labels are hidden on narrow charts
+and the legends reflow to two columns; the layout is checked at 390 px width.
+
 - `index.html` — an at-a-glance strip (this week's done/planned
   km/time/Z3+Z4/load with progress bars, next week's planned totals, and the
   7-day resting HR, HRV, sleep and weight averages; the week boxes link to

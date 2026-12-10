@@ -5,11 +5,17 @@ Updated 2026-12-09.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 17 is the small follow-up; 24 is the phone-width pass,
-25 builds every activity page with a cache, and 26 adds the zone-time and
-EWMA plots to the build pages.
+14 is an open idea; 17 is the small follow-up; 25 builds every activity page
+with a cache, and 26 adds the zone-time and EWMA plots to the build pages.
 
 ## Done
+
+- **Dashboard phone-width pass.** On narrow screens the header nav and sticky
+  page index scroll horizontally, the index follows the active link into
+  view, the glance drops to one column, filters stack, tables tighten and
+  keep their frozen first column, dense chart period labels hide, and chart
+  legends reflow to two columns. Checked at 390 px across Overview, Analysis
+  and Activities.
 
 - **Analysis Training/Trends switch.** Analysis opens on Training (volume,
   time by zone, load/RPE); a CSS-only switch shows Trends (pace/HR, VO2max,
@@ -869,9 +875,9 @@ primary/secondary role, so the item page names the other gear; exposing
 Numbers are stable identifiers and are not reused:
 `docs/ARCHITECTURE.md` and the import queue point at "reports item 15", so a
 finished item leaves its number empty instead of shifting every later
-pointer. Items 1, 4, 5, 6, 13, 15, 16, 18, 19, 21, 22 and 23 are such gaps
-(6: the social-text policy is settled in `AGENTS.md` — social-only unless a
-source target promotes it).
+pointer. Items 1, 4, 5, 6, 13, 15, 16, 18, 19, 21, 22, 23 and 24 are such
+gaps (6: the social-text policy is settled in `AGENTS.md` — social-only unless
+a source target promotes it).
 
 2. **Route grouping.** Group activities by route so pace, HR and efficiency
    compare like-for-like, with a route page listing its best efforts. The
@@ -1014,14 +1020,6 @@ source target promotes it).
       `ARCHITECTURE.md`; the private TODO points at the file instead of keeping
       a second list.
 
-24. **Phone-width responsive pass.** The sticky header, the sticky “On this
-    page” strip, the four-column glance, the wide tables and the chart legends
-    are still desktop-first. Keep the sticky controls usable on a phone,
-    collapse the glance and multi-panel layouts to one column, let tables and
-    long labels scroll or wrap without clipping, and check the result at
-    360–420 px. Accept when every tab can be read and its controls reached
-    without horizontal page scroll; the CLI reports are unchanged.
-
 25. **Every activity page, with a build cache.** The dashboard writes activity
     pages only for the recent list (`detail_ids`, ~50), while the charts and
     tables reach back years; item 10's clickable points need a page for every
@@ -1106,6 +1104,8 @@ Covered now:
 - the Auto/light/dark theme cycle, the pre-paint script, the light/dark
   variables, the Plotly relayout and halo restyle hooks, and the light print
   palette;
+- the phone-width layout: the scrolling header and page index, one-column
+  glance, stacked filters, hidden dense period labels and wrapped legends;
 - the race chart line passes through the reference race and matches the
   equivalent-time table at every standard distance, and the CLI `races`
   report and the Performance tab print the same predictions;

@@ -560,6 +560,7 @@ def _period_bands(
                 "showarrow": False,
                 "xanchor": "left",
                 "yanchor": "top",
+                "name": "period-label",
                 "font": {"size": 10, "color": PERIOD_LABEL_COLOR},
             }
             if row is None:

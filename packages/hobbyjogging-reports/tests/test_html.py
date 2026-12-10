@@ -197,6 +197,25 @@ class PageThemeTests(unittest.TestCase):
         self.assertIn(".page-toc a.active", html)
         self.assertIn('querySelector(".page-toc")', html)
         self.assertIn('setAttribute("aria-current", "location")', html)
+        self.assertIn("toc.scrollLeft", html)
+
+    def test_phone_layout_keeps_controls_usable(self):
+        html = self.render()
+
+        self.assertIn("@media (max-width: 800px)", html)
+        self.assertIn("@media (max-width: 600px)", html)
+        self.assertIn("overflow-x: auto", html)
+        self.assertIn("flex-wrap: nowrap", html)
+        self.assertIn("position: fixed", html)
+        self.assertIn(".grid.cols-4 { grid-template-columns: 1fr; }", html)
+
+    def test_narrow_screens_hide_dense_chart_labels(self):
+        html = self.render(plotly=True)
+
+        self.assertIn("window.innerWidth < NARROW", html)
+        self.assertIn("var NARROW = 640;", html)
+        self.assertIn('next[j].name === "period-label"', html)
+        self.assertIn("legend.entrywidth", html)
 
 
 class PageNavTests(unittest.TestCase):
