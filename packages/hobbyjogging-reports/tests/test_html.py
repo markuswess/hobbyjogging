@@ -5,6 +5,7 @@ from hobbyjogging_report.html import (
     collapse_tables,
     markdown_to_html,
     page,
+    section_index,
     table,
 )
 
@@ -101,6 +102,19 @@ class TableTests(unittest.TestCase):
         self.assertIn("<span class=\"less\">Show fewer</span>", html)
 
 
+class SectionIndexTests(unittest.TestCase):
+
+    def test_index_links_and_a_top_link(self):
+        html = section_index((("alpha", "Alpha"), ("beta", "Beta")))
+
+        self.assertIn('href="#alpha"', html)
+        self.assertIn('href="#beta"', html)
+        self.assertIn(
+            '<a class="toc-top" href="#main-content">Top</a>',
+            html,
+        )
+
+
 class PageThemeTests(unittest.TestCase):
 
     def render(self, *, plotly: bool = False) -> str:
@@ -176,6 +190,13 @@ class PageThemeTests(unittest.TestCase):
         self.assertIn("th:first-child", html)
         self.assertIn("position: sticky", html)
         self.assertIn("box-shadow: 1px 0 0 var(--border);", html)
+
+    def test_page_carries_the_toc_scrollspy(self):
+        html = self.render()
+
+        self.assertIn(".page-toc a.active", html)
+        self.assertIn('querySelector(".page-toc")', html)
+        self.assertIn('setAttribute("aria-current", "location")', html)
 
 
 class PageNavTests(unittest.TestCase):

@@ -8,16 +8,14 @@ from html import escape
 
 import markdown
 
-from .assets import (
-    CSS,
+from .assets import CSS, MORE_NAV, NAV, REPO_URL
+from .scripts import (
     CROSSHAIR_JS,
-    MORE_NAV,
-    NAV,
     NAV_JS,
-    REPO_URL,
     STICKY_JS,
     THEME_JS,
     THEME_PREPAINT_JS,
+    TOC_JS,
 )
 
 
@@ -312,7 +310,8 @@ def section_index(items: tuple[tuple[str, str], ...]) -> str:
 
     return (
         '<nav class="page-toc" aria-label="On this page">'
-        f"<span>On this page</span>{links}</nav>"
+        f'<span>On this page</span>{links}'
+        '<a class="toc-top" href="#main-content">Top</a></nav>'
     )
 
 
@@ -370,6 +369,7 @@ def page(
     )
     sticky_script = f"<script>{STICKY_JS}</script>"
     nav_script = f"<script>{NAV_JS}</script>"
+    toc_script = f"<script>{TOC_JS}</script>"
     theme_script = f"<script>{THEME_JS}</script>"
     demo_banner = (
         f'<div class="demo-banner">{esc(demo_label)}</div>'
@@ -406,6 +406,7 @@ def page(
 {crosshair_script}
 {sticky_script}
 {nav_script}
+{toc_script}
 {theme_script}
 <footer>Generated {esc(generated_at)}</footer>
 </main>

@@ -35,7 +35,8 @@ seconds and the number of cache misses.
 Pages:
 
 The tab bar sticks to the top, and long tabs start with a sticky “On this
-page” strip below it. Data Health, Lab and Docs sit behind a “More” menu in
+page” strip below it; the strip marks the section currently in view and ends
+with a “Top” link. Data Health, Lab and Docs sit behind a “More” menu in
 the header, keeping the primary tabs on one row. Wide tables keep their first
 column fixed while the rest scrolls sideways. Secondary reports and tables —
 the daily log, the Compare year/month tables, sickness and readiness notes,

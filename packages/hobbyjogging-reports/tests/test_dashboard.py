@@ -696,6 +696,10 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn('class="page-toc"', analysis)
             self.assertIn('id="analysis-volume"', analysis)
             self.assertIn('href="#analysis-vo2max"', analysis)
+            self.assertIn(
+                '<a class="toc-top" href="#main-content">Top</a>',
+                analysis,
+            )
             self.assertNotIn("subT and LT1 intervals", analysis)
             self.assertEqual(5, analysis.count("Plotly.newPlot"))
 

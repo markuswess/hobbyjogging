@@ -14,7 +14,8 @@ EWMA plots to the build pages.
 - **Dashboard readability pass 14.** The weekly comparison, marathon-builds,
   gear-coverage, route-difficulty and Data Health coverage tables preview 10
   rows before the same toggle. Wide tables freeze their first column while
-  scrolling sideways. The NSA subT report folds behind a summary, and Data
+  scrolling sideways. The sticky page index marks the section in view and
+  adds a “Top” link. The NSA subT report folds behind a summary, and Data
   Health, Lab and Docs move into a header “More” menu so the primary tabs stay
   on one row.
 
@@ -1072,9 +1073,10 @@ Covered now:
   the measured fallback when only one half exists, placement ordinals and
   field sizes, and the Place/AG columns in the report and Performance tab;
 - the Docs page render (README content present, nav marks Docs active);
-- long-tab navigation: the sticky index links and card anchors on Analysis,
-  Compare, Recovery, Performance, Gear and NSA, and the folded daily,
-  comparison, sickness/readiness, adjusted-prediction and gear-item blocks;
+- long-tab navigation: the sticky index links, the active-section marker and
+  “Top” link, and the card anchors on Analysis, Compare, Recovery,
+  Performance, Gear and NSA, and the folded daily, comparison,
+  sickness/readiness, adjusted-prediction and gear-item blocks;
 - dashboard density: the standard chart heights and legend font, the
   Activities column toggle keeping every row and link, and the one-line
   health banner linked to the full Data Health tab;
