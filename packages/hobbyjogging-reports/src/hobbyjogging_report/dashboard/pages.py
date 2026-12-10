@@ -424,6 +424,7 @@ def compare_page(
     body = (
         card(None, section.volume_html)
         + card(None, section.time_html)
+        + card(None, section.fast_html)
         + card(None, section.efficiency_html)
         + card(None, section.vo2max_html)
         + card(None, section.threshold_html)
@@ -729,6 +730,7 @@ def builds_page(
         card("Comparison", section.summary_html)
         + card("Mileage", section.volume_html)
         + card("Time", section.time_html)
+        + card("Fast", section.fast_html)
     )
 
     return page(

@@ -10,7 +10,7 @@ from hobbyjogging_core.classify import classify
 from hobbyjogging_core.model import Activity, Event
 
 from .common import RUN_TYPES, week_start
-from .zones import normalized_zone_times
+from .zones import activity_fast_s
 from .planned import (
     match_planned_events,
     weekly_planned_distance,
@@ -74,18 +74,6 @@ class MarathonBuild:
     key_sessions: list[BuildSession] = field(default_factory=list)
 
 
-def _fast_seconds(activity: Activity, zone_config=None) -> float:
-    """Seconds in Z3+Z4, normalized through the activity's zone config."""
-    kind = "hr" if activity.type == "trail_run" else "pace"
-    zones = normalized_zone_times(
-        activity,
-        4,
-        kind=kind,
-        zone_config=zone_config,
-    )
-    return float(sum(zones[2:4]))
-
-
 def _quality_session(activity: Activity) -> bool:
     """A quality session, with race support/warm-ups left out."""
     category = classify(activity)
@@ -133,7 +121,7 @@ def _actual_weeks(
                     activity.duration_s or 0 for activity in chunk
                 ),
                 fast_s=sum(
-                    _fast_seconds(activity, zone_config)
+                    activity_fast_s(activity, zone_config=zone_config)
                     for activity in chunk
                 ),
                 quality=sum(
@@ -313,9 +301,9 @@ def build_metric_series(
 ]:
     """Weekly actual and planned values for one metric.
 
-    ``volume`` is kilometres per week, ``time`` is hours per week. Planned
-    weeks without a value for the metric are skipped rather than plotted as
-    zero.
+    ``volume`` is kilometres per week, ``time`` is hours per week and
+    ``fast`` is hours in Z3+Z4 per week. Planned weeks without a value for
+    the metric are skipped rather than plotted as zero.
     """
     if metric == "time":
         actual_value = lambda week: week.time_s / 3600
@@ -326,6 +314,12 @@ def build_metric_series(
     elif metric == "volume":
         actual_value = lambda week: week.distance_km
         planned_value = lambda week: week.planned_distance_km
+    elif metric == "fast":
+        actual_value = lambda week: week.fast_s / 3600
+        planned_value = lambda week: (
+            None if week.planned_fast_s is None
+            else week.planned_fast_s / 3600
+        )
     else:
         raise ValueError(f"unknown build metric: {metric}")
 
@@ -365,6 +359,12 @@ def build_cumulative_series(
     elif metric == "volume":
         actual_value = lambda week: week.distance_km
         planned_value = lambda week: week.planned_distance_km
+    elif metric == "fast":
+        actual_value = lambda week: week.fast_s / 3600
+        planned_value = lambda week: (
+            None if week.planned_fast_s is None
+            else week.planned_fast_s / 3600
+        )
     else:
         raise ValueError(f"unknown build metric: {metric}")
 

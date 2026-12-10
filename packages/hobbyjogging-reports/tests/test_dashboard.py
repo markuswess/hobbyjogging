@@ -434,6 +434,10 @@ class DashboardBuildTests(unittest.TestCase):
             )
         self.assertIn("Cumulative mileage by build", section.volume_html)
         self.assertIn("Cumulative time by build", section.time_html)
+        self.assertIn(
+            "Cumulative fast running by build",
+            section.fast_html,
+        )
 
         report = marathon_builds_report(
             FakeSource([marathon], events=[upcoming]),
@@ -666,6 +670,7 @@ class DashboardBuildTests(unittest.TestCase):
             compare = (target / "compare.html").read_text()
             self.assertIn('href="compare.html" class="active"', compare)
             self.assertIn("Year comparison", compare)
+            self.assertIn("Z3+Z4 time", compare)
             self.assertIn("2026 planned", compare)
             self.assertIn("Garmin running VO2max by year", compare)
             self.assertIn("Pace vs heart rate by year", compare)
@@ -766,6 +771,7 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("Mileage", builds)
             self.assertIn("Cumulative mileage by build", builds)
             self.assertIn("Cumulative time by build", builds)
+            self.assertIn("Cumulative fast running by build", builds)
             self.assertIn('href="build/2026-12-19.html"', builds)
             self.assertIn("Plotly.newPlot", builds)
             self.assertTrue((target / "build" / "2026-12-19.html").exists())

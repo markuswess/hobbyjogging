@@ -9,6 +9,13 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 
 ## Done
 
+- **Dashboard readability pass 3.** Builds add a cumulative Z3+Z4 line per
+  build, keep the established colours, draw newer builds on top and keep the
+  legend newest-first (`charts.sh builds --metric fast`). Compare adds the
+  same era-correct Z3+Z4 EWMA: actual years plus a dashed projection where
+  the event calendar carries zone times (`compare-chart --metric fast`). The
+  per-activity fast seconds are shared through `activity_fast_s`.
+
 - **Dashboard readability pass 2.** Upcoming races show the current finish
   prediction and `/km` pace in the Performance tab and the `races` report;
   PB progression adds faint corrected-race dots; the race chart drops trail
@@ -971,6 +978,9 @@ Covered now:
   a matching activity exists, the planned run/cross totals and the
   newest-first rows; the current month/year brackets and future planned
   months/years when the range extends past today;
+- fast time: Z3+Z4 seconds through each activity's zone config, the build
+  cumulative fast series, newest build lines on top, and the compare fast
+  EWMA with the event-zone projection;
 - marathon builds: key long runs/quality sessions and planned sessions, the
   metric series matching the weeks, the cumulative mileage/time comparison
   (including flat empty weeks and the plan continuing from the last actual

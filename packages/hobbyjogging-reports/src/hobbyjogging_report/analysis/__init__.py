@@ -193,6 +193,7 @@ from .vo2max import (
     vo2max_samples,
 )
 from .zones import (
+    activity_fast_s,
     daily_planned_zone_time,
     normalized_zone_times,
     daily_run_time,
@@ -250,6 +251,7 @@ __all__ = [
     "WEIGHT_WINDOW_DAYS",
     "YearCoverage",
     "activity_efficiency",
+    "activity_fast_s",
     "activity_sort_key",
     "aggregate_efficiency",
     "average_warmup_days",

@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from hobbyjogging_core.model import (
     ActivityWeather,
     Event,
+    EventZoneTime,
     Lap,
     RaceResult as OfficialRaceResult,
     WellnessDay,
@@ -14,7 +15,10 @@ from hobbyjogging_report.analysis import (
     compare_year_ewma,
     compare_year_planned_ewma,
 )
-from hobbyjogging_report.analysis.compare import EFFICIENCY_MIN_RUNS
+from hobbyjogging_report.analysis.compare import (
+    EFFICIENCY_MIN_RUNS,
+    _daily_metric,
+)
 from hobbyjogging_report.compare import compare_report
 from hobbyjogging_report.dashboard.compare import build_compare_section
 from support import FakeSource, activity_factory
@@ -876,6 +880,65 @@ class CompareYearEwmaTests(unittest.TestCase):
 
         self.assertAlmostEqual(jan1, points[date(2026, 1, 1)])
         self.assertAlmostEqual(jan2, points[date(2026, 1, 2)])
+
+    def test_fast_metric_sums_z3_and_z4_hours(self):
+        activities = [
+            activity(
+                id="a",
+                date=date(2026, 1, 2),
+                duration_s=2400,
+                pace_zone_times=[600, 300, 900, 600],
+            )
+        ]
+
+        daily = dict(
+            _daily_metric(
+                activities,
+                "fast",
+                date(2026, 1, 1),
+                date(2026, 1, 3),
+            )
+        )
+
+        self.assertAlmostEqual(1500 / 3600, daily[date(2026, 1, 2)])
+        self.assertEqual(0.0, daily[date(2026, 1, 1)])
+
+    def test_fast_projection_uses_event_zones(self):
+        today = date(2026, 1, 3)
+        activities = [
+            activity(
+                id="a",
+                date=date(2026, 1, 1),
+                duration_s=2400,
+                pace_zone_times=[600, 300, 900, 600],
+            )
+        ]
+        events = [
+            Event(
+                id="hard",
+                date=date(2026, 1, 4),
+                type="run",
+                zone_kind="pace",
+                zone_times=[
+                    EventZoneTime("Z1", 600, 1),
+                    EventZoneTime("Z2", 600, 2),
+                    EventZoneTime("Z3", 900, 3),
+                    EventZoneTime("Z4", 600, 4),
+                ],
+            )
+        ]
+
+        projection = dict(
+            compare_year_planned_ewma(
+                activities,
+                events,
+                "fast",
+                42,
+                today=today,
+            )[0][1]
+        )
+
+        self.assertGreater(projection[date(2026, 1, 4)], 0)
 
     def test_each_year_starts_where_the_previous_one_ended(self):
         activities = [

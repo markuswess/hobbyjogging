@@ -684,6 +684,7 @@ class DemoGeneratorTests(unittest.TestCase):
                 "compare.html": (
                     "Compare",
                     "Year comparison",
+                    "Z3+Z4 time",
                     "Threshold and official race pace",
                     "Official race pace",
                     "Race 60 min pace",
@@ -707,6 +708,7 @@ class DemoGeneratorTests(unittest.TestCase):
                     "Mileage",
                     "Cumulative mileage by build",
                     "Cumulative time by build",
+                    "Cumulative fast running by build",
                     "First Marathon",
                 ),
                 "gear.html": (

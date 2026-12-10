@@ -701,7 +701,13 @@ def run_compare_chart(
             today,
             fallback=None,
         ),
+        zone_config=source.zone_config,
     )
+
+    label = {
+        "fast": "Z3+Z4 time",
+        "load": "running load",
+    }.get(metric, metric)
 
     path = plot_compare(
         series,
@@ -713,9 +719,7 @@ def run_compare_chart(
             f"Year comparison — steady efficiency "
             f"({STEADY_BAND_LABEL}), {window}-day EWMA"
             if metric == "efficiency"
-            else f"Year comparison — "
-            f"{'running ' if metric == 'load' else ''}"
-            f"{metric}, {window}-day EWMA"
+            else f"Year comparison — {label}, {window}-day EWMA"
         ),
         planned_series=compare_year_planned_ewma(
             activities,
@@ -723,6 +727,7 @@ def run_compare_chart(
             metric,
             window,
             today=today,
+            zone_config=source.zone_config,
         ),
     )
     print(path)

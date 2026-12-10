@@ -116,11 +116,12 @@ def plot_compare(
     ylabels = {
         "volume": "km / week",
         "time": "hours / week",
+        "fast": "Z3+Z4 hours / week",
         "load": "running load / day",
         "runs": "runs / day",
         "efficiency": f"m / excess beat (steady {STEADY_BAND_LABEL})",
     }
-    scale = 7.0 if metric in ("volume", "time") else 1.0
+    scale = 7.0 if metric in ("volume", "time", "fast") else 1.0
     planned_series = planned_series or []
     planned_by_year = dict(planned_series)
     all_years = sorted(

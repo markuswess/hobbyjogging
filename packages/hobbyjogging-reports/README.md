@@ -98,10 +98,11 @@ Pages:
   `subT Report` over the last year. The report's long per-category tables
   collapse past 20 rows like the activities log (the summary stays open);
   sessions read newest first.
-- `compare.html` — volume (km/week), time (hours/week), and efficiency EWMA lines
-  per calendar year over a fixed Jan–Dec axis (`--compare-window`, default
-  182), with dashed projected volume/time lines that follow actual values
-  through today and then the plan, a Garmin running VO2max line plot with one
+- `compare.html` — volume (km/week), time (hours/week), Z3+Z4 time
+  (hours/week), and efficiency EWMA lines per calendar year over a fixed
+  Jan–Dec axis (`--compare-window`, default 182), with dashed projected
+  volume/time/Z3+Z4 lines that follow actual values through today and then
+  the plan, a Garmin running VO2max line plot with one
   raw value per activity, a threshold chart with LTHR, max HR, the
   threshold-pace steps and actual plus execution-adjusted race paces and
   their 60 min equivalents, a pace-vs-heart-rate scatter
@@ -148,14 +149,14 @@ Pages:
   Results and PBs link to per-race pages with splits and execution details.
 - `builds.html` (Builds) — the marathon-build comparison table (the 18 weeks
   before each marathon side by side, newest and planned builds first), plus
-  one cumulative mileage and one cumulative time plot with a line per build;
-  planned weeks are dashed open markers and the current week adds its
-  remaining plan, including today until that session is logged. Every build
-  column links to `build/<date>.html`, which carries that build's weekly
-  chart, its actual-versus-planned week table and its key long-run and
-  quality sessions. `reports.sh marathon-builds` renders the overview table,
-  `reports.sh marathon-build DATE` one build, and `./charts.sh builds` the
-  comparison (`--metric time`, `--build DATE`).
+  cumulative mileage, time and Z3+Z4 plots with a line per build; planned
+  weeks are dashed open markers, the current week adds its remaining plan
+  (today until logged), and newer build lines draw on top while the legend
+  stays newest-first. Every build column links to `build/<date>.html`, which
+  carries that build's weekly chart, its actual-versus-planned week table and
+  its key long-run and quality sessions. `reports.sh marathon-builds` renders
+  the overview table, `reports.sh marathon-build DATE` one build, and
+  `./charts.sh builds` the comparison (`--metric time|fast`, `--build DATE`).
 - `gear.html` (Gear) — gear mileage bars in one panel per category (shoes,
   bikes, other) with its own km axis, target markers and faded retired
   bars, one table
@@ -529,10 +530,11 @@ stay compact (`1h02`).
   Both use the official distance/time when the race result supplies both,
   and their hover shows the official race title when it differs from the
   activity title.
-- **builds** — the Builds tab's cumulative mileage or time comparison, one
-  line per marathon build over the shared T-17 … T-0 weeks; planned weeks are
-  dashed open markers. `--metric time` switches to hours, and `--build DATE`
-  draws one build's weekly volume against its plan instead.
+- **builds** — the Builds tab's cumulative mileage, time or Z3+Z4 comparison,
+  one line per marathon build over the shared T-17 … T-0 weeks; planned weeks
+  are dashed open markers, and newer lines draw on top. `--metric time|fast`
+  switches the metric, and `--build DATE` draws one build's weekly volume
+  against its plan instead.
 - **compare-vo2max / compare-pace-hr** — the Compare tab's raw VO2max by year
   and the year-coloured pace/HR scatter.
 - **vo2max** — the Performance tab's VO2max methods chart from 2023: the
@@ -557,13 +559,14 @@ stay compact (`1h02`).
   the same fixed per-year colours and uses the same category symbols per
   point.
 - **compare** — One EWMA line per calendar year over a fixed Jan–Dec axis;
-  `--metric volume|time|load|runs|efficiency` and `--window N` (default 182)
-  choose the metric and smoothing. Each year keeps one fixed colour across
-  the compare charts, regardless of the data range. Volume is in km/week and
-  time in hours/week, matching the dedicated volume and time charts.
-  Volume and time also draw dashed projection lines for the current and
-  future years: actual values through today, then the planned events. If
-  today has no run yet, today's planned value is used. The textual
+  `--metric volume|time|fast|load|runs|efficiency` and `--window N` (default
+  182) choose the metric and smoothing. Each year keeps one fixed colour
+  across the compare charts, regardless of the data range. Volume is in
+  km/week, time in hours/week and fast in Z3+Z4 hours/week, matching the
+  dedicated charts. Volume, time and fast also draw dashed projection lines
+  for the current and future years: actual values through today, then the
+  planned events; the fast projection uses only events that carry zone
+  times. If today has no run yet, today's planned value is used. The textual
   year/month comparison reports include the period average Garmin VO2max
   for each period. The EWMA is computed over the whole history, so
   each year starts on the previous year's closing value. Only the five most

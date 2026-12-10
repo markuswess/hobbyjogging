@@ -190,7 +190,7 @@ def parse_builds_chart_args(
     parser.add_argument("--output", dest="output_option")
     parser.add_argument(
         "--metric",
-        choices=("volume", "time"),
+        choices=("volume", "time", "fast"),
         default="volume",
     )
     parser.add_argument("--build", dest="build_date", type=date_arg)

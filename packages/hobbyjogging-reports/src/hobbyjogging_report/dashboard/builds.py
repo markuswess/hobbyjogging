@@ -41,6 +41,7 @@ class BuildsSection:
     summary_html: str
     volume_html: str
     time_html: str
+    fast_html: str
     cards: tuple[BuildCard, ...]
 
 
@@ -140,8 +141,19 @@ def build_builds_section(
             "build; dashed open markers are planned weeks from the event "
             "calendar.</p>"
         )
+        fast_html = (
+            plot_build_comparison(
+                builds,
+                "",
+                metric="fast",
+                as_html=True,
+            )
+            + '<p class="muted">Cumulative Z3+Z4 time at each week, one line '
+            "per build; dashed open markers are planned weeks from the event "
+            "calendar.</p>"
+        )
     else:
-        volume_html = time_html = (
+        volume_html = time_html = fast_html = (
             f'<p class="muted">{esc(NO_BUILDS)}</p>'
         )
 
@@ -149,5 +161,6 @@ def build_builds_section(
         summary_html=summary_html,
         volume_html=volume_html,
         time_html=time_html,
+        fast_html=fast_html,
         cards=tuple(_build_card(build) for build in builds),
     )

@@ -34,6 +34,7 @@ Examples:
   ./charts.sh weight --days 90
   ./charts.sh pace-hr --days 365
   ./charts.sh compare --metric load --window 7
+  ./charts.sh compare --metric fast
   ./charts.sh equipment
   ./charts.sh equipment --item "Hoka Clifton"
   ./charts.sh devices
@@ -42,6 +43,7 @@ Examples:
   ./charts.sh pb
   ./charts.sh builds
   ./charts.sh builds --metric time
+  ./charts.sh builds --metric fast
   ./charts.sh builds --build 2027-04-11
   ./charts.sh compare-vo2max
   ./charts.sh compare-pace-hr
@@ -60,7 +62,7 @@ projections. The load, volume, and time charts also accept --base-days /
 recovery window's measurements and their 7-day mean, with gaps left as gaps
 (--days/--from/--to choose the window). The equipment chart
 accepts --item NAME to draw one item's monthly and cumulative mileage. The
-builds chart compares all marathon builds by default (--metric volume|time)
+builds chart compares all marathon builds by default (--metric volume|time|fast)
 and draws one build's weekly plan with --build DATE.
 EOF
 }

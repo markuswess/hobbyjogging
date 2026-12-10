@@ -417,10 +417,11 @@ COMMANDS = {
     "compare-chart": Command(
         "compare-chart",
         "Year-over-year EWMA comparison chart",
-        "compare-chart [output.png] [--metric volume|time|load|runs] "
-        "[--window N]",
+        "compare-chart [output.png] "
+        "[--metric volume|time|fast|load|runs|efficiency] [--window N]",
         (
             "charts.sh compare",
+            "charts.sh compare --metric fast",
             "charts.sh compare --metric load --window 7",
         ),
         parse=parse_compare_chart_args,
@@ -483,11 +484,12 @@ COMMANDS = {
     ),
     "builds-chart": Command(
         "builds-chart",
-        "Weekly mileage or time comparison across marathon builds",
-        "builds-chart [output.png] [--metric volume|time] [--build DATE]",
+        "Weekly mileage, time or Z3+Z4 comparison across builds",
+        "builds-chart [output.png] [--metric volume|time|fast] [--build DATE]",
         (
             "charts.sh builds",
             "charts.sh builds --metric time",
+            "charts.sh builds --metric fast",
             "charts.sh builds --build 2027-04-11",
         ),
         parse=parse_builds_chart_args,

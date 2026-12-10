@@ -24,6 +24,10 @@ from .common import (
 BUILD_METRICS = {
     "volume": ("cumulative km", "Cumulative mileage by build"),
     "time": ("cumulative hours", "Cumulative time by build"),
+    "fast": (
+        "cumulative Z3+Z4 hours",
+        "Cumulative fast running by build",
+    ),
 }
 PLANNED_COLOR = "#9aa5b1"
 
@@ -47,7 +51,10 @@ def plot_build_comparison(
     labels = [week.label for week in builds[0].weeks]
     figure = go.Figure()
 
-    for index, build in enumerate(builds):
+    # Oldest first so the newest line draws on top; the colour and legend
+    # order stay newest-first.
+    for index in reversed(range(len(builds))):
+        build = builds[index]
         color = COMPARE_COLORS[index % len(COMPARE_COLORS)]
         actual, planned = build_cumulative_series(build, metric)
         figure.add_trace(
@@ -56,6 +63,7 @@ def plot_build_comparison(
                 y=[value for _label, value in actual],
                 mode="lines+markers",
                 name=build_title(build),
+                legendrank=index + 1,
                 line={"color": color, "width": 2},
                 marker={"color": color, "size": 6},
                 hovertemplate="%{y:.1f}<extra></extra>",

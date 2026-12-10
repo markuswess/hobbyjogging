@@ -8,9 +8,10 @@ from hobbyjogging_core.model import Activity, Event
 
 from ..model import ComparePeriod
 from ..series import alpha_from_time_constant, ewma
-from .common import RUN_TYPES, week_start
+from .common import RUN_TYPES, event_zone_seconds, week_start
 from .efficiency import activity_efficiency, excess_beats, is_steady_run
 from .planned import match_planned_events
+from .zones import activity_fast_s
 
 COMPARE_MODES = ("years", "months", "weeks")
 WEEKLY_COMPARE_PAST_WEEKS = 12
@@ -347,8 +348,9 @@ def compare_year_planned_ewma(
     window: int,
     *,
     today: date | None = None,
+    zone_config=None,
 ) -> list[tuple[int, list[tuple[date, float]]]]:
-    """Projected volume/time EWMA: actual history, then the planned future.
+    """Projected volume/time/fast EWMA: actuals, then the plan.
 
     The line follows the actual EWMA through today and switches to planned
     values from tomorrow, unless today has no recorded run, in which case
@@ -356,7 +358,7 @@ def compare_year_planned_ewma(
     if the remaining plan were followed exactly. Only current and future
     years are returned; older event imports are often incomplete.
     """
-    if metric not in ("volume", "time"):
+    if metric not in ("volume", "time", "fast"):
         return []
     if window <= 0:
         raise ValueError("window must be positive")
@@ -367,9 +369,13 @@ def compare_year_planned_ewma(
         for activity in activities
         if activity.type in RUN_TYPES
         and (
-            (activity.distance_m or 0) > 0
-            if metric == "volume"
-            else (activity.duration_s or 0) > 0
+            activity_fast_s(activity, zone_config=zone_config) > 0
+            if metric == "fast"
+            else (
+                (activity.distance_m or 0) > 0
+                if metric == "volume"
+                else (activity.duration_s or 0) > 0
+            )
         )
     ]
     run_events = [
@@ -377,9 +383,13 @@ def compare_year_planned_ewma(
         for event in events
         if event.type in RUN_TYPES
         and (
-            (event.distance_m or 0) > 0
-            if metric == "volume"
-            else (event.duration_s or 0) > 0
+            event_zone_seconds(event, 4) is not None
+            if metric == "fast"
+            else (
+                (event.distance_m or 0) > 0
+                if metric == "volume"
+                else (event.duration_s or 0) > 0
+            )
         )
     ]
 
@@ -398,10 +408,17 @@ def compare_year_planned_ewma(
         metric,
         today,
         today,
+        zone_config=zone_config,
     )[0][1]
     actual_end = today if actual_today > 0 else today - timedelta(days=1)
     actual_daily = (
-        _daily_metric(activities, metric, start, actual_end)
+        _daily_metric(
+            activities,
+            metric,
+            start,
+            actual_end,
+            zone_config=zone_config,
+        )
         if start <= actual_end
         else []
     )
@@ -428,7 +445,13 @@ def compare_year_planned_ewma(
     values = [value for _, value in daily]
     # Match compare_year_ewma's actual-only seed so the two lines agree
     # through today, even when today itself is carried as a zero.
-    seed_daily = _daily_metric(activities, metric, start, today)
+    seed_daily = _daily_metric(
+        activities,
+        metric,
+        start,
+        today,
+        zone_config=zone_config,
+    )
     seed_values = [value for _, value in seed_daily] or values
     smoothed = ewma(
         values,
@@ -455,7 +478,14 @@ def compare_year_planned_ewma(
     return series
 
 
-COMPARE_METRICS = ("volume", "time", "load", "runs", "efficiency")
+COMPARE_METRICS = (
+    "volume",
+    "time",
+    "fast",
+    "load",
+    "runs",
+    "efficiency",
+)
 # A year needs enough HR-backed runs for its efficiency line to mean
 # something; sparse years would only show a carried-forward flat line.
 EFFICIENCY_MIN_RUNS = 20
@@ -467,8 +497,8 @@ def _daily_event_metric(
     start: date,
     end: date,
 ) -> list[tuple[date, float]]:
-    """Daily planned totals for volume or time, zero-filled for rest days."""
-    if metric not in ("volume", "time"):
+    """Daily planned totals for volume, time or fast, zero-filled."""
+    if metric not in ("volume", "time", "fast"):
         raise ValueError(f"no planned compare metric: {metric}")
 
     by_day: dict[date, float] = {}
@@ -481,8 +511,15 @@ def _daily_event_metric(
 
         if metric == "volume":
             value = (event.distance_m or 0.0) / 1000
-        else:
+        elif metric == "time":
             value = (event.duration_s or 0.0) / 3600
+        else:
+            zones = event_zone_seconds(event, 4)
+            value = (
+                sum(zones[2:4]) / 3600
+                if zones is not None
+                else 0.0
+            )
 
         by_day[event.date] = by_day.get(event.date, 0.0) + value
 
@@ -494,6 +531,8 @@ def _daily_metric(
     metric: str,
     start: date,
     end: date,
+    *,
+    zone_config=None,
 ) -> list[tuple[date, float]]:
     """Daily totals for one compare metric, zero-filled for rest days."""
     by_day: dict[date, float] = {}
@@ -515,6 +554,11 @@ def _daily_metric(
             value = (activity.distance_m or 0.0) / 1000
         elif metric == "time":
             value = (activity.duration_s or 0.0) / 3600
+        elif metric == "fast":
+            value = activity_fast_s(
+                activity,
+                zone_config=zone_config,
+            ) / 3600
         else:
             raise ValueError(f"unknown compare metric: {metric}")
 
@@ -582,6 +626,7 @@ def compare_year_ewma(
     *,
     today: date | None = None,
     resting_hr: Callable[[date], float | None] | None = None,
+    zone_config=None,
 ) -> list[tuple[int, list[tuple[date, float]]]]:
     """One EWMA series per year, each from Jan 1 to Dec 31 (or today).
 
@@ -618,7 +663,13 @@ def compare_year_ewma(
             else []
         )
     else:
-        daily = _daily_metric(activities, metric, start, today)
+        daily = _daily_metric(
+            activities,
+            metric,
+            start,
+            today,
+            zone_config=zone_config,
+        )
 
     if not daily:
         return []

@@ -587,6 +587,7 @@ class VolumeChartTests(unittest.TestCase):
                         date(2026, 9, 21),
                         distance_km=30.0,
                         time_s=10800,
+                        fast_s=3600,
                         has_data=True,
                     ),
                     BuildWeek(
@@ -594,6 +595,7 @@ class VolumeChartTests(unittest.TestCase):
                         date(2026, 9, 28),
                         distance_km=42.0,
                         time_s=12600,
+                        fast_s=3600,
                         has_data=True,
                     ),
                 ],
@@ -610,6 +612,7 @@ class VolumeChartTests(unittest.TestCase):
                         planned=True,
                         planned_distance_km=28.0,
                         planned_time_s=9000,
+                        planned_fast_s=1800,
                     ),
                     BuildWeek(
                         "T-0",
@@ -617,6 +620,7 @@ class VolumeChartTests(unittest.TestCase):
                         planned=True,
                         planned_distance_km=42.195,
                         planned_time_s=12600,
+                        planned_fast_s=3600,
                     ),
                 ],
             ),
@@ -637,9 +641,26 @@ class VolumeChartTests(unittest.TestCase):
         self.assertIn('"symbol":"circle-open"', html)
         self.assertIn('"categoryorder":"array"', html)
         self.assertIn("Cumulative mileage by build", html)
+        # Older lines draw first so the newer ones stay on top; the legend
+        # keeps the newest build first.
         self.assertLess(
-            html.index('"name":"Spring 2027-01-03 (planned)"'),
             html.index('"name":"Autumn 2026-10-04 (3:20:00)"'),
+            html.index('"name":"Spring 2027-01-03 (planned)"'),
+        )
+        ranks = {
+            trace["name"]: trace.get("legendrank")
+            for trace in plotly_data(html)
+            if trace.get("name") in (
+                "Autumn 2026-10-04 (3:20:00)",
+                "Spring 2027-01-03 (planned)",
+            )
+        }
+        self.assertEqual(
+            {
+                "Autumn 2026-10-04 (3:20:00)": 2,
+                "Spring 2027-01-03 (planned)": 1,
+            },
+            ranks,
         )
 
     def test_build_comparison_converts_time_to_hours(self):
@@ -654,6 +675,19 @@ class VolumeChartTests(unittest.TestCase):
         self.assertIn('"y":[2.5,6.0]', html)
         self.assertIn("Cumulative time by build", html)
         self.assertIn("cumulative hours", html)
+
+    def test_build_comparison_converts_fast_time_to_hours(self):
+        html = plot_build_comparison(
+            self._comparison_builds(),
+            "",
+            metric="fast",
+            as_html=True,
+        )
+
+        self.assertIn('"y":[1.0,2.0]', html)
+        self.assertIn('"y":[0.5,1.5]', html)
+        self.assertIn("Cumulative fast running by build", html)
+        self.assertIn("cumulative Z3+Z4 hours", html)
 
     def test_build_comparison_rejects_an_unknown_metric(self):
         with self.assertRaises(ValueError):
@@ -2858,6 +2892,19 @@ class CompareChartTests(unittest.TestCase):
             html,
         )
         self.assertIn("%{customdata}", html)
+
+    def test_compare_chart_draws_hard_time(self):
+        html = plot_compare(
+            [(2026, [(date(2026, 1, 1), 0.5)])],
+            "",
+            metric="fast",
+            window=42,
+            today=date(2026, 11, 11),
+            as_html=True,
+        )
+
+        self.assertIn("Z3+Z4 hours", html)
+        self.assertIn('"y":[3.5]', html)
 
     def test_compare_chart_draws_dashed_planned_lines(self):
         series = [

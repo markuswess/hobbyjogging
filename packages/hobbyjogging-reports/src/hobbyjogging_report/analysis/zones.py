@@ -100,6 +100,23 @@ def normalized_zone_times(
     return result
 
 
+def activity_fast_s(
+    activity: Activity,
+    *,
+    zone_config=None,
+) -> float:
+    """Seconds in Z3+Z4 for one run, through its own zone config."""
+    kind = "hr" if activity.type == "trail_run" else "pace"
+    zones = normalized_zone_times(
+        activity,
+        4,
+        kind=kind,
+        zone_config=zone_config,
+    )
+
+    return float(sum(zones[2:4]))
+
+
 def daily_run_time(
     activities: list[Activity],
     start: date,
