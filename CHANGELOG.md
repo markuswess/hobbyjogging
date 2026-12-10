@@ -9,6 +9,39 @@ Compatibility is stated as "requires schema ≥ N, migrates to M". The database
 records its own `PRAGMA user_version`, migrations are forward-only, and
 `migrate()` refuses a database newer than the code.
 
+## 0.4.0 — 2026-12-10
+
+Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
+No new registered data tasks.
+
+### Localhost brush
+
+- `hobbyjogging-import brush` serves the queue-first review UI on
+  `127.0.0.1` with the stdlib `ThreadingHTTPServer`: category/sport/year and
+  name/date filters, per-item resolve/ignore/exclude/pick/accept/link/trust/
+  classify/create, and batch preview/apply with a JSON manifest.
+- The item page carries the provenance dossier (owners, sources, manual
+  inputs, tags, gear, race result, review items, `edit_log`) and the health
+  gaps; the queue filters by status and a closed item is read-only with a
+  reopen form. Reopen returns it to the queue and appends `edit_log`.
+- The item page links the Garmin, Strava, Intervals and Runalyze activity
+  where the source can be resolved.
+- `./brush.sh start|stop|restart|status|logs` manages the server from a
+  `.run` state; `doctor` reports its status.
+- Every write goes through `actions.py` and appends `edit_log`; the CLI uses
+  the same service and `review reopen <id>` is the parity command.
+
+### Reports
+
+- The Data Health tab gains a Review brush card linking to the local server;
+  a build with a demo label omits it.
+
+### Maintenance
+
+- The Intervals importer is split into `intervals.py`,
+  `intervals_common.py`, `intervals_events.py` and `intervals_gear.py`, under
+  the 1,000-line budget.
+
 ## 0.3.2 — 2026-12-09
 
 Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.

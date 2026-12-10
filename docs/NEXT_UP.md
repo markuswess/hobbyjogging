@@ -9,6 +9,12 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md), metric cards in
 [METRICS.md](METRICS.md), and each package's own list in
 `packages/*/NEXT_UP.md`.
 
+- **Localhost brush UI (65a) (2026-12-10).** `hobbyjogging-import brush`
+  serves the queue-first review UI on 127.0.0.1 with the stdlib server:
+  filters, per-item actions, batch manifests, the provenance dossier, health,
+  the status filter with read-only reopen, source links, `./brush.sh`, the
+  doctor status and the Data Health link. The 30-minute no-terminal acceptance
+  passed; schema 31, no new data tasks. Tagged **0.4.0**.
 - **Phase 3 close — session 5 (2026-12-07).** The manual overlay was
   re-exported (137 manual fields, 555 workout sets, 42 equipment links, 39
   exclusions, 1,365 review answers). `verify_canonical`: 4,135 activities,
@@ -394,7 +400,7 @@ blocks phase 3. The CLI brush ran on 2026-11-27: every pass in
 closed the brush on 2026-12-07 (overlay, rebuild proof, baseline, tag 0.3.1 —
 see the Done entry). All four
 athlete-2 bug reports (82–85) are fixed.
-The localhost brush (65a) is an immediate chunk; the table editor (65b) is
+The localhost brush (65a) is done (2026-12-10); the table editor (65b) is
 later.
 
 Order: **45** (readability baseline, done) → **34** (manual overlay + rebuild
@@ -446,12 +452,11 @@ conflicts. The pilot acceptance waits on the clone's missing FIT files
 
 Phase 3 was the last gated phase. Work is chunked by urgency:
 
-- **Immediate**: **65a** localhost brush UI (65b and **77** later), **25** LLM
-  coaching, **27** performance budget, plus the small reports/import items
-  that can land anytime.
-- **Later**: **65b** table editor, **13** homelab cutover, **14** complete
-  platform independence (the Intervals half; the tag input already moved to
-  Intervals).
+- **Immediate**: **25** LLM coaching, **27** performance budget, plus the
+  small reports/import items that can land anytime.
+- **Later**: **65b** table editor (with **77**), **13** homelab cutover, **14**
+  complete platform independence (the Intervals half; the tag input already
+  moved to Intervals).
 - **When needed**: the Strava API, per-second streams and extra sources.
 
 Each chunk has its own acceptance; there is no umbrella exit test.
@@ -656,38 +661,23 @@ reports item; 28 is the recurring cleanup.
     the review rule only if the steady subset is clean. Evidence belongs in a
     lab script and a metric card first.
 
-65. **Localhost write UI: brush (65a) and table editor (65b)** (reports +
-    import; immediate chunk). Start with 65a, the brush; 65b is the later
-    general editor. Phase 3 closed on the CLI, so the brush is the comfort
-    layer for [DATA_BRUSH.md](DATA_BRUSH.md), not a CLI replacement.
-    - **Stack (decided)**: stdlib `ThreadingHTTPServer` + `urllib.parse` +
-      server-rendered forms, no framework, no SPA, no client-side data
-      fetching. A thin `app/` module in import (`server`, `routes`, `forms`,
-      `pages`); revisit Flask/Bottle only if 65b outgrows it.
-    - **65a scope**: queue-first triage (next/skip/resolve/ignore/exclude/
-      accept suggestion/pick value/trust source), filters by category/cause/
-      source/sport/year and date/name search (item 60), batch actions with a
-      confirmation and a manifest, a provenance dossier, health drill-down and
-      the corrections list (item 57).
-    - **Action service (first code step)**: extract the triage decisions from
-      `TriageRunner` into non-interactive functions; the CLI prompt loop and
-      the HTTP handlers call the same functions. Every action appends
-      `edit_log`; the CLI stays the reference.
-    - **Server**: bind `127.0.0.1`, `--port`, `--database`, `--no-open`; PRG;
-      CSRF token plus an Origin/Host check; one write connection per POST with
-      WAL and a busy timeout; a read-only banner while a sync runs; no auth
-      (the phone stays read-only, homelab auth later).
-    - **65b scope (later)**: a table editor for activities, races, equipment,
-      thresholds, periods, events and routes. Editable = inputs/decisions
-      (manual activity fields, tags, workout sets, equipment links, race
-      results, events, thresholds, periods, routes, social, review answers,
-      exclusions); read-only = canonical projections, classification, zone
-      times, metrics, source payloads/FIT, intervals/laps, weather feed and
-      `edit_log`.
-    - **65b create/delete**: no manual activity create at first; manual race,
+65. **Localhost table editor (65b)** (reports + import; later chunk). The
+    brush (65a) is done: the stdlib server, filters, batch, dossier, health,
+    status/reopen and source links live in the import `app/` and
+    `hobbyjogging-import brush`. 65b extends the same server into the general
+    table editor; the CLI stays the reference.
+    - **Stack**: the stdlib `ThreadingHTTPServer` + server-rendered forms
+      from 65a; revisit Flask/Bottle only if the editor outgrows it.
+    - **Scope**: a table editor for activities, races, equipment, thresholds,
+      periods, events and routes. Editable = inputs/decisions (manual activity
+      fields, tags, workout sets, equipment links, race results, events,
+      thresholds, periods, routes, social, review answers, exclusions);
+      read-only = canonical projections, classification, zone times, metrics,
+      source payloads/FIT, intervals/laps, weather feed and `edit_log`.
+    - **Create/delete**: no manual activity create at first; manual race,
       event, equipment, threshold, period and route rows are allowed; delete
       is exclusion, retire or remove, never a hard delete.
-    - **65b semantics**: manual values outrank imports; show the owner and a
+    - **Semantics**: manual values outrank imports; show the owner and a
       "revert to source"; undo is a new manual write, never a log edit;
       validation uses `values.py` and the canonical vocabularies; bulk actions
       preview, confirm and manifest, with a backup or an overlay export. Build
@@ -698,9 +688,9 @@ reports item; 28 is the recurring cleanup.
     - **Tests**: handler/action tests on a temp DB, no browser automation;
       CSRF/Origin, validation errors, redirects and `edit_log`; the CLI and
       browser agree; the public demo never serves a write endpoint.
-    - **Acceptance (65a)**: a 30-minute brush with no terminal — duplicates,
-      conflicts and coverage gaps triaged; every action in `edit_log`; the CLI
-      and the browser agree. **65b** repeats it for the table editors.
+    - **Acceptance (65b)**: the same no-terminal check for the table editors;
+      only inputs change, every write lands in `edit_log`, and the CLI and
+      browser agree.
 
 73. **Place tags become routes** (parked: lab; no active code).
     **Deferred 2026-11-27**: route identity is unresolved and the only

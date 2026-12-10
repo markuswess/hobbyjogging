@@ -5,6 +5,9 @@ on.
 
 ## Done
 
+- **Brush acceptance run (root item 65a).** The 30-minute no-terminal pass
+  ran on 2026-12-10; the CLI and browser agreed on the review statuses and
+  `edit_log` rows. The brush side of 65a is complete.
 - **Brush dossier and health.** `/activity/<id>` shows the provenance dossier —
   field owners, manual inputs, every linked source with its payload, tags,
   gear, the race result, the activity's review items and the `edit_log`
@@ -40,7 +43,7 @@ on.
   closed item renders read-only with its resolved note and the dossier plus a
   reopen form; a reopen returns it to the queue and logs the status change. The
   item page lists the available Garmin, Strava, Intervals and Runalyze activity
-  links. The 30-minute acceptance run remains (Next).
+  links. The UI side is complete; the acceptance run is recorded above.
 - **Triage action service.** Root item 65a's first code step: the decisions
   behind the CLI keys now live in `actions.py` as non-interactive functions
   (`resolve_item`, `ignore_item`, `exclude_activity`, `link_candidate`,
@@ -477,13 +480,6 @@ on.
 
 ## Next
 
-- **Brush acceptance run (root item 65a).** Blocked on an empty queue: the real
-  DB has 0 open items and `review scan --dry-run` finds 0, so there is nothing
-  to triage until the next import opens work. The automated half passed on a
-  copy of the real DB with seeded items — every action, the batch
-  preview/apply, and the CLI-vs-browser parity (statuses, `edit_log` and
-  touched activity fields) matched. Run the 30-minute no-terminal pass after
-  the next import and confirm `review list` agrees.
 - **Consistency audit** (`review scan --rules consistency`). A dataset-wide
   scan for contradictions between the stored classification and the evidence,
   producing `consistency` review items (info, non-hiding) with a suggestion in
