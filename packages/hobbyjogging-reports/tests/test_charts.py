@@ -759,7 +759,7 @@ class VolumeChartTests(unittest.TestCase):
             as_html=True,
         )
 
-        halo = "rgba(255, 255, 255, 0.85)"
+        halo = "rgba(255, 255, 255, 0.45)"
         self.assertGreaterEqual(html.count(halo), 3)
         self.assertIn('"meta":"halo"', html)
         self.assertLess(html.index(halo), html.index('"name":"7d avg'))
@@ -1489,10 +1489,23 @@ class OverviewReadabilityTests(unittest.TestCase):
         hard_7d = next(
             i for i, trace in enumerate(data) if trace.get("name") == "hard 7d"
         )
+        ewma_outlines = [
+            i for i in outlines if data[i].get("yaxis") != "y2"
+        ]
+        vo2max_outlines = [
+            i for i in outlines if data[i].get("yaxis") == "y2"
+        ]
+        vo2max_line = next(
+            i
+            for i, trace in enumerate(data)
+            if trace.get("name") == "VO2max 42d"
+        )
 
         self.assertLess(first_bar, min(outlines))
         self.assertLess(last_bar, min(outlines))
-        self.assertLess(max(outlines), hard_7d)
+        self.assertLess(max(ewma_outlines), hard_7d)
+        self.assertEqual(2, len(vo2max_outlines))
+        self.assertLess(max(vo2max_outlines), vo2max_line)
 
 
 def _layout_of(html: str) -> dict:
@@ -1853,11 +1866,11 @@ class PaceHrChartTests(unittest.TestCase):
         self.assertIn('"dash":"longdash"', html)
         self.assertEqual(
             2,
-            html.count('"color":"rgba(255, 255, 255, 0.85)"'),
+            html.count('"color":"rgba(255, 255, 255, 0.45)"'),
         )
         # The halos are drawn before the lines they lift off the points.
         self.assertLess(
-            html.index('"color":"rgba(255, 255, 255, 0.85)"'),
+            html.index('"color":"rgba(255, 255, 255, 0.45)"'),
             html.index("first half efficiency"),
         )
 
@@ -2767,7 +2780,7 @@ class ComparePaceHrChartTests(unittest.TestCase):
         self.assertIn("2026 efficiency: E = 2.50", html)
         self.assertEqual(
             2,
-            html.count('"color":"rgba(255, 255, 255, 0.85)"'),
+            html.count('"color":"rgba(255, 255, 255, 0.45)"'),
         )
         self.assertIn(
             "dashed: steady efficiency per year (2025 2.00, 2026 2.50)",
@@ -2794,7 +2807,7 @@ class ComparePaceHrChartTests(unittest.TestCase):
 
         self.assertNotIn('"dash":"longdash"', html)
         self.assertNotIn(
-            '"color":"rgba(255, 255, 255, 0.85)"',
+            '"color":"rgba(255, 255, 255, 0.45)"',
             html,
         )
         self.assertNotIn("steady efficiency per year", html)

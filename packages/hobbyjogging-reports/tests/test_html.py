@@ -161,7 +161,7 @@ class PageThemeTests(unittest.TestCase):
 
         self.assertIn("Plotly.restyle", html)
         self.assertIn('data[j].meta === "halo"', html)
-        self.assertIn('"rgba(22, 27, 34, 0.9)"', html)
+        self.assertIn('"rgba(22, 27, 34, 0.65)"', html)
 
     def test_print_stays_light(self):
         html = self.render()

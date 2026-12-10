@@ -584,7 +584,7 @@ def _outline(
             x=x,
             y=y,
             mode="lines",
-            line={"color": "rgba(255, 255, 255, 0.85)", "width": width + 2.5},
+            line={"color": "rgba(255, 255, 255, 0.45)", "width": width + 1.5},
             hoverinfo="skip",
             showlegend=False,
             yaxis=yaxis,

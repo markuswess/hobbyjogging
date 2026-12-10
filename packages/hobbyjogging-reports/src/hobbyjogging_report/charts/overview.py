@@ -195,13 +195,25 @@ def plot_overview(
     ]
 
     if vo2max:
-        for label, attribute, color, dash in (
+        xs = [point.date.isoformat() for point in vo2max]
+        vo2max_styles = (
             ("VO2max 42d", "avg_42", "black", "solid"),
             ("VO2max 182d", "avg_182", "#7f7f7f", "dashdot"),
-        ):
+        )
+
+        for _label, attribute, _color, _dash in vo2max_styles:
+            _outline(
+                figure,
+                xs,
+                [getattr(point, attribute) for point in vo2max],
+                2,
+                yaxis="y2",
+            )
+
+        for label, attribute, color, dash in vo2max_styles:
             figure.add_trace(
                 go.Scatter(
-                    x=[point.date.isoformat() for point in vo2max],
+                    x=xs,
                     y=[getattr(point, attribute) for point in vo2max],
                     mode="lines",
                     name=label,

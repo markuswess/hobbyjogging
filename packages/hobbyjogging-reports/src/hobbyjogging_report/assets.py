@@ -546,8 +546,8 @@ THEME_JS = """
   };
 
   var haloTheme = {
-    light: "rgba(255, 255, 255, 0.85)",
-    dark: "rgba(22, 27, 34, 0.9)"
+    light: "rgba(255, 255, 255, 0.45)",
+    dark: "rgba(22, 27, 34, 0.65)"
   };
 
   function theme() {

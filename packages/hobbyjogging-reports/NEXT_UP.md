@@ -21,8 +21,8 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
   dark palette (soft blue links, off-white text, low-contrast borders), the
   overview, weekly-time and load bars use muted blue, gray and warm-gray
   fills, every Plotly chart is relaid out to the matching
-  paper/plot/font/grid colours, the line halos switch from white to the dark
-  paper colour, and
+  paper/plot/font/grid colours, the average, RPE and VO2max lines get soft
+  theme-aware halos instead of bright white ones, and
   printing forces the light palette. The page CSS and scripts moved to
   `assets.py` so `html.py` stays inside the file budget. The CLI reports are
   unchanged.
