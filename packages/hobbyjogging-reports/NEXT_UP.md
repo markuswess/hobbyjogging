@@ -19,8 +19,9 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
   Auto clears it again. A pre-paint script sets `data-theme` so the first
   paint does not flash. The page chrome runs on CSS variables with a muted
   dark palette (soft blue links, off-white text, low-contrast borders), the
-  overview and weekly-time bars use muted blue and gray fills, every Plotly
-  chart is relaid out to the matching paper/plot/font/grid colours, and
+  overview, weekly-time and load bars use muted blue, gray and warm-gray
+  fills, every Plotly chart is relaid out to the matching
+  paper/plot/font/grid colours, and
   printing forces the light palette. The page CSS and scripts moved to
   `assets.py` so `html.py` stays inside the file budget. The CLI reports are
   unchanged.

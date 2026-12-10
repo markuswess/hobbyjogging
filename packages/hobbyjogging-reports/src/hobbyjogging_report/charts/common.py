@@ -22,6 +22,7 @@ from ..style import (
     PROJECTED_OPACITY,
     PERIOD_LABEL_COLOR,
     SPIKE_COLOR,
+    UNZONED_COLOR,
 )
 
 warnings.filterwarnings(
@@ -41,9 +42,9 @@ AVERAGE_COLORS = {
     "fatigue": "#d62728",
 }
 
-VOLUME_BAR_COLOR = "#8b98a5"
-LOAD_BAR_COLOR = "#b0bec5"
-CROSS_LOAD_COLOR = "#d8cfc2"
+VOLUME_BAR_COLOR = UNZONED_COLOR
+LOAD_BAR_COLOR = "#8e9ca8"
+CROSS_LOAD_COLOR = "#b5ab9d"
 
 ZONE_COLORS = (
     EASY_COLOR,

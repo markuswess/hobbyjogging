@@ -14,6 +14,7 @@ from ..model import AverageWindows, LoadPoint, RpePoint
 from ..style import (
     LINE_STYLES,
     LINE_WIDTHS,
+    LOAD_EDGE_COLOR,
     LOAD_WEEK_Y_MIN,
     LOAD_WEEK_Y_STEP,
     PLANNED_PATTERN,
@@ -184,10 +185,10 @@ def plot_load(
                 width=WEEK_MS,
                 marker={
                     "color": _fade(LOAD_BAR_COLOR, 0.45),
-                    "line": {"color": "#9aa5b1", "width": 0.6},
+                    "line": {"color": LOAD_EDGE_COLOR, "width": 0.6},
                     "pattern": {
                         "shape": PLANNED_PATTERN,
-                        "fgcolor": "#9aa5b1",
+                        "fgcolor": LOAD_EDGE_COLOR,
                         "solidity": 0.45,
                     },
                 },
@@ -206,10 +207,10 @@ def plot_load(
                 width=WEEK_MS,
                 marker={
                     "color": _fade(CROSS_LOAD_COLOR, 0.45),
-                    "line": {"color": "#9aa5b1", "width": 0.6},
+                    "line": {"color": LOAD_EDGE_COLOR, "width": 0.6},
                     "pattern": {
                         "shape": PLANNED_PATTERN,
-                        "fgcolor": "#9aa5b1",
+                        "fgcolor": LOAD_EDGE_COLOR,
                         "solidity": 0.45,
                     },
                 },
