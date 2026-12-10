@@ -15,9 +15,10 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
   “Show more columns” switch reveals methods, targets, climb and feel while
   every row and link stays in the HTML.
 
-- **Dashboard readability pass 4.** Analysis, Compare, Recovery,
-  Performance, Gear and NSA open with a sticky “On this page” strip and
-  anchored cards. Secondary blocks now fold behind a summary: the Overview
+- **Dashboard readability pass 4.** The tab bar is sticky, and Analysis,
+  Compare, Recovery, Performance, Gear and NSA open with a sticky “On this
+  page” strip below it, anchored to their cards. Secondary blocks now fold
+  behind a summary: the Overview
   daily report, the Compare year/month tables, Recovery sickness and
   readiness notes, the Performance execution-adjusted prediction table, and
   the gear item activity/co-used tables.

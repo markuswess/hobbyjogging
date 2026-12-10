@@ -241,7 +241,7 @@ def chart(body: str) -> str:
 
 
 CSS = """
-:root { color-scheme: light; }
+:root { color-scheme: light; --header-height: 50px; }
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -251,6 +251,9 @@ body {
   color: #1f2933;
 }
 header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -300,6 +303,7 @@ a { color: #1769aa; }
   border-radius: 10px;
   padding: 16px;
   margin-bottom: 18px;
+  scroll-margin-top: calc(var(--header-height, 50px) + 56px);
 }
 .stat-value { font-size: 1.55rem; font-weight: 650; }
 .muted { color: #616e7c; font-size: 0.9rem; }
@@ -439,7 +443,7 @@ pre.description {
 .toc li { break-inside: avoid; margin: 3px 0; }
 .page-toc {
   position: sticky;
-  top: 0;
+  top: var(--header-height, 50px);
   z-index: 20;
   display: flex;
   flex-wrap: wrap;
@@ -494,6 +498,33 @@ REPO_URL = "https://github.com/markuswess/hobbyjogging"
 # Stacked figures have one x axis per panel, so a Plotly spike stops at the
 # panel edge. Follow the hover with a paper-height line instead, and switch
 # the per-axis x spikes off so the guide crosses every panel.
+STICKY_JS = """
+(function () {
+  "use strict";
+
+  var header = document.querySelector("header");
+
+  if (!header) {
+    return;
+  }
+
+  function measure() {
+    document.documentElement.style.setProperty(
+      "--header-height",
+      header.offsetHeight + "px"
+    );
+  }
+
+  measure();
+  window.addEventListener("resize", measure);
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(measure).observe(header);
+  }
+})();
+"""
+
+
 CROSSHAIR_JS = """
 (function () {
   "use strict";
@@ -624,6 +655,7 @@ def page(
     crosshair_script = (
         f"<script>{CROSSHAIR_JS}</script>" if plotly else ""
     )
+    sticky_script = f"<script>{STICKY_JS}</script>"
     demo_banner = (
         f'<div class="demo-banner">{esc(demo_label)}</div>'
         if demo_label
@@ -650,6 +682,7 @@ def page(
 <h1>{esc(title)}</h1>
 {body}
 {crosshair_script}
+{sticky_script}
 <footer>Generated {esc(generated_at)}</footer>
 </main>
 </body>
