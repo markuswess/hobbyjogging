@@ -40,10 +40,11 @@ Compare year/month tables, sickness and readiness notes, the adjusted
 prediction table and the gear item tables — fold behind a
 summary, so the headline stays visible.
 
-- `index.html` — an at-a-glance strip (this week km/time/hard/load, next
-  week's plan and recovery headlines), then a 7/42/182-day EWMA overview
-  (weekly equivalents of runs, cross sessions, time, km, running load, and
-  Z3+4) plus a planned weekly average for the next 14 days; the main
+- `index.html` — an at-a-glance strip (this week's expected km/time/Z3+Z4/load,
+  next week's planned totals and recovery headlines), then a 7/42/182-day
+  EWMA overview (weekly equivalents of runs, cross sessions, time, km,
+  running load, and Z3+4) plus a planned weekly average for the next 14 days;
+  the main
   overview chart; a weekly comparison table for the recent 12 weeks plus the
   next 4 weeks' plan; and the daily report. Upcoming
   races live on the Performance tab, and the plan itself on the activities
@@ -103,8 +104,8 @@ summary, so the headline stays visible.
 - `nsa.html` (NSA) — the subT EWMA report (7/42/182-day pace, heart-rate,
   and efficiency EWMAs per category), the subT/LT1 chart, and the
   `subT Report` over the last year. The report's long per-category tables
-  collapse past 20 rows like the activities log (the summary stays open);
-  sessions read newest first.
+  show five rows by default behind the same checkbox toggle (the summary
+  stays open); sessions read newest first.
 - `compare.html` — volume (km/week), time (hours/week), Z3+Z4 time
   (hours/week), and efficiency EWMA lines per calendar year over a fixed
   Jan–Dec axis (`--compare-window`, default 182), with dashed projected

@@ -45,6 +45,20 @@ class TableTests(unittest.TestCase):
         self.assertNotIn("table-toggle", html)
         self.assertNotIn("extra-row", html)
 
+    def test_visible_rows_can_be_lowered(self):
+        html = table(
+            ["Name", "N"],
+            rows(8),
+            numeric=(1,),
+            collapse="subt",
+            rows_visible=5,
+        )
+
+        self.assertIn("Showing the first 5 of 8 rows.", html)
+        self.assertIn("Show all 8 rows", html)
+        self.assertEqual(3, html.count('<tr class="extra-row">'))
+        self.assertEqual(8, html.count("<td>r"))
+
     def test_long_markdown_tables_get_the_toggle(self):
         rows = "\n".join(f"| run {index} | {index} |" for index in range(25))
         rendered = collapse_tables(
@@ -56,6 +70,18 @@ class TableTests(unittest.TestCase):
         self.assertIn("Show all 25 rows", rendered)
         self.assertEqual(25, rendered.count("<td>run "))
         self.assertIn('<th class="num">N</th>', rendered)
+
+    def test_markdown_tables_can_show_five_rows(self):
+        rows = "\n".join(f"| run {index} | {index} |" for index in range(9))
+        rendered = collapse_tables(
+            markdown_to_html(f"| Name | N |\n|---|---:|\n{rows}\n"),
+            prefix="subt",
+            rows_visible=5,
+        )
+
+        self.assertIn("Showing the first 5 of 9 rows.", rendered)
+        self.assertIn("Show all 9 rows", rendered)
+        self.assertEqual(9, rendered.count("<td>run "))
 
     def test_short_markdown_tables_stay_plain(self):
         rendered = collapse_tables(

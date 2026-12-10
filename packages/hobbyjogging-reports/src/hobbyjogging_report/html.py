@@ -52,15 +52,16 @@ def table(
     empty: str | None = None,
     collapse: str | None = None,
     header_links: dict[int, str] | None = None,
+    rows_visible: int = TABLE_COLLAPSE_ROWS,
 ) -> str:
     """Render a table.
 
-    ``collapse`` is a unique key for a log-style table. Past
-    :data:`TABLE_COLLAPSE_ROWS` rows the extras are hidden behind a CSS-only
-    checkbox toggle, while every row stays in the HTML so the browser's find
-    and the row links keep working. Cell values are treated as HTML; callers
-    escape user data with :func:`esc`. ``header_links`` makes the header at an
-    index a link to the given href.
+    ``collapse`` is a unique key for a log-style table. Past ``rows_visible``
+    rows the extras are hidden behind a CSS-only checkbox toggle, while every
+    row stays in the HTML so the browser's find and the row links keep
+    working. Cell values are treated as HTML; callers escape user data with
+    :func:`esc`. ``header_links`` makes the header at an index a link to the
+    given href.
     """
     if not rows:
         return (
@@ -70,7 +71,7 @@ def table(
         )
 
     numeric_set = set(numeric)
-    collapsed = collapse is not None and len(rows) > TABLE_COLLAPSE_ROWS
+    collapsed = collapse is not None and len(rows) > rows_visible
     def _header(index: int, header: str) -> str:
         label = esc(header)
 
@@ -90,7 +91,7 @@ def table(
     body = "".join(
         (
             '<tr class="extra-row">'
-            if collapsed and index >= TABLE_COLLAPSE_ROWS
+            if collapsed and index >= rows_visible
             else "<tr>"
         )
         + "".join(
@@ -120,7 +121,7 @@ def table(
         + rendered
         + '<p class="table-more">'
         '<span class="muted more">'
-        f"Showing the first {TABLE_COLLAPSE_ROWS} of {len(rows)} rows. "
+        f"Showing the first {rows_visible} of {len(rows)} rows. "
         "</span>"
         f'<label for="{esc(toggle_id)}">'
         f'<span class="more">Show all {len(rows)} rows</span>'
@@ -134,13 +135,18 @@ _TABLE_ROW = re.compile(r"<tr>(.*?)</tr>", re.DOTALL)
 _TABLE_CELL = re.compile(r"<t([hd])([^>]*)>(.*?)</t[hd]>", re.DOTALL)
 
 
-def collapse_tables(html: str, *, prefix: str) -> str:
+def collapse_tables(
+    html: str,
+    *,
+    prefix: str,
+    rows_visible: int = TABLE_COLLAPSE_ROWS,
+) -> str:
     """Give long rendered tables the dashboard's collapsible treatment.
 
     Markdown tables cannot collapse, so a rendered table is parsed back into
     headers and rows and re-rendered through :func:`table`. Tables at or below
-    :data:`TABLE_COLLAPSE_ROWS` are returned unchanged. ``prefix`` keeps the
-    toggle ids unique on a page.
+    ``rows_visible`` are returned unchanged. ``prefix`` keeps the toggle ids
+    unique on a page.
     """
     count = 0
 
@@ -160,7 +166,7 @@ def collapse_tables(html: str, *, prefix: str) -> str:
             for row in rows[1:]
         ]
 
-        if len(body) <= TABLE_COLLAPSE_ROWS:
+        if len(body) <= rows_visible:
             return match.group(0)
 
         count += 1
@@ -175,6 +181,7 @@ def collapse_tables(html: str, *, prefix: str) -> str:
             body,
             numeric=numeric,
             collapse=f"{prefix}-{count}",
+            rows_visible=rows_visible,
         )
 
     return _TABLE_BLOCK.sub(replace, html)

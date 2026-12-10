@@ -7,8 +7,10 @@ from datetime import date, timedelta
 from hobbyjogging_core.model import Activity, Event
 
 from ..analysis import (
-    daily_planned_load,
+    daily_planned_load_split,
     daily_run_load,
+    event_zone_seconds,
+    match_planned_events,
     week_start,
     weekly_planned_distance,
     weekly_planned_time,
@@ -30,6 +32,12 @@ def _latest(points, *attributes):
     return None
 
 
+def _event_hard(event: Event) -> float:
+    zones = event_zone_seconds(event, 4)
+
+    return sum(zones[2:4]) if zones is not None else 0.0
+
+
 def overview_glance(
     activities: list[Activity],
     events: list[Event],
@@ -41,8 +49,17 @@ def overview_glance(
 ) -> list[tuple[str, str, str]]:
     """This/next week and recovery headline values as stat cards."""
     current = week_start(today)
+    current_end = current + timedelta(days=6)
     next_week = current + timedelta(days=7)
     next_end = next_week + timedelta(days=6)
+    today_events = [event for event in events if event.date == today]
+    matched = match_planned_events(activities, today_events)
+    remaining = [
+        event
+        for event in events
+        if event.date > today
+        or (event.date == today and event.id not in matched)
+    ]
 
     distance = sum(
         value
@@ -69,6 +86,34 @@ def overview_glance(
         for _day, value in daily_run_load(activities, current, today)
     )
 
+    current_run, _current_cross = daily_planned_load_split(
+        remaining,
+        current,
+        current_end,
+    )
+    distance += sum(
+        value
+        for _week, value in weekly_planned_distance(
+            remaining,
+            current,
+            current_end,
+        )
+    )
+    time_s += sum(
+        value
+        for _week, value in weekly_planned_time(
+            remaining,
+            current,
+            current_end,
+        )
+    )
+    hard_s += sum(
+        _event_hard(event)
+        for event in remaining
+        if current <= event.date <= current_end
+    )
+    load += sum(value for _day, value in current_run)
+
     planned_km = sum(
         value
         for _week, value in weekly_planned_distance(
@@ -85,14 +130,17 @@ def overview_glance(
             next_end,
         )
     )
-    planned_load = sum(
-        value
-        for _day, value in daily_planned_load(
-            events,
-            next_week,
-            next_end,
-        )
+    planned_hard = sum(
+        _event_hard(event)
+        for event in events
+        if next_week <= event.date <= next_end
     )
+    planned_run, _planned_cross = daily_planned_load_split(
+        events,
+        next_week,
+        next_end,
+    )
+    planned_load = sum(value for _day, value in planned_run)
 
     resting_hr = _latest(recovery, "resting_hr_avg", "resting_hr")
     body_weight = _latest(weight, "average_kg", "weight_kg")
@@ -104,6 +152,7 @@ def overview_glance(
         ("This week · load", f"{load:.0f}", ""),
         ("Next week · km", f"{planned_km:.0f} km", ""),
         ("Next week · time", fmt_time(planned_time), ""),
+        ("Next week · hard", fmt_time(planned_hard), ""),
         ("Next week · load", f"{planned_load:.0f}", ""),
         (
             "Resting HR · 7d",

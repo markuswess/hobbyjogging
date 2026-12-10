@@ -69,5 +69,6 @@ def build_nsa_section(
                 demote=1,
             ),
             prefix="subt",
+            rows_visible=5,
         ),
     )
