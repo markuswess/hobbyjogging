@@ -53,6 +53,7 @@ from .cli import (
     parse_report_args,
     parse_streaks_args,
     parse_time_args,
+    parse_weight_args,
 )
 from .activity_list import (
     COLUMNS,
@@ -573,13 +574,13 @@ COMMANDS = {
     ),
     "weight": Command(
         "weight",
-        "Body weight over time",
-        "weight [output.png]",
-        ("charts.sh weight",),
-        parse=partial(
-            parse_output_arg,
-            default_output="weight.png",
+        "Body weight over the recovery window",
+        "weight [output.png] [--days N] [--from DATE] [--to DATE]",
+        (
+            "charts.sh weight",
+            "charts.sh weight --days 90",
         ),
+        parse=parse_weight_args,
         run=run_weight_command,
     ),
     "pace-hr": Command(

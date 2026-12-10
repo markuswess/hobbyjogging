@@ -69,6 +69,7 @@ def plot_overview(
             y=values,
             name=label,
             marker_color=color,
+            hoverinfo="skip",
         )
 
     if planned_bars:
@@ -90,6 +91,7 @@ def plot_overview(
                         "fgcolor": edge,
                     },
                 },
+                hoverinfo="skip",
             )
 
     actual = [point for point in zone_series.points if not point.projected]
@@ -150,6 +152,7 @@ def plot_overview(
                 line=style,
                 opacity=opacity,
                 showlegend=showlegend,
+                hovertemplate="%{y:.0f} min<extra></extra>",
             )
         )
 
@@ -181,12 +184,13 @@ def plot_overview(
         y_max,
         "min",
         number=".0f",
+        hover=False,
     )
 
     vo2max = [
         point
         for point in vo2max_points or []
-        if start <= point.date <= end
+        if start <= point.date <= min(end, today)
         and (point.avg_42 is not None or point.avg_182 is not None)
     ]
 
@@ -203,6 +207,7 @@ def plot_overview(
                     name=label,
                     yaxis="y2",
                     line={"color": color, "width": 2, "dash": dash},
+                    hoverinfo="skip",
                 )
             )
 

@@ -490,6 +490,25 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn(">Overview</h2>", index)
             self.assertIn("Training Comparison by Week", index)
             self.assertIn("(current)", index)
+            nav = index[index.index("<nav>"):index.index("</nav>")]
+            nav_order = [
+                "index.html",
+                "analysis.html",
+                "nsa.html",
+                "recovery.html",
+                "compare.html",
+                "performance.html",
+                "builds.html",
+                "gear.html",
+                "activities.html",
+                "docs.html",
+                "lab.html",
+                "health.html",
+            ]
+            positions = [
+                nav.index(f'href="{name}"') for name in nav_order
+            ]
+            self.assertEqual(sorted(positions), positions)
             self.assertIn("hard 7d", index)
             self.assertIn("hard 42d", index)
             self.assertIn("hard 182d", index)
@@ -545,7 +564,7 @@ class DashboardBuildTests(unittest.TestCase):
                 recovery,
             )
             self.assertIn("Body weight", recovery)
-            self.assertIn("Every stored measurement", recovery)
+            self.assertIn("Measurements in the recovery window", recovery)
             self.assertIn("7-day avg", recovery)
             self.assertNotIn("No weight data", recovery)
             self.assertIn("Plotly.newPlot", recovery)

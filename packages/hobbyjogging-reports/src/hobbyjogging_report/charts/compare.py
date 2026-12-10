@@ -59,6 +59,11 @@ def plot_compare_vo2max(
                     "size": 6,
                     "opacity": 0.7,
                 },
+                customdata=[
+                    measurement.date.isoformat()
+                    for measurement in chunk
+                ],
+                hovertemplate="%{customdata}: %{y:.1f}<extra></extra>",
             )
         )
 
@@ -154,6 +159,8 @@ def plot_compare(
                     "width": 1.5 if planned else 2,
                     "dash": "dash" if planned else "solid",
                 },
+                customdata=[day.isoformat() for day, _ in points],
+                hovertemplate="%{customdata}: %{y:.2f}<extra></extra>",
             )
         )
 

@@ -420,6 +420,26 @@ class SubtChartTests(unittest.TestCase):
         self.assertGreaterEqual(low, 2.0)
         self.assertLess(high, 3.0)
 
+    def test_pace_hover_uses_minutes_and_seconds(self):
+        html = plot_subt(POINTS, "", as_html=True)
+
+        self.assertIn("\\u002fkm", html)
+        self.assertIn("%{customdata}", html)
+
+    def test_max_hr_is_not_in_the_hover(self):
+        html = plot_subt(POINTS, "", as_html=True)
+        data = plotly_data(html)
+        max_hr = [
+            trace
+            for trace in data
+            if str(trace.get("name", "")).endswith("max HR")
+        ]
+
+        self.assertTrue(max_hr)
+        self.assertTrue(
+            all(trace.get("hoverinfo") == "skip" for trace in max_hr)
+        )
+
     def test_every_hoverable_trace_is_named(self):
         html = plot_subt(POINTS, "", as_html=True)
 
@@ -929,6 +949,52 @@ class TimeChartTests(unittest.TestCase):
 
         self.assertEqual(4, len(planned_shares))
 
+    def test_time_hover_uses_hours_and_minutes(self):
+        weeks = [
+            TimeZoneWeek(date(2026, 1, 5), [3600, 0, 0, 0], 0),
+        ]
+        points = [TimePoint(D, 3600, 3000, 3200, 3300)]
+
+        html = plot_time(
+            weeks,
+            "",
+            time_points=points,
+            as_html=True,
+        )
+
+        self.assertIn("1:00", html)
+        self.assertIn("6:25", html)
+        self.assertIn("%{customdata}", html)
+
+    def test_time_chart_command_writes_the_chart(self):
+        from hobbyjogging_report.chart_commands import run_time_chart
+        from support import FakeSource, activity_factory
+
+        run = activity_factory()
+        source = FakeSource([
+            run(
+                id="a",
+                date=date(2026, 1, 1),
+                duration_s=3600,
+                distance_m=10000,
+                pace_zone_times=[600, 600, 600, 600],
+            )
+        ])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "time.png"
+            run_time_chart(
+                str(output),
+                date(2026, 1, 1),
+                date(2026, 1, 31),
+                source,
+                AverageWindows(),
+                4,
+                "base",
+            )
+
+            self.assertTrue(output.exists())
+
     def test_time_chart_rejects_empty_data(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):
@@ -1276,6 +1342,96 @@ class OverviewReadabilityTests(unittest.TestCase):
             html.index('"name":"total 42d"'),
             html.index('"name":"hard 182d"'),
         )
+
+    def test_overview_hover_lists_only_average_minutes(self):
+        bars = [(D, 300.0, 200.0, 0.0)]
+        series = ZoneGroupSeries(
+            points=[
+                ZoneGroupPoint(
+                    D,
+                    easy_s=200.0,
+                    hard_s=300.0,
+                    unzoned_s=0.0,
+                    easy_7=200.0,
+                    easy_42=200.0,
+                    easy_182=200.0,
+                    hard_7=300.0,
+                    hard_42=300.0,
+                    hard_182=300.0,
+                    total_7=500.0,
+                    total_42=500.0,
+                    total_182=500.0,
+                )
+            ]
+        )
+
+        html = plot_overview(
+            bars,
+            [],
+            series,
+            "",
+            start=D,
+            end=D,
+            today=D,
+            as_html=True,
+        )
+        data = plotly_data(html)
+        bar = next(trace for trace in data if trace.get("name") == "hard")
+        average = next(
+            trace for trace in data if trace.get("name") == "hard 7d"
+        )
+
+        self.assertEqual("skip", bar["hoverinfo"])
+        self.assertEqual(
+            "%{y:.0f} min<extra></extra>",
+            average["hovertemplate"],
+        )
+
+    def test_overview_vo2max_stops_at_today(self):
+        bars = [(D, 300.0, 200.0, 0.0)]
+        series = ZoneGroupSeries(
+            points=[
+                ZoneGroupPoint(
+                    D,
+                    easy_s=200.0,
+                    hard_s=300.0,
+                    unzoned_s=0.0,
+                    easy_7=200.0,
+                    easy_42=200.0,
+                    easy_182=200.0,
+                    hard_7=300.0,
+                    hard_42=300.0,
+                    hard_182=300.0,
+                    total_7=500.0,
+                    total_42=500.0,
+                    total_182=500.0,
+                )
+            ]
+        )
+        vo2max = [
+            Vo2maxPoint(D, 65.0, 65.0, 65.0, 65.0),
+            Vo2maxPoint(
+                date(2026, 1, 2), 66.0, 66.0, 66.0, 66.0
+            ),
+        ]
+
+        html = plot_overview(
+            bars,
+            [],
+            series,
+            "",
+            start=D,
+            end=date(2026, 1, 2),
+            today=D,
+            vo2max_points=vo2max,
+            as_html=True,
+        )
+        data = plotly_data(html)
+        trace = next(
+            trace for trace in data if trace.get("name") == "VO2max 42d"
+        )
+
+        self.assertEqual([D.isoformat()], trace["x"])
 
         index = html.find("Plotly.newPlot(")
         data, _ = json.JSONDecoder().raw_decode(
@@ -2239,6 +2395,8 @@ class EquipmentChartTests(unittest.TestCase):
             ["x", "x2", "x3"],
             [trace["xaxis"] for trace in traces],
         )
+        # A fixed category width keeps bars the same thickness across panels.
+        self.assertEqual([0.7, 0.7, 0.7], [trace["width"] for trace in traces])
 
     def test_equipment_chart_renders_a_single_category(self):
         stats = [
@@ -2371,6 +2529,11 @@ class CompareVo2maxChartTests(unittest.TestCase):
         self.assertIn('"y":[55.1]', html)
         self.assertIn('"mode":"lines"', html)
         self.assertIn('"hovermode":"x unified"', html)
+        self.assertIn(
+            '"customdata":["2025-06-01","2025-06-02"]',
+            html,
+        )
+        self.assertIn("%{customdata}", html)
 
     def test_empty_measurements_are_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -2588,6 +2751,11 @@ class CompareChartTests(unittest.TestCase):
         self.assertIn("today", html)
         self.assertIn('"y":-0.07', html)
         self.assertIn('"yanchor":"top"', html)
+        self.assertIn(
+            '"customdata":["2025-01-01","2025-01-02"]',
+            html,
+        )
+        self.assertIn("%{customdata}", html)
 
     def test_compare_chart_draws_dashed_planned_lines(self):
         series = [
@@ -2874,6 +3042,24 @@ class WeightChartTests(unittest.TestCase):
         # No readiness bands: one trace pair, no shapes.
         self.assertEqual(2, len(data))
         self.assertNotIn("shapes", plotly_layout(html))
+
+    def test_weight_chart_pins_the_recovery_window(self):
+        start = date(2025, 1, 1)
+        end = date(2026, 1, 1)
+        points = [WeightPoint(D, weight_kg=80.0, average_kg=80.0)]
+
+        html = plot_weight(
+            points,
+            "",
+            as_html=True,
+            start=start,
+            end=end,
+        )
+
+        self.assertEqual(
+            [start.isoformat(), end.isoformat()],
+            plotly_layout(html)["xaxis"]["range"],
+        )
 
     def test_weight_chart_rejects_empty_data(self):
         with tempfile.TemporaryDirectory() as tmp:

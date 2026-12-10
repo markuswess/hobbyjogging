@@ -9,6 +9,15 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 
 ## Done
 
+- **Dashboard readability pass 1.** Reordered the tabs to Overview · Analysis
+  · NSA · Recovery and Health · Compare · Performance · Builds · Gear ·
+  Activities · Docs · Lab · Data Health; the activities log starts at 42 rows;
+  gear bars share one thickness; body weight uses the recovery window (also
+  the `weight` chart's default range). The overview hover lists only the
+  minute-rounded averages and its VO2max line stops at today; NSA pace hovers
+  use `M:SS/km` and omit max HR; the analysis time hover uses `h:mm`; the
+  compare EWMA and VO2max hovers carry the exact source date.
+
 - **Weekly comparison on Overview.** `compare weeks` adds a week mode next to
   the year/month tables: recent weeks plus the coming plan, with future weeks
   taken from the event calendar and the current week showing its actual

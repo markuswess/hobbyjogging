@@ -691,7 +691,7 @@ class DemoGeneratorTests(unittest.TestCase):
                     "Recovery Report",
                     "Data completeness",
                     "Body weight",
-                    "Every stored measurement",
+                    "Measurements in the recovery window",
                 ),
                 "performance.html": (
                     "Upcoming races",

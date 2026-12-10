@@ -46,7 +46,7 @@ Pages:
   and `daily` Markdown reports; the weekly comparison is the rendered
   `compare weeks` report, and the chart uses the last 182 days plus the next
   14 by default.
-- `activities.html` — a training log: the recent activities (default 50) with
+- `activities.html` — a training log: the recent activities (default 42) with
   workout methods and targets, linked to per-activity pages, plus a row for
   every planned event in the shown range and the next 14 days that has no
   matching activity. The Status column reads `done`, `planned` or `missed`
@@ -174,9 +174,9 @@ Pages:
   (`--recovery-days`, default 730) with 7-day averages, readiness bands,
   illness periods shaded behind each panel, the `sickness` report for the same
   window, a body-weight card, and a data-completeness note. The weight card
-  plots every stored measurement over the whole stored period with its 7-day
-  mean on its own kg axis and no readiness bands; the nine-year gap stays a
-  gap rather than being interpolated.
+  uses the same two-year window as the recovery panels, with its 7-day mean on
+  its own kg axis and no readiness bands; a gap stays a gap rather than being
+  interpolated.
 - `docs.html` (Docs) — the `hobbyjogging-reports` README, rendered as HTML
   with a table of contents. The overview, daily, planned, recovery, NSA, and
   compare reports are embedded on their own pages, so there is no separate
@@ -511,8 +511,9 @@ stay compact (`1h02`).
   mileage in one panel per gear category, and the recording-device timeline.
   `equipment --item NAME` draws one item's monthly bars, cumulative line and
   target instead.
-- **weight** — the body-weight card for every stored measurement: points, the
-  7-day mean, no readiness bands, and gaps left as gaps.
+- **weight** — the body-weight card over the recovery window (`--days` /
+  `--from` / `--to`, default 730 days): points, the 7-day mean, no readiness
+  bands, and gaps left as gaps.
 - **threshold** — the run LTHR/max-HR/threshold-pace steps with actual and
   execution-adjusted road race paces (trail results are skipped) and, for
   each race, the 60 min pace derived from it by Riegel scaling (open

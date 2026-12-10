@@ -31,6 +31,7 @@ Examples:
   ./charts.sh time --zones 4 --zone-window base
   ./charts.sh recovery --days 90
   ./charts.sh weight
+  ./charts.sh weight --days 90
   ./charts.sh pace-hr --days 365
   ./charts.sh compare --metric load --window 7
   ./charts.sh equipment
@@ -55,8 +56,9 @@ load, time, and recovery charts include planned workouts and accept
 extension). Their average lines continue through the planned days as dashed
 projections. The load, volume, and time charts also accept --base-days /
 --fitness-days / --fatigue-days. The time chart also accepts --zones and
---zone-window base|fitness|fatigue. The recovery chart accepts --window. The weight chart plots every stored
-measurement and its 7-day mean, with gaps left as gaps. The equipment chart
+--zone-window base|fitness|fatigue. The recovery chart accepts --window. The weight chart plots the
+recovery window's measurements and their 7-day mean, with gaps left as gaps
+(--days/--from/--to choose the window). The equipment chart
 accepts --item NAME to draw one item's monthly and cumulative mileage. The
 builds chart compares all marathon builds by default (--metric volume|time)
 and draws one build's weekly plan with --build DATE.

@@ -137,15 +137,21 @@ def plot_subt(
                 )
 
             if len(pace) >= 2:
+                pace_avg = _time_ewma(dates, values, window_days)
                 figure.add_trace(
                     go.Scatter(
                         x=dates,
-                        y=_time_ewma(dates, values, window_days),
+                        y=pace_avg,
                         mode="lines",
                         name=f"{category} pace avg",
                         line={"color": color, "width": 1.8},
                         opacity=0.55,
                         showlegend=False,
+                        customdata=[
+                            f"{format_pace(value)}/km"
+                            for value in pace_avg
+                        ],
+                        hovertemplate="%{customdata}<extra></extra>",
                     ),
                     row=1,
                     col=1,
@@ -158,6 +164,10 @@ def plot_subt(
                     mode="markers",
                     marker={"color": color, "size": 7},
                     name=f"{category} ({len(pace)})",
+                    customdata=[
+                        f"{format_pace(value)}/km" for value in values
+                    ],
+                    hovertemplate="%{customdata}<extra></extra>",
                 ),
                 row=1,
                 col=1,
@@ -205,6 +215,7 @@ def plot_subt(
                     },
                     name=f"{category} max HR",
                     showlegend=False,
+                    hoverinfo="skip",
                 ),
                 row=2,
                 col=1,

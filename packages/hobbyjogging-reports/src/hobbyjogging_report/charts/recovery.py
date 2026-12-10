@@ -227,11 +227,15 @@ def plot_weight(
     output: str,
     title: str = "Body weight",
     as_html: bool = False,
+    *,
+    start: date | None = None,
+    end: date | None = None,
 ) -> str:
     """Body weight points and their 7-day mean, with gaps left as gaps.
 
     There is one panel and one kg axis: weight is descriptive, so no
-    readiness bands and no shared scale with the recovery panels.
+    readiness bands and no shared scale with the recovery panels. ``start``
+    and ``end`` pin the x axis to the recovery window.
     """
     measured = [point for point in points if point.weight_kg is not None]
     _require_data(measured)
@@ -260,6 +264,10 @@ def plot_weight(
     )
 
     figure.update_yaxes(title_text="kg")
+
+    if start is not None and end is not None:
+        figure.update_xaxes(range=[start, end])
+
     figure.update_layout(
         template="plotly_white",
         title=title,

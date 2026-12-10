@@ -100,7 +100,7 @@ def build_dashboard(
     output: str | Path | None = None,
     *,
     days: int = 14,
-    activity_limit: int = 50,
+    activity_limit: int = 42,
     chart_days: int = 70,
     future_days: int = 14,
     recovery_days: int = RECOVERY_DAYS,
@@ -226,8 +226,7 @@ def build_dashboard(
         for point in trend_points
         if recovery_start <= point.date <= today
     ]
-    # Weight is shown for all stored time so the long gaps stay visible.
-    weight = weight_points(source.wellness(date.min, today))
+    weight = weight_points(source.wellness(recovery_start, today))
     recovery_html = markdown_to_html(
         recovery_report(source, today=today),
         demote=1,

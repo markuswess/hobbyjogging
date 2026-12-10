@@ -284,6 +284,7 @@ def _plot_average_lines(
     col: int | None = None,
     yaxis: str | None = None,
     projection_label: str = "avg projection",
+    hover=None,
 ):
     actual = [point for point in points if not point.projected]
     projected = [point for point in points if point.projected]
@@ -344,18 +345,24 @@ def _plot_average_lines(
         )
 
     for x, y, style, opacity, name, showlegend in series:
+        trace = go.Scatter(
+            x=x,
+            y=y,
+            mode="lines",
+            name=name,
+            line=style,
+            opacity=opacity,
+            showlegend=showlegend,
+            yaxis=yaxis,
+        )
+
+        if hover is not None:
+            trace.customdata = [hover(value) for value in y]
+            trace.hovertemplate = "%{customdata}<extra></extra>"
+
         _add(
             figure,
-            go.Scatter(
-                x=x,
-                y=y,
-                mode="lines",
-                name=name,
-                line=style,
-                opacity=opacity,
-                showlegend=showlegend,
-                yaxis=yaxis,
-            ),
+            trace,
             row=row,
             col=col,
         )
@@ -431,6 +438,7 @@ def _clipped_markers(
     row: int | None = None,
     col: int | None = None,
     number: str = ".2f",
+    hover: bool = True,
 ):
     """Mark values that exceed the axis ceiling instead of hiding them."""
     clipped = [
@@ -458,7 +466,7 @@ def _clipped_markers(
                 f"{value:{number}} {unit} (bar clipped)"
                 for _, value in clipped
             ],
-            hoverinfo="text",
+            hoverinfo="text" if hover else "skip",
         ),
         row=row,
         col=col,

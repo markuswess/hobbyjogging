@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from datetime import date, timedelta
 
+from .defaults import RECOVERY_DAYS
 from .demo import DEFAULT_MONTHS, DEFAULT_SEED
 from .model import AverageWindows
 
@@ -134,6 +135,28 @@ def parse_output_arg(
     parser.add_argument("--output", dest="output_option")
     args = parser.parse_args(argv)
     return args.output_option or args.output or default_output
+
+
+def parse_weight_args(
+    argv: list[str],
+    default_output: str = "weight.png",
+    default_days: int = RECOVERY_DAYS,
+    today: date | None = None,
+) -> tuple[str, date, date]:
+    """Parse output and the recovery-window range for the weight chart."""
+    parser = range_parser()
+    parser.add_argument("output", nargs="?")
+    parser.add_argument("--output", dest="output_option")
+    args = parser.parse_args(argv)
+    days = (
+        args.days_option
+        if args.days_option is not None
+        else default_days
+    )
+    start, end = resolve_range(days, args.start, args.end, today=today)
+    output = args.output_option or args.output or default_output
+
+    return output, start, end
 
 
 def parse_equipment_args(argv: list[str]) -> str | None:
@@ -398,7 +421,7 @@ def parse_dashboard_args(
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     parser.add_argument("--output")
     parser.add_argument("--days", type=int, default=14)
-    parser.add_argument("--activities", type=int, default=50)
+    parser.add_argument("--activities", type=int, default=42)
     parser.add_argument("--chart-days", type=int, default=182)
     parser.add_argument("--future-days", type=int, default=14)
     parser.add_argument(

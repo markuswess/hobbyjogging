@@ -43,6 +43,7 @@ def plot_equipment(
         cols=1,
         shared_xaxes=False,
         vertical_spacing=0.08,
+        row_heights=[max(len(items), 1) for _key, _label, items in groups],
         subplot_titles=[label for _key, label, _items in groups],
     )
     target_traces = 0
@@ -55,6 +56,7 @@ def plot_equipment(
                 x=[stat.distance_m / 1000 for stat in ordered],
                 y=[stat.label for stat in ordered],
                 orientation="h",
+                width=0.7,
                 name=label,
                 marker={
                     "color": [
@@ -107,7 +109,7 @@ def plot_equipment(
     figure.update_layout(
         template="plotly_white",
         title=title,
-        height=max(600, 60 * len(stats) + 150 * len(groups)),
+        height=max(600, 40 * len(stats) + 120 * len(groups)),
         margin={"l": 170, "r": 30, "t": 90, "b": 100},
         legend=_legend_below(),
         hovermode="closest",

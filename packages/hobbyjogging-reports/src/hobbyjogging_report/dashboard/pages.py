@@ -327,11 +327,17 @@ def recovery_page(
 
     if measured_weight:
         weight_html = chart(
-            plot_weight(weight or [], "", as_html=True)
+            plot_weight(
+                weight or [],
+                "",
+                as_html=True,
+                start=start,
+                end=end,
+            )
         ) + (
-            '<p class="muted">Every stored measurement is shown, so long '
-            "gaps stay gaps; the line is the 7-day mean over measured days. "
-            "Weight is descriptive and has no readiness bands.</p>"
+            '<p class="muted">Measurements in the recovery window are shown, '
+            "so long gaps stay gaps; the line is the 7-day mean over measured "
+            "days. Weight is descriptive and has no readiness bands.</p>"
         )
     else:
         weight_html = '<p class="muted">No weight data.</p>'

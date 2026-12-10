@@ -264,6 +264,13 @@ def fmt_clock(seconds):
     return f"{minutes}:{secs:02d}"
 
 
+def fmt_hours_minutes(seconds):
+    """Format seconds as H:MM, rounded to the minute."""
+    minutes = int(round((seconds or 0) / 60))
+
+    return f"{minutes // 60}:{minutes % 60:02d}"
+
+
 def format_fenced_block(text, indent=""):
     """Return Markdown lines that keep arbitrary text inside a code fence."""
     text = (text or "").strip("\n")

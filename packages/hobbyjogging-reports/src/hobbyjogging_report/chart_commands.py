@@ -190,7 +190,7 @@ def run_time_chart(
         kind=TIME_ZONE_KIND,
         zone_count=zones,
     )
-    planned_zone_label = planned_zone_label({TIME_ZONE_KIND})
+    planned_label = planned_zone_label({TIME_ZONE_KIND})
 
     path = plot_time(
         weeks,
@@ -203,7 +203,7 @@ def run_time_chart(
             planned_chart_end,
         ),
         planned_zone_weeks=planned_zone_weeks,
-        planned_zone_label=planned_zone_label,
+        planned_zone_label=planned_label,
         zone_points=zone_points,
         zone_window_days=zone_window_days,
         windows=windows,
@@ -257,17 +257,26 @@ def run_recovery_chart(
     print(path)
 
 
-def run_weight_chart(output: str, source: DataSource) -> None:
-    """Render every stored body-weight measurement and its 7-day mean."""
+def run_weight_chart(
+    output: str,
+    source: DataSource,
+    *,
+    start: date | None = None,
+    end: date | None = None,
+) -> None:
+    """Render body weight and its 7-day mean over the recovery window."""
     from .analysis import weight_points
     from .charts import plot_weight
 
-    points = weight_points(source.wellness(date.min, date.today()))
-    print(plot_weight(points, output))
+    start = start or date.min
+    end = end or date.today()
+    points = weight_points(source.wellness(start, end))
+    print(plot_weight(points, output, start=start, end=end))
 
 
 def run_weight_command(parsed, source, include_review):
-    run_weight_chart(parsed, source)
+    output, start, end = parsed
+    run_weight_chart(output, source, start=start, end=end)
     return None
 
 

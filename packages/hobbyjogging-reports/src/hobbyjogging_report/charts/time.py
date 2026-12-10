@@ -7,6 +7,7 @@ from datetime import date, timedelta
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
+from ..format import fmt_hours_minutes
 from ..model import AverageWindows, TimePoint, TimeZoneWeek, ZoneAveragePoint
 from ..style import (
     HARD_LINE_COLORS,
@@ -33,6 +34,14 @@ from .common import (
     _render,
     _require_data,
 )
+
+
+def _weekly_hours_hover(hours: float) -> str:
+    return fmt_hours_minutes(hours * 3600)
+
+
+def _weekly_minutes_hover(minutes: float) -> str:
+    return fmt_hours_minutes(minutes * 60)
 
 
 def plot_time(
@@ -117,12 +126,17 @@ def plot_time(
     hour_bottom = {week: 0.0 for week in display_weeks}
     share_bottom = {week: 0.0 for week in display_weeks}
 
-    def add_segment(weeks, values, name, color, *, legend):
+    def add_segment(weeks, values, name, color, *, legend, hover=None):
         """One stacked bar segment, in hours and as a share."""
         xs = list(weeks)
 
         if not xs:
             return
+
+        hour_bar = {
+            "customdata": [hover(values[week]) for week in xs],
+            "hovertemplate": "%{customdata}<extra></extra>",
+        } if hover is not None else {}
 
         _add(
             figure,
@@ -134,6 +148,7 @@ def plot_time(
                 width=WEEK_MS,
                 showlegend=legend,
                 marker_color=color,
+                **hour_bar,
             ),
             row=1,
             col=1,
@@ -177,6 +192,7 @@ def plot_time(
         "Unzoned",
         UNZONED_COLOR,
         legend=True,
+        hover=_weekly_hours_hover,
     )
     unzoned_planned = {
         week.week: week.unzoned / 3600
@@ -189,6 +205,7 @@ def plot_time(
         "planned unzoned",
         _fade(UNZONED_COLOR, 0.45),
         legend=True,
+        hover=_weekly_hours_hover,
     )
 
     if planned_zone_weeks:
@@ -229,6 +246,7 @@ def plot_time(
                         f"Z{index + 1} planned",
                         _fade(color, 0.45),
                         legend=False,
+                        hover=_weekly_hours_hover,
                     )
                 else:
                     values_for_week = {
@@ -241,6 +259,7 @@ def plot_time(
                         f"Z{index + 1}",
                         color,
                         legend=True,
+                        hover=_weekly_hours_hover,
                     )
 
     planned_totals = [
@@ -261,6 +280,8 @@ def plot_time(
                 name="planned total",
                 width=WEEK_MS,
                 marker_color=_fade(VOLUME_BAR_COLOR, 0.55),
+                customdata=[_weekly_hours_hover(value) for value in values],
+                hovertemplate="%{customdata}<extra></extra>",
             ),
             row=1,
             col=1,
@@ -344,6 +365,7 @@ def plot_time(
             },
             row=1,
             col=1,
+            hover=_weekly_hours_hover,
         )
 
     if hard_points:
@@ -369,6 +391,7 @@ def plot_time(
             # to the row's primary axis.
             yaxis=hard_axis,
             projection_label="hard projection",
+            hover=_weekly_minutes_hover,
         )
 
     axis_weeks = sorted(
@@ -415,6 +438,13 @@ def plot_time(
                         stackgroup="one",
                         showlegend=False,
                         line=line,
+                        customdata=[
+                            _weekly_hours_hover(
+                                point.zones[index] * zone_scale / 3600
+                            )
+                            for point in actual_zone
+                        ],
+                        hovertemplate="%{customdata}<extra></extra>",
                     ),
                     row=3,
                     col=1,
@@ -436,6 +466,13 @@ def plot_time(
                         showlegend=False,
                         opacity=0.35,
                         line={**line, "dash": "dash"},
+                        customdata=[
+                            _weekly_hours_hover(
+                                point.zones[index] * zone_scale / 3600
+                            )
+                            for point in bridge
+                        ],
+                        hovertemplate="%{customdata}<extra></extra>",
                     ),
                     row=3,
                     col=1,
