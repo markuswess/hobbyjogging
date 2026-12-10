@@ -82,6 +82,7 @@ def overview_page(
     demo_label: str | None = None,
     end: date,
     overview_html: str,
+    summary_stats: list[tuple[str, str, str]],
     daily_html: str,
     weekly_html: str,
     volume_bars: list[tuple[date, float, float, float]],
@@ -123,7 +124,8 @@ def overview_page(
     )
 
     body = (
-        card(None, f'<div class="report">{overview_html}</div>')
+        card("At a glance", stat_grid(summary_stats))
+        + card(None, f'<div class="report">{overview_html}</div>')
         + card("Overview", volume_html)
         + card(None, f'<div class="report">{weekly_html}</div>')
         + card(

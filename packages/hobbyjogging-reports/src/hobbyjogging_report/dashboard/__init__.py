@@ -39,6 +39,7 @@ from .charts import plotly_js
 from .analysis import build_analysis_section
 from .builds import build_builds_section
 from .compare import build_compare_section
+from .glance import overview_glance
 from .nsa import build_nsa_section
 from .health import collect_health
 from .pages import (
@@ -412,6 +413,15 @@ def build_dashboard(
     )
     mark("health+gear", phase)
 
+    summary_stats = overview_glance(
+        activities,
+        chart_events,
+        recovery,
+        weight,
+        today,
+        zone_config=source.zone_config,
+    )
+
     phase = perf_counter()
     pages = {
         "index.html": overview_page(
@@ -421,6 +431,7 @@ def build_dashboard(
             include_review=include_review,
             end=today,
             overview_html=overview_html,
+            summary_stats=summary_stats,
             daily_html=daily_html,
             weekly_html=weekly_html,
             volume_bars=volume_bars,

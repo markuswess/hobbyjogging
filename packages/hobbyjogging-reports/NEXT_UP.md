@@ -9,6 +9,11 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 
 ## Done
 
+- **Dashboard readability pass 8.** Overview opens with an “At a glance”
+  strip: this week’s km, time, Z3+Z4 time and running load; next week’s planned
+  km, time and load; and the latest 7-day resting HR and weight. The detailed
+  weekly report and chart follow below.
+
 - **Dashboard readability pass 7.** Cross-links now connect the tabs: a
   marathon result links to its build page, an activity page links back to
   Analysis (pace/HR) and Compare, and a recovery wellness gap links to Data
@@ -969,6 +974,8 @@ Covered now:
   health banner linked to the full Data Health tab;
 - cross-tab links: marathon result to its build page, activity page to
   Analysis/Compare, and a recovery wellness gap to Data Health;
+- overview glance: this-week km/time/Z3+Z4/load, next-week planned
+  km/time/load, and the 7-day resting HR and weight, with empty states;
 - the race chart line passes through the reference race and matches the
   equivalent-time table at every standard distance, and the CLI `races`
   report and the Performance tab print the same predictions;
