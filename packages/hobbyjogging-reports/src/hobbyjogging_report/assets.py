@@ -108,6 +108,41 @@ header .repo {
   white-space: nowrap;
 }
 header .repo:hover { color: var(--header-text); }
+.nav-more {
+  position: relative;
+  display: inline-block;
+}
+.nav-more summary {
+  color: var(--header-muted);
+  cursor: pointer;
+  list-style: none;
+  margin-right: 16px;
+}
+.nav-more summary::-webkit-details-marker { display: none; }
+.nav-more[open] summary,
+.nav-more.active summary { color: var(--header-text); }
+.nav-more-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 40;
+  min-width: 160px;
+  padding: 6px 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--header-bg);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+.nav-more-menu a {
+  display: block;
+  margin: 0;
+  padding: 6px 14px;
+  color: var(--header-text);
+}
+.nav-more-menu a:hover {
+  background: var(--surface-header);
+  color: var(--header-text);
+}
 .theme-toggle {
   padding: 4px 10px;
   border: 1px solid var(--border-strong);
@@ -203,6 +238,15 @@ th, td {
   vertical-align: top;
 }
 th { background: var(--surface-header); font-weight: 600; }
+th:first-child,
+td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: 1px 0 0 var(--border);
+}
+th:first-child { background: var(--surface-header); }
+td:first-child { background: var(--surface); }
 th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .table-toggle {
   position: absolute;
@@ -358,6 +402,11 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
     display: table-row;
   }
   .table-more { display: none; }
+  th:first-child,
+  td:first-child {
+    position: static;
+    box-shadow: none;
+  }
 }
 .chart {
   background: var(--surface);
@@ -454,6 +503,9 @@ NAV = (
     ("lab", "lab.html", "Lab"),
     ("health", "health.html", "Data Health"),
 )
+
+# Secondary pages that sit behind the header's "More" menu.
+MORE_NAV = ("docs", "lab", "health")
 
 
 REPO_URL = "https://github.com/markuswess/hobbyjogging"
@@ -669,6 +721,37 @@ THEME_JS = """
 
   label(preference());
   charts(theme());
+})();
+"""
+
+# Close the header's "More" menu on an outside click or Escape.
+NAV_JS = """
+(function () {
+  "use strict";
+
+  var more = document.querySelector(".nav-more");
+
+  if (!more) {
+    return;
+  }
+
+  document.addEventListener("click", function (event) {
+    if (more.open && !more.contains(event.target)) {
+      more.open = false;
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && more.open) {
+      more.open = false;
+
+      var summary = more.querySelector("summary");
+
+      if (summary) {
+        summary.focus();
+      }
+    }
+  });
 })();
 """
 

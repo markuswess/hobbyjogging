@@ -214,7 +214,10 @@ def nsa_page(
         )
         + card(
             None,
-            f'<div class="report">{section.subt_report_html}</div>',
+            details(
+                "subT report",
+                f'<div class="report">{section.subt_report_html}</div>',
+            ),
             anchor="nsa-report",
             aria_label="subT report",
         )

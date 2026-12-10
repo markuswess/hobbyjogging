@@ -296,6 +296,8 @@ def build_gear_section(
             for year, (with_gear, without_gear) in coverage.items()
         ],
         numeric=(1, 2),
+        collapse="gear-coverage",
+        rows_visible=10,
     )
 
     devices_html = _devices_html(device_stats)

@@ -622,6 +622,8 @@ def health_page(
                     for row in coverage
                 ],
                 numeric=(1, 2, 3,),
+                collapse="health-coverage",
+                rows_visible=10,
             )
             + '<p class="muted">Activities with stored ambient weather or a '
             "session max HR, by year.</p>",

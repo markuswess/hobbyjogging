@@ -170,6 +170,45 @@ class PageThemeTests(unittest.TestCase):
         self.assertIn("color-scheme: light", print_block)
         self.assertIn("--surface: #fff;", print_block)
 
+    def test_wide_tables_freeze_their_first_column(self):
+        html = self.render()
+
+        self.assertIn("th:first-child", html)
+        self.assertIn("position: sticky", html)
+        self.assertIn("box-shadow: 1px 0 0 var(--border);", html)
+
+
+class PageNavTests(unittest.TestCase):
+
+    def render(self, *, active: str = "overview") -> str:
+        return page(
+            title="Nav",
+            body="",
+            generated_at="now",
+            health_html="",
+            active=active,
+        )
+
+    def test_secondary_pages_live_in_a_more_menu(self):
+        html = self.render()
+
+        self.assertIn('class="nav-more"', html)
+        self.assertIn("<summary>More</summary>", html)
+        self.assertIn('class="nav-more-menu"', html)
+        menu = html[html.index('class="nav-more-menu"'):]
+        self.assertIn('href="docs.html"', menu)
+        self.assertIn('href="lab.html"', menu)
+        self.assertIn('href="health.html"', menu)
+
+    def test_the_more_summary_is_marked_on_its_pages(self):
+        html = self.render(active="health")
+
+        self.assertIn('class="nav-more active"', html)
+        self.assertIn(
+            'href="health.html" class="active" aria-current="page"',
+            html,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

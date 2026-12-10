@@ -398,6 +398,8 @@ def _elevation_card(activities: list[Activity]) -> str:
             empty=(
                 f"No run route has {ROUTE_MIN_SESSIONS} measured sessions."
             ),
+            collapse="analysis-routes",
+            rows_visible=10,
         )
     )
     parts.append(

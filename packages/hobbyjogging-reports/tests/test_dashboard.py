@@ -557,6 +557,10 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("hobbyjogging-theme", index)
             self.assertIn("Plotly.relayout", index)
             self.assertIn("--surface: #161b22;", index)
+            self.assertIn('class="nav-more"', index)
+            self.assertIn("<summary>More</summary>", index)
+            self.assertIn("Showing the first 10 of", index)
+            self.assertIn("th:first-child", index)
             self.assertIn(
                 'href="https://github.com/markuswess/hobbyjogging"',
                 index,
@@ -707,6 +711,10 @@ class DashboardBuildTests(unittest.TestCase):
             )
             self.assertIn("subT and LT1 intervals", nsa)
             self.assertIn("subT Report", nsa)
+            self.assertIn(
+                '<details class="fold"><summary>subT report</summary>',
+                nsa,
+            )
             self.assertIn("No subT or LT1 sessions", nsa)
             self.assertNotIn("Weekly running volume", nsa)
 
@@ -798,6 +806,7 @@ class DashboardBuildTests(unittest.TestCase):
 
             docs = (target / "docs.html").read_text()
             self.assertIn(">Docs</a>", docs)
+            self.assertIn('class="nav-more active"', docs)
             self.assertIn("Reports guide", docs)
             self.assertIn("class=\"toc\"", docs)
 

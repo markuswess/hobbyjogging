@@ -304,15 +304,19 @@ def build_dashboard(
         ),
         demote=1,
     )
-    weekly_html = markdown_to_html(
-        compare_report(
-            "weeks",
-            *weekly_compare_range(today),
-            source,
-            today=today,
-            include_review=include_review,
+    weekly_html = collapse_tables(
+        markdown_to_html(
+            compare_report(
+                "weeks",
+                *weekly_compare_range(today),
+                source,
+                today=today,
+                include_review=include_review,
+            ),
+            demote=1,
         ),
-        demote=1,
+        prefix="weekly",
+        rows_visible=10,
     )
     mark("reports", phase)
 

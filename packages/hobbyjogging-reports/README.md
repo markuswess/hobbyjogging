@@ -35,13 +35,15 @@ seconds and the number of cache misses.
 Pages:
 
 The tab bar sticks to the top, and long tabs start with a sticky “On this
-page” strip below it. Secondary reports and tables — the daily log, the
-Compare year/month tables, sickness and readiness notes, the adjusted
-prediction table and the gear item tables — fold behind a
-summary, so the headline stays visible. Every page starts with a “Skip to
-content” link, marks the active tab with `aria-current`, shows a visible focus
-ring on links, summaries and the table toggles, and labels the chart and table
-cards for screen readers.
+page” strip below it. Data Health, Lab and Docs sit behind a “More” menu in
+the header, keeping the primary tabs on one row. Wide tables keep their first
+column fixed while the rest scrolls sideways. Secondary reports and tables —
+the daily log, the Compare year/month tables, sickness and readiness notes,
+the adjusted prediction table, the gear item tables and the NSA subT report —
+fold behind a summary, so the headline stays visible. Every page starts with
+a “Skip to content” link, marks the active tab with `aria-current`, shows a
+visible focus ring on links, summaries and the table toggles, and labels the
+chart and table cards for screen readers.
 
 Pages follow the operating system's light or dark preference by default. The
 header button shows the current choice — **Auto**, **Light** or **Dark** — and
@@ -59,7 +61,8 @@ colours, and printing forces the light palette. The CLI reports are unchanged.
   runs, cross sessions, time, km, running load, and Z3+4) behind a “Weekly
   averages” disclosure, plus a planned weekly average for the next 14 days;
   the main overview chart; a weekly comparison table for the recent 12 weeks
-  plus the next 4 weeks' plan; and the daily report. Upcoming
+  plus the next 4 weeks' plan, showing 10 rows before the `Show all` toggle;
+  and the daily report. Upcoming
   races live on the Performance tab, and the plan itself on the activities
   tab (rows and event pages), so Overview no longer repeats the planned
   report. The EWMA overview and the daily report are the rendered `overview`
@@ -76,12 +79,13 @@ colours, and printing forces the light palette. The CLI reports are unchanged.
   no activity);
   planned rows show the target time, distance and load, and link to their
   event page.
-  Long log tables collapse behind a native checkbox toggle: the first 20
-  rows of the activities log and the review queue stay visible, while race
-  results, personal bests and the gear tables show 10. The label
-  says "Show all N rows", and every row remains in the
-  HTML, so the links and the browser's find keep working. It is CSS only, with
-  no JavaScript and no build option; the Markdown reports are unchanged.
+  Long tables collapse behind a native checkbox toggle: the first 20 rows of
+  the activities log and the review queue stay visible, while race results,
+  personal bests, the gear and coverage tables, the weekly comparison, the
+  builds comparison, the route-difficulty table and the Data Health coverage
+  table show 10. The label says "Show all N rows", and every row remains in
+  the HTML, so the links and the browser's find keep working. It is CSS only,
+  with no JavaScript and no build option; the Markdown reports are unchanged.
 - `analysis.html` — the weekly volume, weekly time-by-pace-zone, and load/RPE
   charts, plus the pace-vs-heart-rate scatter with its two regression halves
   and two dashed efficiency lines, and the VO2max methods chart from 2023,
@@ -116,12 +120,13 @@ colours, and printing forces the light palette. The CLI reports are unchanged.
   longest, numbered from the best, across all history. An elevation card
   closes the tab: stored climb coverage, trail suggestions for runs at
   least 40 m/km that are not `trail_run`, and run routes ranked by climb
-  per km (at least three measured sessions), across all history.
+  per km (at least three measured sessions), across all history; the route
+  table shows 10 rows before the toggle.
 - `nsa.html` (NSA) — the subT EWMA report (7/42/182-day pace, heart-rate,
   and efficiency EWMAs per category), the subT/LT1 chart, and the
-  `subT Report` over the last year. The report's long per-category tables
-  show five rows by default behind the same checkbox toggle (the summary
-  stays open); sessions read newest first.
+  `subT Report` over the last year. The report sits behind a “subT report”
+  summary; its long per-category tables show five rows by default behind the
+  same checkbox toggle (the summary stays open); sessions read newest first.
 - `compare.html` — a switchable chart view (Volume by default, with Time,
   Z3+Z4, Efficiency, VO2max and All choices) for volume (km/week), time
   (hours/week), Z3+Z4 time (hours/week), and efficiency EWMA lines per
@@ -176,19 +181,22 @@ colours, and printing forces the light palette. The CLI reports are unchanged.
   Results and PBs link to per-race pages with splits and execution details;
   marathon results also link to their build page.
 - `builds.html` (Builds) — the marathon-build comparison table (the 18 weeks
-  before each marathon side by side, newest and planned builds first), plus
+  before each marathon side by side, newest and planned builds first, 10 rows
+  before the `Show all` toggle), plus
   cumulative mileage, time and Z3+Z4 plots with a line per build; planned
   weeks are dashed open markers, the current week adds its remaining plan
   (today until logged), and newer build lines draw on top while the legend
   stays newest-first. Every build column links to `build/<date>.html`, which
   carries that build's weekly chart, its actual-versus-planned week table and
-  its key long-run and quality sessions. `reports.sh marathon-builds` renders
+  its key long-run and quality sessions (both tables 10 rows before the
+  toggle). `reports.sh marathon-builds` renders
   the overview table, `reports.sh marathon-build DATE` one build, and
   `./charts.sh builds` the comparison (`--metric time|fast`, `--build DATE`).
 - `gear.html` (Gear) — gear mileage bars in one panel per category (shoes,
   bikes, other) with its own km axis, target markers and faded retired
   bars, one table
-  section per category, per-year coverage with and without gear, a device
+  section per category (10 rows before the toggle), per-year coverage with
+  and without gear (also 10 rows), a device
   timeline with activity counts, and retirement candidates grouped the same
   way. Every gear row links to `gear/<item>.html`: the item's totals
   (sessions, km, km/month, first and last use), target and wear, a monthly
@@ -220,7 +228,8 @@ colours, and printing forces the light palette. The CLI reports are unchanged.
   date), the activities hidden by review, missing-data counts, wellness
   coverage (wellness days, resting HR and weight), and a per-year
   data-coverage table (activities and how many carry stored ambient weather
-  or a session max HR). Review candidates outside the recent list get an
+  or a session max HR, 10 rows before the toggle). Review candidates outside
+  the recent list get an
   activity page too, so the links never dangle. The tab's counts cover **all
   history**, while the banner on every other page uses the short dashboard
   window. The Recovery completeness note links to the wellness coverage card

@@ -11,6 +11,13 @@ EWMA plots to the build pages.
 
 ## Done
 
+- **Dashboard readability pass 14.** The weekly comparison, marathon-builds,
+  gear-coverage, route-difficulty and Data Health coverage tables preview 10
+  rows before the same toggle. Wide tables freeze their first column while
+  scrolling sideways. The NSA subT report folds behind a summary, and Data
+  Health, Lab and Docs move into a header “More” menu so the primary tabs stay
+  on one row.
+
 - **Glance recovery cards.** The Overview at-a-glance strip adds the 7-day
   HRV average and 7-day sleep time next to resting HR and weight, all linked
   to the Recovery trends.
@@ -1082,10 +1089,13 @@ Covered now:
   weekly averages, the Activities search/sport/status filters, and the Compare
   chart switcher (year EWMA charts only, with the page-index sync; threshold
   and pace/HR stay below it);
-- NSA subT tables showing five rows before the toggle;
-- the 10-row preview on the race results, personal-best and gear tables, and
-  the accessibility baseline (skip link, `aria-current`, focus rings, card
-  labels);
+- NSA subT tables showing five rows before the toggle, behind a folded
+  report;
+- the 10-row preview on race results, personal bests, gear, the weekly
+  comparison, builds, routes and Data Health coverage, and the frozen first
+  table column;
+- the accessibility baseline (skip link, `aria-current`, focus rings, card
+  labels) and the header “More” menu with its active state;
 - the Auto/light/dark theme cycle, the pre-paint script, the light/dark
   variables, the Plotly relayout and halo restyle hooks, and the light print
   palette;

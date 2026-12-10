@@ -11,7 +11,9 @@ import markdown
 from .assets import (
     CSS,
     CROSSHAIR_JS,
+    MORE_NAV,
     NAV,
+    NAV_JS,
     REPO_URL,
     STICKY_JS,
     THEME_JS,
@@ -334,14 +336,31 @@ def page(
     ``root`` is the relative prefix to the site root (``../`` on detail
     pages). User-provided text must already be escaped by the caller.
     """
-    nav = "".join(
-        (
-            f'<a href="{root}{href}" class="active" '
-            f'aria-current="page">{esc(label)}</a>'
-            if key == active
-            else f'<a href="{root}{href}">{esc(label)}</a>'
+    def nav_link(key: str, href: str, label: str) -> str:
+        if key == active:
+            return (
+                f'<a href="{root}{href}" class="active" '
+                f'aria-current="page">{esc(label)}</a>'
+            )
+
+        return f'<a href="{root}{href}">{esc(label)}</a>'
+
+    more_class = "nav-more active" if active in MORE_NAV else "nav-more"
+    nav = (
+        "".join(
+            nav_link(key, href, label)
+            for key, href, label in NAV
+            if key not in MORE_NAV
         )
-        for key, href, label in NAV
+        + f'<details class="{more_class}">'
+        + "<summary>More</summary>"
+        + '<div class="nav-more-menu">'
+        + "".join(
+            nav_link(key, href, label)
+            for key, href, label in NAV
+            if key in MORE_NAV
+        )
+        + "</div></details>"
     )
     plotly_script = (
         f'<script src="{root}plotly.min.js"></script>' if plotly else ""
@@ -350,6 +369,7 @@ def page(
         f"<script>{CROSSHAIR_JS}</script>" if plotly else ""
     )
     sticky_script = f"<script>{STICKY_JS}</script>"
+    nav_script = f"<script>{NAV_JS}</script>"
     theme_script = f"<script>{THEME_JS}</script>"
     demo_banner = (
         f'<div class="demo-banner">{esc(demo_label)}</div>'
@@ -385,6 +405,7 @@ def page(
 {body}
 {crosshair_script}
 {sticky_script}
+{nav_script}
 {theme_script}
 <footer>Generated {esc(generated_at)}</footer>
 </main>

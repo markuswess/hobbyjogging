@@ -21,7 +21,7 @@ from ..builds_report import (
     source_marathon_builds,
 )
 from ..charts import plot_build_comparison, plot_marathon_builds
-from ..html import esc, table
+from ..html import TABLE_COLLAPSE_ROWS, esc, table
 from .paths import build_href
 
 
@@ -56,12 +56,16 @@ def _table(
     *,
     numeric=(),
     header_links=None,
+    collapse: str | None = None,
+    rows_visible: int = TABLE_COLLAPSE_ROWS,
 ) -> str:
     return table(
         headers,
         [[esc(cell) for cell in row] for row in rows],
         numeric=numeric,
         header_links=header_links,
+        collapse=collapse,
+        rows_visible=rows_visible,
     )
 
 
@@ -70,7 +74,13 @@ def _build_card(build: MarathonBuild) -> BuildCard:
     headers, rows = build_week_table(build)
     sessions = session_rows(build)
     sessions_html = (
-        _table(SESSION_HEADERS, sessions, numeric=(3, 4))
+        _table(
+            SESSION_HEADERS,
+            sessions,
+            numeric=(3, 4),
+            collapse=f"build-sessions-{build.date.isoformat()}",
+            rows_visible=10,
+        )
         if sessions
         else '<p class="muted">No long or quality sessions in the log.</p>'
     )
@@ -80,7 +90,13 @@ def _build_card(build: MarathonBuild) -> BuildCard:
         href=build_card_href(build),
         body_html=(
             chart_html
-            + _table(headers, rows, numeric=(1, 2))
+            + _table(
+                headers,
+                rows,
+                numeric=(1, 2),
+                collapse=f"build-{build.date.isoformat()}",
+                rows_visible=10,
+            )
             + f'<p class="muted">{esc(CELL_NOTE)}</p>'
             + '<h3>Key sessions</h3>'
             + f'<p class="muted">{esc(SESSIONS_NOTE)}</p>'
@@ -114,6 +130,8 @@ def build_builds_section(
                 index: build_card_href(build)
                 for index, build in enumerate(recent_first(builds), start=1)
             },
+            collapse="builds",
+            rows_visible=10,
         ) + f'<p class="muted">{esc(CELL_NOTE)}</p>'
     else:
         summary_html = f'<p class="muted">{esc(NO_BUILDS)}</p>'
