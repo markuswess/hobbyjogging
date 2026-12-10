@@ -40,13 +40,13 @@ Compare year/month tables, sickness and readiness notes, the adjusted
 prediction table and the gear item tables — fold behind a
 summary, so the headline stays visible.
 
-- `index.html` — an at-a-glance strip (this week's expected km/time/Z3+Z4/load,
-  next week's planned totals and recovery headlines), then a 7/42/182-day
-  EWMA overview (weekly equivalents of runs, cross sessions, time, km,
-  running load, and Z3+4) plus a planned weekly average for the next 14 days;
-  the main
-  overview chart; a weekly comparison table for the recent 12 weeks plus the
-  next 4 weeks' plan; and the daily report. Upcoming
+- `index.html` — an at-a-glance strip (this week's done/planned
+  km/time/Z3+Z4/load, next week's planned totals and recovery headlines),
+  then a 7/42/182-day EWMA overview (weekly equivalents of runs, cross
+  sessions, time, km, running load, and Z3+4) plus a planned weekly average
+  for the next 14 days; the main overview chart; a weekly comparison table
+  for the recent 12 weeks plus the next 4 weeks' plan; and the daily report.
+  Upcoming
   races live on the Performance tab, and the plan itself on the activities
   tab (rows and event pages), so Overview no longer repeats the planned
   report. The EWMA overview and the daily report are the rendered `overview`

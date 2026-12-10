@@ -187,8 +187,9 @@ def collapse_tables(
     return _TABLE_BLOCK.sub(replace, html)
 
 
-def stat_grid(stats) -> str:
+def stat_grid(stats, *, columns: int | None = None) -> str:
     """Render ``(label, value_html, delta)`` triples as cards."""
+    class_name = "grid" + (f" cols-{columns}" if columns else "")
     cards = []
 
     for label, value, delta in stats:
@@ -205,7 +206,7 @@ def stat_grid(stats) -> str:
             "</div>"
         )
 
-    return '<div class="grid">' + "".join(cards) + "</div>"
+    return f'<div class="{class_name}">' + "".join(cards) + "</div>"
 
 
 def card(
@@ -303,6 +304,10 @@ a { color: #1769aa; }
   grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
   gap: 12px;
   margin-bottom: 18px;
+}
+.grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 720px) {
+  .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .card {
   background: #fff;

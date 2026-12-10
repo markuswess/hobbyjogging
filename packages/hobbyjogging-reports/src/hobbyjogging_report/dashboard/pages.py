@@ -124,7 +124,7 @@ def overview_page(
     )
 
     body = (
-        card("At a glance", stat_grid(summary_stats))
+        card("At a glance", stat_grid(summary_stats, columns=4))
         + card(None, f'<div class="report">{overview_html}</div>')
         + card("Overview", volume_html)
         + card(None, f'<div class="report">{weekly_html}</div>')

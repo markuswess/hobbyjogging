@@ -481,6 +481,7 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("At a glance", index)
             self.assertIn("This week · km", index)
             self.assertIn("Next week · km", index)
+            self.assertIn('class="grid cols-4"', index)
             self.assertIn("Runs / week", index)
             self.assertIn("Cross / week", index)
             self.assertIn("Run time / week", index)

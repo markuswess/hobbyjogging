@@ -10,10 +10,11 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 ## Done
 
 - **Dashboard readability pass 9.** The Overview glance now shows this
-  week's expected totals (logged plus the remaining plan) for km, time,
-  Z3+Z4 and running load, and the same four planned metrics for next week
-  (including Z3+Z4). The NSA subT report shows five rows per table by
-  default, with the rest behind the existing toggle.
+  week's done/planned totals for km, time, Z3+Z4 and running load, and the
+  same four planned metrics for next week (including Z3+Z4); the two weeks
+  share a four-column grid so the matching boxes line up vertically. The NSA
+  subT report shows five rows per table by default, with the rest behind the
+  existing toggle.
 
 - **Dashboard readability pass 8.** Overview opens with an “At a glance”
   strip: this week’s km, time, Z3+Z4 time and running load; next week’s planned
@@ -980,9 +981,9 @@ Covered now:
   health banner linked to the full Data Health tab;
 - cross-tab links: marathon result to its build page, activity page to
   Analysis/Compare, and a recovery wellness gap to Data Health;
-- overview glance: this-week expected km/time/Z3+Z4/load, next-week planned
-  km/time/Z3+Z4/load, and the 7-day resting HR and weight, with empty
-  states;
+- overview glance: this-week done/planned km/time/Z3+Z4/load, next-week
+  planned km/time/Z3+Z4/load, the four-column alignment of the two weeks, and
+  the 7-day resting HR and weight, with empty states;
 - NSA subT tables showing five rows before the toggle;
 - the race chart line passes through the reference race and matches the
   equivalent-time table at every standard distance, and the CLI `races`

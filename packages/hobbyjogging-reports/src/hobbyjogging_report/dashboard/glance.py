@@ -61,7 +61,7 @@ def overview_glance(
         or (event.date == today and event.id not in matched)
     ]
 
-    distance = sum(
+    done_km = sum(
         value
         for week, value in weekly_run_distance(activities)
         if week == current
@@ -73,15 +73,15 @@ def overview_glance(
         zone_count=4,
         zone_config=zone_config,
     )
-    time_s = sum(
+    done_time_s = sum(
         sum(week.zones) + week.unzoned
         for week in week_time
     )
-    hard_s = sum(
+    done_hard_s = sum(
         sum(week.zones[2:4])
         for week in week_time
     )
-    load = sum(
+    done_load = sum(
         value
         for _day, value in daily_run_load(activities, current, today)
     )
@@ -91,7 +91,7 @@ def overview_glance(
         current,
         current_end,
     )
-    distance += sum(
+    expected_km = done_km + sum(
         value
         for _week, value in weekly_planned_distance(
             remaining,
@@ -99,7 +99,7 @@ def overview_glance(
             current_end,
         )
     )
-    time_s += sum(
+    expected_time_s = done_time_s + sum(
         value
         for _week, value in weekly_planned_time(
             remaining,
@@ -107,12 +107,15 @@ def overview_glance(
             current_end,
         )
     )
-    hard_s += sum(
+    expected_hard_s = done_hard_s + sum(
         _event_hard(event)
         for event in remaining
         if current <= event.date <= current_end
     )
-    load += sum(value for _day, value in current_run)
+    expected_load = done_load + sum(
+        value
+        for _day, value in current_run
+    )
 
     planned_km = sum(
         value
@@ -146,10 +149,26 @@ def overview_glance(
     body_weight = _latest(weight, "average_kg", "weight_kg")
 
     return [
-        ("This week · km", f"{distance:.0f} km", ""),
-        ("This week · time", fmt_time(time_s), ""),
-        ("This week · hard", fmt_time(hard_s), ""),
-        ("This week · load", f"{load:.0f}", ""),
+        (
+            "This week · km",
+            f"{done_km:.0f}/{expected_km:.0f} km",
+            "",
+        ),
+        (
+            "This week · time",
+            f"{fmt_time(done_time_s)}/{fmt_time(expected_time_s)}",
+            "",
+        ),
+        (
+            "This week · hard",
+            f"{fmt_time(done_hard_s)}/{fmt_time(expected_hard_s)}",
+            "",
+        ),
+        (
+            "This week · load",
+            f"{done_load:.0f}/{expected_load:.0f}",
+            "",
+        ),
         ("Next week · km", f"{planned_km:.0f} km", ""),
         ("Next week · time", fmt_time(planned_time), ""),
         ("Next week · hard", fmt_time(planned_hard), ""),
