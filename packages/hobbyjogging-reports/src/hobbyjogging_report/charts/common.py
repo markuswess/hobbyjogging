@@ -17,6 +17,7 @@ from ..style import (
     AXIS_HEADROOM,
     AXIS_TAIL,
     CLIPPED_COLOR,
+    EASY_COLOR,
     LINE_STYLES,
     PROJECTED_OPACITY,
     PERIOD_LABEL_COLOR,
@@ -45,7 +46,7 @@ LOAD_BAR_COLOR = "#b0bec5"
 CROSS_LOAD_COLOR = "#d8cfc2"
 
 ZONE_COLORS = (
-    "#8ecae6",
+    EASY_COLOR,
     "#219ebc",
     "#ffb3b3",
     "#ff6b6b",
