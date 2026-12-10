@@ -37,11 +37,14 @@ Pages:
 - `index.html` — a 7/42/182-day EWMA overview (weekly equivalents of runs,
   cross sessions, time, km, running load, and Z3+4) plus a planned weekly
   average for
-  the next 14 days; the main overview chart; and the daily report. Upcoming
+  the next 14 days; the main overview chart; a weekly comparison table for
+  the recent 12 weeks plus the next 4 weeks' plan; and the daily report.
+  Upcoming
   races live on the Performance tab, and the plan itself on the activities
   tab (rows and event pages), so Overview no longer repeats the planned
   report. The EWMA overview and the daily report are the rendered `overview`
-  and `daily` Markdown reports; the chart uses the last 182 days plus the next
+  and `daily` Markdown reports; the weekly comparison is the rendered
+  `compare weeks` report, and the chart uses the last 182 days plus the next
   14 by default.
 - `activities.html` — a training log: the recent activities (default 50) with
   workout methods and targets, linked to per-activity pages, plus a row for
@@ -103,9 +106,10 @@ Pages:
   their 60 min equivalents, a pace-vs-heart-rate scatter
   coloured by year with weather in its hover and one dashed steady-efficiency
   line per year (`HR = RHR + v·60/E`, with the yearly `E` values in the chart
-  note), plus the year and month comparison reports (which include the period
-  average
-  Garmin VO2max and a weighted efficiency column). All charts show only the
+  note), plus the year and month comparison reports (which include the
+  period average Garmin VO2max and a weighted efficiency column); the weekly
+  form of the same comparison sits on the Overview tab. All charts show only
+  the
   five most recent years by default; older years remain available from the
   legend. The efficiency chart drops years with
   fewer than 20 HR-backed runs and years without a resting-HR baseline
@@ -558,7 +562,10 @@ stay compact (`1h02`).
   for each period. The EWMA is computed over the whole history, so
   each year starts on the previous year's closing value. Only the five most
   recent years are visible by default; older years stay in the legend and can
-  be enabled there. The current year is partial and marks today.
+  be enabled there. The current year is partial and marks today. `compare
+  weeks` renders the weekly table used on Overview: future weeks come from
+  the event calendar and the current week also shows its expected total
+  (done plus the remaining plan).
 - **classify** — Print the workout category for each activity over
   the last N days (default 30).
 - **activities** — Table of recent activities (default: last 20), with

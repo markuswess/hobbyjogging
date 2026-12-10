@@ -172,7 +172,7 @@ class TimeZoneWeek:
 
 @dataclass(frozen=True)
 class ComparePeriod:
-    """Basic training totals for one year or calendar month."""
+    """Basic training totals for one year, month or week."""
 
     label: str
     runs: int = 0
@@ -184,6 +184,11 @@ class ComparePeriod:
     avg_hr: float | None = None
     efficiency: float | None = None
     vo2max_garmin: float | None = None
+    planned: bool = False
+    current: bool = False
+    planned_runs: int | None = None
+    planned_time_s: float | None = None
+    planned_distance_m: float | None = None
 
 
 @dataclass(frozen=True)

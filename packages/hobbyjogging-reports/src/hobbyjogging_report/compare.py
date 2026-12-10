@@ -51,21 +51,36 @@ def _all_years_start(source: DataSource, end: date) -> date:
     return min(date(first.year, 1, 1), end)
 
 
+def _planned_total_cell(period) -> str:
+    if period.planned_time_s is None:
+        return "-"
+
+    return (
+        f"{period.planned_runs or 0} · "
+        f"{_time_cell(period.planned_time_s)} · "
+        f"{_km_cell(period.planned_distance_m or 0)}"
+    )
+
+
 def compare_report(
     mode: str,
     start: date | None,
     end: date,
     source: DataSource,
     *,
+    today: date | None = None,
     include_review: bool = False,
 ) -> str:
-    """Render a compact year/month comparison table.
+    """Render a compact year, month or week comparison table.
 
     ``start`` may be ``None`` for the default ``years`` view, which starts at
-    the first year present in the source.
+    the first year present in the source. In ``weeks`` mode, future weeks use
+    the event calendar and the current week also shows its expected total.
     """
     if mode not in COMPARE_MODES:
         raise ValueError(f"unknown compare mode: {mode}")
+
+    today = today or date.today()
 
     if start is None:
         start = _all_years_start(source, end)
@@ -76,6 +91,11 @@ def compare_report(
     activities, excluded = exclude_review(
         source.activities(start, end),
         include_review=include_review,
+    )
+    events = (
+        source.events(start, end)
+        if mode == "weeks"
+        else None
     )
     periods = compare_periods(
         activities,
@@ -88,10 +108,14 @@ def compare_report(
             end,
             fallback=None,
         ),
+        events=events,
+        today=today,
     )
-    title = "Training Comparison by Year" if mode == "years" else (
-        "Training Comparison by Month"
-    )
+    title = {
+        "years": "Training Comparison by Year",
+        "months": "Training Comparison by Month",
+        "weeks": "Training Comparison by Week",
+    }[mode]
 
     lines = [
         f"# {title}",
@@ -102,29 +126,62 @@ def compare_report(
     if note:
         lines.append(f"\n> {note}")
 
-    if not activities:
+    has_plan = any(
+        period.planned or period.current
+        for period in periods
+    )
+
+    if not activities and not has_plan:
         lines.append("\n- No activities in this range")
         return "\n".join(lines)
 
+    headers = [
+        "Period",
+        "Runs",
+        "Cross",
+        "Run time",
+        "Cross time",
+        "Run km",
+        "Avg pace",
+        "Avg HR",
+        "Garmin VO2max avg",
+        f"Steady efficiency ({STEADY_BAND_LABEL})",
+    ]
+
+    if mode == "weeks":
+        headers.append("Planned total")
+
     lines.extend([
         "",
-        "| Period | Runs | Cross | Run time | Cross time | Run km | "
-        "Avg pace | Avg HR | Garmin VO2max avg | "
-        f"Steady efficiency ({STEADY_BAND_LABEL}) |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| " + " | ".join(headers) + " |",
+        "|---|" + "|".join("---:" for _ in headers[1:]) + "|",
     ])
 
     # Newest period first; the chart series stay chronological.
     for period in reversed(periods):
-        lines.append(
-            f"| {period.label} | {period.runs} | {period.cross_sessions} | "
-            f"{_time_cell(period.run_time_s)} | "
-            f"{_time_cell(period.cross_time_s)} | "
-            f"{_km_cell(period.run_distance_m)} | "
-            f"{_pace_cell(period.pace_s_per_km)} | "
-            f"{_hr_cell(period.avg_hr)} | "
-            f"{_vo2max_cell(period.vo2max_garmin)} | "
-            f"{_efficiency_cell(period.efficiency)} |"
-        )
+        label = period.label
+
+        if period.planned:
+            label += " *"
+        elif period.current:
+            label += " (current)"
+
+        cells = [
+            label,
+            str(period.runs),
+            str(period.cross_sessions),
+            _time_cell(period.run_time_s),
+            _time_cell(period.cross_time_s),
+            _km_cell(period.run_distance_m),
+            _pace_cell(period.pace_s_per_km),
+            _hr_cell(period.avg_hr),
+            _vo2max_cell(period.vo2max_garmin),
+            _efficiency_cell(period.efficiency),
+        ]
+
+        if mode == "weeks":
+            cells.append(_planned_total_cell(period))
+
+        lines.append("| " + " | ".join(cells) + " |")
 
     return "\n".join(lines)

@@ -339,10 +339,10 @@ def parse_compare_args(
 
     ``years`` defaults to ``start=None`` so the report can begin at the
     first year present in the source. ``months`` defaults to the last 12
-    calendar months.
+    calendar months; ``weeks`` to the recent weeks plus the coming plan.
     """
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
-    parser.add_argument("mode", choices=("years", "months"))
+    parser.add_argument("mode", choices=("years", "months", "weeks"))
     parser.add_argument("--days", dest="days_option", type=int)
     parser.add_argument("--from", dest="start", type=date_arg)
     parser.add_argument("--to", dest="end", type=date_arg)
@@ -367,6 +367,13 @@ def parse_compare_args(
 
     if args.mode == "years":
         return args.mode, None, end
+
+    if args.mode == "weeks":
+        from .analysis import weekly_compare_range
+
+        start, week_end = weekly_compare_range(end)
+
+        return args.mode, start, week_end
 
     return args.mode, _months_before(end, 11), end
 

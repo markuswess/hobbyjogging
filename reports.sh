@@ -36,6 +36,7 @@ Examples:
   ./reports.sh report --from 2026-01-01 --to 2026-03-31
   ./reports.sh compare years
   ./reports.sh compare months
+  ./reports.sh compare weeks
   ./reports.sh compare months --from 2025-01-01 --to 2025-12-31
   ./reports.sh subt-report --days 90
   ./reports.sh planned

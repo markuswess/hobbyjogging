@@ -18,10 +18,12 @@ from ..analysis import (
     recovery_trends,
     vo2max_points,
     vo2max_samples,
+    weekly_compare_range,
     weight_points,
     yearly_coverage,
 )
 from ..command_support import activity_start, resting_hr_lookup
+from ..compare import compare_report
 from ..defaults import ANALYSIS_DAYS, NSA_DAYS, RACE_DAYS, RECOVERY_DAYS
 from ..format import format_event
 from ..html import collapse_tables, markdown_to_html
@@ -302,6 +304,16 @@ def build_dashboard(
         ),
         demote=1,
     )
+    weekly_html = markdown_to_html(
+        compare_report(
+            "weeks",
+            *weekly_compare_range(today),
+            source,
+            today=today,
+            include_review=include_review,
+        ),
+        demote=1,
+    )
     mark("reports", phase)
 
     phase = perf_counter()
@@ -411,6 +423,7 @@ def build_dashboard(
             end=today,
             overview_html=overview_html,
             daily_html=daily_html,
+            weekly_html=weekly_html,
             volume_bars=volume_bars,
             planned_bars=planned_bars,
             volume_series=volume_series,

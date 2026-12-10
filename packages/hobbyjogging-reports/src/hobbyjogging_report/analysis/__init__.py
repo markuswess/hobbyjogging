@@ -75,6 +75,7 @@ from .compare import (
     compare_periods,
     compare_year_ewma,
     compare_year_planned_ewma,
+    weekly_compare_range,
 )
 from .common import (
     RUN_TYPES,
@@ -350,6 +351,7 @@ __all__ = [
     "vo2max_samples",
     "week_bounds",
     "week_start",
+    "weekly_compare_range",
     "weekly_planned_distance",
     "weekly_planned_time",
     "weekly_planned_time_by_zone",

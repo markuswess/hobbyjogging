@@ -561,10 +561,16 @@ class CompareArgsTests(unittest.TestCase):
                 today=TODAY,
             )
 
+    def test_weeks_default_to_recent_weeks_plus_the_plan(self):
+        self.assertEqual(
+            ("weeks", date(2026, 8, 3), date(2026, 11, 22)),
+            parse_compare_args(["weeks"], today=TODAY),
+        )
+
     def test_rejects_unknown_mode(self):
         with self.assertRaises(SystemExit):
             with redirect_stderr(io.StringIO()):
-                parse_compare_args(["weeks"], today=TODAY)
+                parse_compare_args(["quarters"], today=TODAY)
 
 
 class RacesArgsTests(unittest.TestCase):

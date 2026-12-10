@@ -666,7 +666,11 @@ class DemoGeneratorTests(unittest.TestCase):
                 self.assertTrue((site / name).exists(), name)
 
             markers = {
-                "index.html": ("Training overview", "Daily Training Report"),
+                "index.html": (
+                    "Training overview",
+                    "Training Comparison by Week",
+                    "Daily Training Report",
+                ),
                 "activities.html": ("Activities", "Easy", "planned"),
                 "analysis.html": (
                     "Analysis",

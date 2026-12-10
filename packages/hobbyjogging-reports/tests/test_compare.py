@@ -299,6 +299,135 @@ class ComparePeriodsTests(unittest.TestCase):
         self.assertEqual("2027", rows[0].label)
         self.assertEqual(0, rows[0].runs)
 
+    def test_weekly_rows_carry_the_plan_and_the_current_total(self):
+        today = date(2026, 12, 10)  # Thursday
+        activities = [
+            activity(
+                id="past",
+                date=date(2026, 12, 1),
+                duration_s=3600,
+                distance_m=10000,
+            ),
+            activity(
+                id="current",
+                date=date(2026, 12, 8),
+                duration_s=3600,
+                distance_m=10000,
+            ),
+        ]
+        events = [
+            Event(
+                id="before-today",
+                date=date(2026, 12, 9),
+                type="run",
+                distance_m=20000,
+                duration_s=7200,
+            ),
+            Event(
+                id="today",
+                date=today,
+                type="run",
+                distance_m=5000,
+                duration_s=1800,
+            ),
+            Event(
+                id="current-plan",
+                date=date(2026, 12, 12),
+                type="run",
+                distance_m=8000,
+                duration_s=2700,
+            ),
+            Event(
+                id="future-run",
+                date=date(2026, 12, 15),
+                type="run",
+                distance_m=12000,
+                duration_s=3600,
+            ),
+            Event(
+                id="future-ride",
+                date=date(2026, 12, 16),
+                type="ride",
+                duration_s=3600,
+            ),
+        ]
+
+        rows = compare_periods(
+            activities,
+            "weeks",
+            date(2026, 11, 30),
+            date(2026, 12, 20),
+            events=events,
+            today=today,
+        )
+        by_label = {row.label: row for row in rows}
+
+        past = by_label["2026-W49"]
+        self.assertEqual(1, past.runs)
+        self.assertFalse(past.planned)
+        self.assertFalse(past.current)
+
+        current = by_label["2026-W50"]
+        self.assertTrue(current.current)
+        self.assertFalse(current.planned)
+        self.assertEqual(1, current.runs)
+        self.assertEqual(3600, current.run_time_s)
+        self.assertEqual(3, current.planned_runs)
+        self.assertEqual(8100, current.planned_time_s)
+        self.assertEqual(23000, current.planned_distance_m)
+
+        future = by_label["2026-W51"]
+        self.assertTrue(future.planned)
+        self.assertEqual(1, future.runs)
+        self.assertEqual(1, future.cross_sessions)
+        self.assertEqual(3600, future.run_time_s)
+        self.assertEqual(3600, future.cross_time_s)
+        self.assertEqual(12000, future.run_distance_m)
+
+    def test_weekly_current_week_does_not_double_count_today(self):
+        today = date(2026, 12, 10)
+        activities = [
+            activity(
+                id="today",
+                date=today,
+                duration_s=1800,
+                distance_m=5000,
+            ),
+        ]
+        events = [
+            Event(
+                id="today",
+                date=today,
+                type="run",
+                distance_m=5000,
+                duration_s=1800,
+            ),
+            Event(
+                id="remaining",
+                date=date(2026, 12, 12),
+                type="run",
+                distance_m=8000,
+                duration_s=2700,
+            ),
+        ]
+
+        rows = compare_periods(
+            activities,
+            "weeks",
+            date(2026, 12, 7),
+            date(2026, 12, 13),
+            events=events,
+            today=today,
+        )
+
+        self.assertEqual(1, len(rows))
+        row = rows[0]
+        self.assertEqual(1, row.runs)
+        self.assertEqual(1800, row.run_time_s)
+        self.assertEqual(2, row.planned_runs)
+        self.assertEqual(4500, row.planned_time_s)
+        self.assertEqual(13000, row.planned_distance_m)
+
     def test_reversed_range_has_no_rows(self):
         self.assertEqual(
             [],
@@ -384,6 +513,86 @@ class CompareReportTests(unittest.TestCase):
         self.assertIn(
             "| 2026-01 | 1 | 0 | 1h00 | - | 10.0 | 6:00/km | - | - | - |",
             report,
+        )
+
+    def test_weeks_report_shows_plan_and_current_total(self):
+        today = date(2026, 12, 10)
+        source = FakeSource(
+            [
+                activity(
+                    id="past",
+                    date=date(2026, 12, 1),
+                    duration_s=3600,
+                    distance_m=10000,
+                ),
+                activity(
+                    id="current",
+                    date=date(2026, 12, 8),
+                    duration_s=3600,
+                    distance_m=10000,
+                ),
+            ],
+            events=[
+                Event(
+                    id="today",
+                    date=today,
+                    type="run",
+                    distance_m=5000,
+                    duration_s=1800,
+                ),
+                Event(
+                    id="current-plan",
+                    date=date(2026, 12, 12),
+                    type="run",
+                    distance_m=8000,
+                    duration_s=2700,
+                ),
+                Event(
+                    id="future-run",
+                    date=date(2026, 12, 15),
+                    type="run",
+                    distance_m=12000,
+                    duration_s=3600,
+                ),
+                Event(
+                    id="future-ride",
+                    date=date(2026, 12, 16),
+                    type="ride",
+                    duration_s=3600,
+                ),
+            ],
+        )
+
+        report = compare_report(
+            "weeks",
+            date(2026, 11, 30),
+            date(2026, 12, 20),
+            source,
+            today=today,
+        )
+
+        self.assertIn("# Training Comparison by Week", report)
+        self.assertIn("| Planned total |", report)
+        self.assertIn(
+            "| 2026-W51 * | 1 | 1 | 1h00 | 1h00 | 12.0 | - | - | - | - | - |",
+            report,
+        )
+        self.assertIn(
+            "| 2026-W50 (current) | 1 | 0 | 1h00 | - | 10.0 | "
+            "6:00/km | - | - | - | 3 · 2h15 · 23.0 |",
+            report,
+        )
+        self.assertIn(
+            "| 2026-W49 | 1 | 0 | 1h00 | - | 10.0 | 6:00/km | - | - | - | - |",
+            report,
+        )
+        self.assertLess(
+            report.index("| 2026-W51 *"),
+            report.index("| 2026-W50 (current)"),
+        )
+        self.assertLess(
+            report.index("| 2026-W50 (current)"),
+            report.index("| 2026-W49 |"),
         )
 
     def test_review_items_are_excluded_and_noted(self):

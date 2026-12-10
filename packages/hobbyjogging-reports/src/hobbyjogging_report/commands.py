@@ -217,11 +217,12 @@ COMMANDS = {
     ),
     "compare": Command(
         "compare",
-        "Compare training by year or month",
-        "compare years|months [--days N] [--from DATE] [--to DATE]",
+        "Compare training by year, month or week",
+        "compare years|months|weeks [--days N] [--from DATE] [--to DATE]",
         (
             "reports.sh compare years",
             "reports.sh compare months",
+            "reports.sh compare weeks",
             "reports.sh compare months --from 2025-01-01 --to 2025-12-31",
         ),
         parse=parse_compare_args,

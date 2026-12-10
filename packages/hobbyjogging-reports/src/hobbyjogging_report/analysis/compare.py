@@ -8,10 +8,25 @@ from hobbyjogging_core.model import Activity, Event
 
 from ..model import ComparePeriod
 from ..series import alpha_from_time_constant, ewma
-from .common import RUN_TYPES
+from .common import RUN_TYPES, week_start
 from .efficiency import activity_efficiency, excess_beats, is_steady_run
+from .planned import match_planned_events
 
-COMPARE_MODES = ("years", "months")
+COMPARE_MODES = ("years", "months", "weeks")
+WEEKLY_COMPARE_PAST_WEEKS = 12
+WEEKLY_COMPARE_FUTURE_WEEKS = 4
+
+
+def weekly_compare_range(today: date) -> tuple[date, date]:
+    """The default weekly comparison: recent weeks plus the coming plan."""
+    current = week_start(today)
+    start = current - timedelta(weeks=WEEKLY_COMPARE_PAST_WEEKS - 1)
+    end = current + timedelta(
+        weeks=WEEKLY_COMPARE_FUTURE_WEEKS,
+        days=6,
+    )
+
+    return start, end
 
 
 def _period_starts(mode: str, start: date, end: date) -> list[date]:
@@ -31,6 +46,10 @@ def _period_starts(mode: str, start: date, end: date) -> list[date]:
             if day.month == 12
             else date(day.year, day.month + 1, 1)
         )
+    elif mode == "weeks":
+        cursor = week_start(start)
+        last = week_start(end)
+        step = lambda day: day + timedelta(days=7)
     else:
         raise ValueError(f"unknown compare mode: {mode}")
 
@@ -48,13 +67,20 @@ def _period_key(day: date, mode: str) -> date:
         return date(day.year, 1, 1)
     if mode == "months":
         return date(day.year, day.month, 1)
+    if mode == "weeks":
+        return week_start(day)
     raise ValueError(f"unknown compare mode: {mode}")
 
 
 def _label(period: date, mode: str) -> str:
     if mode == "years":
         return str(period.year)
-    return f"{period.year:04d}-{period.month:02d}"
+    if mode == "months":
+        return f"{period.year:04d}-{period.month:02d}"
+
+    iso = period.isocalendar()
+
+    return f"{iso.year}-W{iso.week:02d}"
 
 
 def compare_periods(
@@ -64,8 +90,14 @@ def compare_periods(
     end: date,
     *,
     resting_hr_baseline=None,
+    events: list[Event] | None = None,
+    today: date | None = None,
 ) -> list[ComparePeriod]:
-    """Aggregate basic run and cross-training data by year or month."""
+    """Aggregate basic run and cross-training data by year, month or week.
+
+    In ``weeks`` mode, future weeks carry the plan and the current week also
+    carries its expected total (logged plus the remaining plan).
+    """
     rows = {
         period: {
             "runs": 0,
@@ -139,6 +171,49 @@ def compare_periods(
             row["cross_sessions"] += 1
             row["cross_time_s"] += duration
 
+    current_week = (
+        week_start(today)
+        if mode == "weeks" and today is not None
+        else None
+    )
+    planned = {
+        period: {
+            "runs": 0,
+            "cross_sessions": 0,
+            "run_time_s": 0.0,
+            "cross_time_s": 0.0,
+            "run_distance_m": 0.0,
+        }
+        for period in rows
+    }
+
+    if mode == "weeks" and events and current_week is not None:
+        current_events = [
+            event
+            for event in events
+            if current_week <= event.date <= current_week + timedelta(days=6)
+        ]
+        matched = match_planned_events(activities, current_events)
+
+        for event in events:
+            if not event.type or event.date < today:
+                continue
+            if event.date == today and event.id in matched:
+                continue
+
+            target = planned.get(week_start(event.date))
+
+            if target is None:
+                continue
+
+            if event.type in RUN_TYPES:
+                target["runs"] += 1
+                target["run_time_s"] += event.duration_s or 0
+                target["run_distance_m"] += event.distance_m or 0
+            else:
+                target["cross_sessions"] += 1
+                target["cross_time_s"] += event.duration_s or 0
+
     result = []
 
     for period in sorted(rows):
@@ -160,6 +235,56 @@ def compare_periods(
             else None
         )
 
+        vo2max = (
+            row["vo2max_sum"] / row["vo2max_count"]
+            if row["vo2max_count"]
+            else None
+        )
+        plan = planned.get(period)
+        is_current = current_week is not None and period == current_week
+
+        if (
+            plan is not None
+            and current_week is not None
+            and period > current_week
+            and any(plan.values())
+        ):
+            result.append(
+                ComparePeriod(
+                    label=_label(period, mode),
+                    runs=int(plan["runs"]),
+                    cross_sessions=int(plan["cross_sessions"]),
+                    run_time_s=plan["run_time_s"],
+                    cross_time_s=plan["cross_time_s"],
+                    run_distance_m=plan["run_distance_m"],
+                    planned=True,
+                )
+            )
+            continue
+
+        if is_current and plan is not None and any(plan.values()):
+            result.append(
+                ComparePeriod(
+                    label=_label(period, mode),
+                    runs=row["runs"],
+                    cross_sessions=row["cross_sessions"],
+                    run_time_s=row["run_time_s"],
+                    cross_time_s=row["cross_time_s"],
+                    run_distance_m=row["run_distance_m"],
+                    pace_s_per_km=pace,
+                    avg_hr=avg_hr,
+                    efficiency=efficiency,
+                    vo2max_garmin=vo2max,
+                    current=True,
+                    planned_runs=row["runs"] + int(plan["runs"]),
+                    planned_time_s=row["run_time_s"] + plan["run_time_s"],
+                    planned_distance_m=(
+                        row["run_distance_m"] + plan["run_distance_m"]
+                    ),
+                )
+            )
+            continue
+
         result.append(
             ComparePeriod(
                 label=_label(period, mode),
@@ -171,11 +296,8 @@ def compare_periods(
                 pace_s_per_km=pace,
                 avg_hr=avg_hr,
                 efficiency=efficiency,
-                vo2max_garmin=(
-                    row["vo2max_sum"] / row["vo2max_count"]
-                    if row["vo2max_count"]
-                    else None
-                ),
+                vo2max_garmin=vo2max,
+                current=is_current,
             )
         )
 
