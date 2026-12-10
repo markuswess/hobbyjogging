@@ -693,6 +693,8 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("Weather", health)
             self.assertIn("Max HR", health)
             self.assertIn("Runs without HR zones", health)
+            self.assertIn("Open the local review brush", health)
+            self.assertIn("http://127.0.0.1:8765/", health)
             self.assertIn("2026", health)
             self.assertIn("Review queue", health)
             self.assertIn("field conflict", health)

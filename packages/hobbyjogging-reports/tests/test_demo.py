@@ -624,6 +624,9 @@ class DemoGeneratorTests(unittest.TestCase):
             finally:
                 source.close()
 
+            health = (site / "health.html").read_text()
+            self.assertNotIn("Open the local review brush", health)
+
             self.assertLessEqual(cached.query_counts["activities"], 10)
             self.assertLessEqual(
                 cached.query_counts["activity_intervals"],

@@ -1268,6 +1268,10 @@ network and has no auth.
   the status change.
 - An item page lists the available Garmin, Strava, Intervals and Runalyze
   activity links, so the source can be inspected before deciding.
+- The dashboard's Data Health tab links to the running brush at
+  `http://127.0.0.1:8765/` (`HOBBYJOGGING_BRUSH_URL` or
+  `HOBBYJOGGING_BRUSH_PORT` overrides); a build with a demo label omits the
+  link.
 - `/activity/<id>` is the provenance dossier: field owners, manual inputs,
   every linked source with its payload, tags, gear, the race result, the
   activity's review items and its `edit_log` history.

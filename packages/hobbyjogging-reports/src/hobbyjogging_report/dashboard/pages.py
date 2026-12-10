@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from datetime import date
 
 from hobbyjogging_core.model import Activity, Event, ReviewItem
@@ -533,6 +534,15 @@ def _review_activity_cell(
     return "<br>".join(parts) or esc("-")
 
 
+def _brush_url() -> str:
+    """The localhost brush URL shown on the Data Health tab."""
+    explicit = os.environ.get("HOBBYJOGGING_BRUSH_URL", "").strip()
+    if explicit:
+        return explicit
+    port = os.environ.get("HOBBYJOGGING_BRUSH_PORT", "").strip() or "8765"
+    return f"http://127.0.0.1:{port}/"
+
+
 def health_page(
     *,
     generated_at: str,
@@ -609,6 +619,17 @@ def health_page(
         numeric=(1,),
     )
 
+    brush_html = ""
+    if demo_label is None:
+        brush_html = card(
+            "Review brush",
+            f'<p><a href="{esc(_brush_url())}" target="_blank" '
+            'rel="noopener">Open the local review brush</a> — the queue, '
+            "provenance and batch decisions on <code>127.0.0.1</code>.</p>"
+            '<p class="muted">Start it with <code>./brush.sh start</code>; '
+            "the link works while it is running.</p>",
+        )
+
     coverage_html = ""
 
     if coverage:
@@ -633,6 +654,7 @@ def health_page(
 
     body = (
         stat_grid(stats)
+        + brush_html
         + card("Review queue", queue_html)
         + card("Activities with open review items", review_html)
         + card("Missing data", missing_html)
