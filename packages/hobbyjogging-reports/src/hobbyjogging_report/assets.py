@@ -545,6 +545,11 @@ THEME_JS = """
     }
   };
 
+  var haloTheme = {
+    light: "rgba(255, 255, 255, 0.85)",
+    dark: "rgba(22, 27, 34, 0.9)"
+  };
+
   function theme() {
     return root.getAttribute("data-theme") === "dark" ? "dark" : "light";
   }
@@ -608,7 +613,25 @@ THEME_JS = """
     var plots = document.querySelectorAll(".js-plotly-plot");
 
     for (var i = 0; i < plots.length; i += 1) {
-      window.Plotly.relayout(plots[i], chartTheme[value]);
+      var plot = plots[i];
+      var data = plot.data || [];
+      var halos = [];
+
+      window.Plotly.relayout(plot, chartTheme[value]);
+
+      for (var j = 0; j < data.length; j += 1) {
+        if (data[j].meta === "halo") {
+          halos.push(j);
+        }
+      }
+
+      if (halos.length) {
+        window.Plotly.restyle(
+          plot,
+          {"line.color": haloTheme[value]},
+          halos
+        );
+      }
     }
   }
 

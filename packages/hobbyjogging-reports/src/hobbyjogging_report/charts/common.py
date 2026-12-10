@@ -43,8 +43,8 @@ AVERAGE_COLORS = {
 }
 
 VOLUME_BAR_COLOR = UNZONED_COLOR
-LOAD_BAR_COLOR = "#8e9ca8"
-CROSS_LOAD_COLOR = "#b5ab9d"
+LOAD_BAR_COLOR = "#84919d"
+CROSS_LOAD_COLOR = "#a99f92"
 
 ZONE_COLORS = (
     EASY_COLOR,
@@ -588,6 +588,7 @@ def _outline(
             hoverinfo="skip",
             showlegend=False,
             yaxis=yaxis,
+            meta="halo",
         ),
         row=row,
         col=col,

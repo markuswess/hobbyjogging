@@ -761,6 +761,7 @@ class VolumeChartTests(unittest.TestCase):
 
         halo = "rgba(255, 255, 255, 0.85)"
         self.assertGreaterEqual(html.count(halo), 3)
+        self.assertIn('"meta":"halo"', html)
         self.assertLess(html.index(halo), html.index('"name":"7d avg'))
 
     def test_average_lines_use_the_shared_line_scheme(self):

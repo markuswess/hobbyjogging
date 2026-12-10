@@ -21,7 +21,8 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
   dark palette (soft blue links, off-white text, low-contrast borders), the
   overview, weekly-time and load bars use muted blue, gray and warm-gray
   fills, every Plotly chart is relaid out to the matching
-  paper/plot/font/grid colours, and
+  paper/plot/font/grid colours, the line halos switch from white to the dark
+  paper colour, and
   printing forces the light palette. The page CSS and scripts moved to
   `assets.py` so `html.py` stays inside the file budget. The CLI reports are
   unchanged.
@@ -1042,7 +1043,8 @@ Covered now:
   the accessibility baseline (skip link, `aria-current`, focus rings, card
   labels);
 - the Auto/light/dark theme cycle, the pre-paint script, the light/dark
-  variables, the Plotly relayout hook and the light print palette;
+  variables, the Plotly relayout and halo restyle hooks, and the light print
+  palette;
 - the race chart line passes through the reference race and matches the
   equivalent-time table at every standard distance, and the CLI `races`
   report and the Performance tab print the same predictions;
