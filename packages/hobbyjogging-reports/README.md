@@ -128,7 +128,8 @@ summary, so the headline stays visible.
   recording device when recorded, route and social lines, workout methods and
   targets, zone times, description, the field-provenance block, the raw
   segment table, and subT/LT1 work reps), exactly as `reports.sh session`
-  renders it. Its planned block links to the day's event page.
+  renders it. Its planned block links to the day's event page, and the page
+  header links back to Activities, Analysis and Compare.
 - `event/<id>.html` — one planned session: date, sport, planned time, distance
   and load, methods and targets, the planned zone distribution, and the
   description. When an activity matches the event by date and sport, the page
@@ -153,7 +154,8 @@ summary, so the headline stays visible.
   Riegel fit and equivalent-time table.
   The official race result supplies the distance and time when it has both;
   the measured activity is the fallback and is italicised with a note.
-  Results and PBs link to per-race pages with splits and execution details.
+  Results and PBs link to per-race pages with splits and execution details;
+  marathon results also link to their build page.
 - `builds.html` (Builds) — the marathon-build comparison table (the 18 weeks
   before each marathon side by side, newest and planned builds first), plus
   cumulative mileage, time and Z3+Z4 plots with a line per build; planned
@@ -186,7 +188,7 @@ summary, so the headline stays visible.
   window, a body-weight card, and a data-completeness note. The weight card
   uses the same two-year window as the recovery panels, with its 7-day mean on
   its own kg axis and no readiness bands; a gap stays a gap rather than being
-  interpolated.
+  interpolated, and a short wellness window links to Data Health.
 - `docs.html` (Docs) — the `hobbyjogging-reports` README, rendered as HTML
   with a table of contents. The overview, daily, planned, recovery, NSA, and
   compare reports are embedded on their own pages, so there is no separate

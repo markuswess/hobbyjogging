@@ -582,6 +582,8 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn('class="page-toc"', recovery)
             self.assertIn("Sickness and illness periods", recovery)
             self.assertIn("Show the readiness notes", recovery)
+            self.assertIn("Wellness coverage details", recovery)
+            self.assertIn('href="health.html"', recovery)
 
             activities = (target / "activities.html").read_text()
             self.assertIn("activity/run1.html", activities)
@@ -704,6 +706,8 @@ class DashboardBuildTests(unittest.TestCase):
 
             detail = (target / "activity" / "run1.html").read_text()
             self.assertIn("Session 2026-11-08", detail)
+            self.assertIn('href="../analysis.html#analysis-pace-hr"', detail)
+            self.assertIn('href="../compare.html#compare-volume"', detail)
             self.assertIn("Easy", detail)
             self.assertIn("Intervals", detail)
             self.assertIn("Work", detail)

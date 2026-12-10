@@ -874,6 +874,16 @@ class RaceReportTests(unittest.TestCase):
         for value in pb_values:
             self.assertIn(value, section.pbs_html)
 
+    def test_dashboard_links_marathon_results_to_their_build(self):
+        from hobbyjogging_report.dashboard.performance import (
+            build_performance_section,
+        )
+
+        section = build_performance_section(self._rich_source(), today=D)
+
+        self.assertIn('href="build/2025-07-01.html"', section.results_html)
+        self.assertIn(">Build</a>", section.results_html)
+
     def test_pb_table_blanks_vdot_for_raw_buckets(self):
         source = FakeSource([
             _race(id="road", date=D, distance_m=5000, duration_s=1200),

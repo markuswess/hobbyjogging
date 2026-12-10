@@ -32,9 +32,10 @@ from ..format import (
     format_vdot,
 )
 from ..execution import execution_adjusted_times
-from ..html import details, esc, table
+from ..html import details, esc, link, table
 from ..prediction_table import prediction_rows, upcoming_prediction
 from ..review import exclude_review
+from .paths import build_href
 
 
 @dataclass(frozen=True)
@@ -255,6 +256,7 @@ def build_performance_section(
             "Pace",
             "Place",
             "AG",
+            "Build",
         ],
         [
             [
@@ -280,6 +282,14 @@ def build_performance_section(
                 format_place(
                     result.place_ageclass,
                     result.participants_ageclass,
+                ),
+                (
+                    link(
+                        build_href(result.activity.date.isoformat()),
+                        "Build",
+                    )
+                    if result.bucket == "M"
+                    else "-"
                 ),
             ]
             for result in results

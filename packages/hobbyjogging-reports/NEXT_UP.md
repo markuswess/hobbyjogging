@@ -9,6 +9,11 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 
 ## Done
 
+- **Dashboard readability pass 7.** Cross-links now connect the tabs: a
+  marathon result links to its build page, an activity page links back to
+  Analysis (pace/HR) and Compare, and a recovery wellness gap links to Data
+  Health.
+
 - **Dashboard readability pass 6.** The global health banner is now one
   status line (hidden review activities plus the number of missing-data
   checks) with a “Details → Data Health” link; the full per-check counts and
@@ -962,6 +967,8 @@ Covered now:
 - dashboard density: the standard chart heights and legend font, the
   Activities column toggle keeping every row and link, and the one-line
   health banner linked to the full Data Health tab;
+- cross-tab links: marathon result to its build page, activity page to
+  Analysis/Compare, and a recovery wellness gap to Data Health;
 - the race chart line passes through the reference race and matches the
   equivalent-time table at every standard distance, and the CLI `races`
   report and the Performance tab print the same predictions;

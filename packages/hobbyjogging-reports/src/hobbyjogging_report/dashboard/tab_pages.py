@@ -10,6 +10,7 @@ from ..html import (
     chart,
     details,
     esc,
+    link,
     page,
     section_index,
 )
@@ -53,6 +54,11 @@ def recovery_page(
     total_days = (end - start).days + 1
     completeness = (
         f"{len(points)} of {total_days} days have wellness data."
+    )
+    coverage_link = (
+        " " + link("health.html", "Wellness coverage details")
+        if len(points) < total_days
+        else ""
     )
 
     measured_weight = [
@@ -109,7 +115,7 @@ def recovery_page(
         )
         + card(
             "Data completeness",
-            f'<p class="muted">{esc(completeness)}</p>'
+            f'<p class="muted">{esc(completeness)}{coverage_link}</p>'
             + details(
                 "Show the readiness notes",
                 '<p class="muted">Daily values are points; lines are 7-day '

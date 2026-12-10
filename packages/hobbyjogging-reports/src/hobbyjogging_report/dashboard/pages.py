@@ -267,7 +267,13 @@ def activity_page(
 ) -> str:
     """Render one activity as the same session report the CLI prints."""
     body = (
-        f'<p>{link("../activities.html", "← All activities")}</p>'
+        '<p>'
+        + link("../activities.html", "← All activities")
+        + " · "
+        + link("../analysis.html#analysis-pace-hr", "Analysis")
+        + " · "
+        + link("../compare.html#compare-volume", "Compare")
+        + "</p>"
         + card(None, f'<div class="report">{report_html}</div>')
     )
 
