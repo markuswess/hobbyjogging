@@ -474,10 +474,13 @@ on.
 
 ## Next
 
-- **Brush acceptance run (root item 65a).** Do the 30-minute no-terminal triage
-  on the real database — duplicates, conflicts and coverage gaps through the
-  brush only — then confirm `review list` shows the same queue and `edit_log`
-  the same decisions.
+- **Brush acceptance run (root item 65a).** Blocked on an empty queue: the real
+  DB has 0 open items and `review scan --dry-run` finds 0, so there is nothing
+  to triage until the next import opens work. The automated half passed on a
+  copy of the real DB with seeded items — every action, the batch
+  preview/apply, and the CLI-vs-browser parity (statuses, `edit_log` and
+  touched activity fields) matched. Run the 30-minute no-terminal pass after
+  the next import and confirm `review list` agrees.
 - **Consistency audit** (`review scan --rules consistency`). A dataset-wide
   scan for contradictions between the stored classification and the evidence,
   producing `consistency` review items (info, non-hiding) with a suggestion in
