@@ -4,6 +4,10 @@ This file records what the package is still waiting on.
 
 ## Done
 
+- **Brush server status in doctor.** `doctor` probes the localhost brush
+  server and reports running, stale or not running from the `.run` state
+  (`HOBBYJOGGING_BRUSH_STATE`/`HOBBYJOGGING_BRUSH_PORT` override) without
+  writing anything.
 - **Duplicate detection and sheet cleanup.** `duplicate_candidates_current`
   opens one hiding item per same-session pair and closes stale ones;
   `sheet_duplicates_v1` copies a sheet-only duplicate's description to a blank

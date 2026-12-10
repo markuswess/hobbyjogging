@@ -81,6 +81,11 @@ download stays manual. Runalyze, Intervals.icu and Garmin are fetched by
 `./dashboard.sh` regenerates and opens the dashboard; `./db.sh` opens a SQLite
 shell with headers and columns enabled.
 
+`./brush.sh start` serves the localhost review brush on `127.0.0.1:8765`
+(`stop`, `restart`, `status`, `logs`). It is a single-user local tool with no
+login, so never expose it; the queue filters by status, so resolved and ignored
+items stay revisitable.
+
 ## What you do with it
 
 - **Import.** `./sync.sh` fetches Garmin, Intervals.icu, the FIT archive,

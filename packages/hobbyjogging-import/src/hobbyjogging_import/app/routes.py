@@ -27,6 +27,7 @@ SYNC_WINDOW_HOURS = 12
 MAX_BATCH = 200
 
 BATCH_ACTIONS = ("resolve", "ignore", "accept", "exclude")
+REVIEW_STATUSES = ("open", "resolved", "ignored", "all")
 
 
 @dataclass(frozen=True)
@@ -57,8 +58,11 @@ class Brush:
         return open_database(self.database)
 
     def queue(self, filters: dict[str, str]) -> list:
+        status = str(filters.get("status") or "open").strip().lower()
+        if status not in REVIEW_STATUSES:
+            status = "open"
         with self._writer() as writer:
-            items = writer.review_items(status="open")
+            items = writer.review_items(status=status)
             return [
                 item for item in items if _matches(item, filters)
             ]

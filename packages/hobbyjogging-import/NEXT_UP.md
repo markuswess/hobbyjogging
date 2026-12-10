@@ -36,8 +36,10 @@ on.
   requests, resolve/exclude/pick, `edit_log`, and 404/400. `cli.py` (990) and
   `parsers.py` (992) stayed under the 1,000-line budget by moving the brush
   wiring into `app/` and replacing the dispatch chain with a handler table.
-  Still open from 65a: batch actions with a manifest, the provenance dossier,
-  the health drill-down and the CLI-parity acceptance run.
+  The queue also filters by status (`open`/`resolved`/`ignored`/`all`), and a
+  closed item renders read-only with its resolved note and the dossier, so
+  earlier decisions can be revisited. The 30-minute acceptance run remains
+  (Next).
 - **Triage action service.** Root item 65a's first code step: the decisions
   behind the CLI keys now live in `actions.py` as non-interactive functions
   (`resolve_item`, `ignore_item`, `exclude_activity`, `link_candidate`,

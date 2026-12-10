@@ -1,3 +1,4 @@
+import os
 import sqlite3
 import tempfile
 import unittest
@@ -72,7 +73,15 @@ class DoctorTests(unittest.TestCase):
 
     def _doctor(self, *, probe=None, today=date(2026, 11, 24), **kwargs):
         sources_path = kwargs.pop("sources_path", self.sources)
-        with patch(
+        with patch.dict(
+            os.environ,
+            {
+                "HOBBYJOGGING_BRUSH_STATE": str(
+                    self.root / "brush-state"
+                ),
+                "HOBBYJOGGING_BRUSH_PORT": "9",
+            },
+        ), patch(
             "hobbyjogging_maintenance.doctor.garmin_api_key",
             return_value=kwargs.pop("garmin_key", "key"),
         ), patch(
@@ -91,6 +100,15 @@ class DoctorTests(unittest.TestCase):
                 probe=probe,
                 **kwargs,
             )
+
+    def test_brush_server_status_is_reported(self):
+        initialize(self.database, fit_dir=self.fit_dir)
+
+        report = self._doctor(network=False)
+
+        checks = {check.name: check for check in report.checks}
+        self.assertEqual("skip", checks["brush"].status)
+        self.assertIn("./brush.sh", checks["brush"].hint)
 
     def test_a_fresh_database_points_at_sync(self):
         initialize(self.database, fit_dir=self.fit_dir)

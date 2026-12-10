@@ -13,7 +13,7 @@ from ..quality import (
     REVIEW_CATEGORIES,
     WORKOUT_CLASSIFICATION,
 )
-from .routes import BATCH_ACTIONS
+from .routes import BATCH_ACTIONS, REVIEW_STATUSES
 
 STYLE = """
 body { font: 15px/1.45 system-ui, sans-serif; max-width: 60rem;
@@ -60,16 +60,31 @@ def queue_page(
     flash = (
         f'<div class="flash">{html.escape(message)}</div>' if message else ""
     )
-    options = "".join(
+    status = filters.get("status") or "open"
+    if status not in REVIEW_STATUSES:
+        status = "open"
+    is_open = status == "open"
+    category_options = "".join(
         f'<option value="{html.escape(value)}"'
         f'{" selected" if filters.get("category") == value else ""}>'
         f"{html.escape(value)}</option>"
         for value in REVIEW_CATEGORIES
     )
+    status_options = "".join(
+        f'<option value="{html.escape(value)}"'
+        f'{" selected" if status == value else ""}>{html.escape(value)}'
+        "</option>"
+        for value in REVIEW_STATUSES
+    )
     table_rows = "".join(
         "<tr>"
-        f'<td><input type="checkbox" name="item_ids" value="{row["id"]}"></td>'
-        f'<td><a href="/item/{row["id"]}">{row["id"]}</a></td>'
+        + (
+            f'<td><input type="checkbox" name="item_ids" '
+            f'value="{row["id"]}"></td>'
+            if is_open
+            else ""
+        )
+        + f'<td><a href="/item/{row["id"]}">{row["id"]}</a></td>'
         f"<td>{html.escape(row['category'])}</td>"
         f"<td>{html.escape(row['severity'] or '')}</td>"
         f"<td>{html.escape(row['local_date'] or '')}</td>"
@@ -82,13 +97,42 @@ def queue_page(
         f'<option value="{action}">{action}</option>'
         for action in BATCH_ACTIONS
     )
+    checkbox_header = "<th></th>" if is_open else ""
+    columns = 7 if is_open else 6
+    empty_row = (
+        f'<tr><td colspan="{columns}">nothing {status}</td></tr>'
+    )
+    table = f"""
+<table>
+<thead><tr>{checkbox_header}<th>#</th><th>category</th><th>severity</th>
+<th>date</th><th>activity</th><th>detail</th></tr></thead>
+<tbody>{table_rows or empty_row}
+</tbody>
+</table>
+"""
+    if is_open:
+        batch = f"""
+<form method="post" action="/batch/preview">
+<input type="hidden" name="csrf" value="{csrf}">
+{table}
+<p class="muted">Batch:
+  <select name="action">{batch_actions}</select>
+  <input name="note" placeholder="note" size="24">
+  <button type="submit">preview</button>
+</p>
+</form>
+"""
+    else:
+        batch = table
+    count_label = "items" if status == "all" else status
     body = f"""
 {flash}
-<h1>Review queue <span class="muted">({len(rows)} open)</span>
+<h1>Review queue <span class="muted">({len(rows)} {count_label})</span>
   · <a href="/health">health</a></h1>
 <form method="get" action="/">
+  <select name="status">{status_options}</select>
   <select name="category"><option value="">all categories</option>
-    {options}</select>
+    {category_options}</select>
   <input name="sport" placeholder="sport"
          value="{html.escape(filters.get('sport', ''))}">
   <input name="year" placeholder="year" size="5"
@@ -98,19 +142,7 @@ def queue_page(
   <button type="submit">filter</button>
   <a href="/">reset</a>
 </form>
-<form method="post" action="/batch/preview">
-<input type="hidden" name="csrf" value="{csrf}">
-<table>
-<thead><tr><th></th><th>#</th><th>category</th><th>severity</th>
-<th>date</th><th>activity</th><th>detail</th></tr></thead>
-<tbody>{table_rows or '<tr><td colspan="7">nothing open</td></tr>'}</tbody>
-</table>
-<p class="muted">Batch:
-  <select name="action">{batch_actions}</select>
-  <input name="note" placeholder="note" size="24">
-  <button type="submit">preview</button>
-</p>
-</form>
+{batch}
 """
     return _page("Review queue", body, csrf=csrf, banner=banner)
 
@@ -181,19 +213,35 @@ def item_page(
 <h1>#{item['id']} {html.escape(item['category'])}</h1>
 <p>{html.escape(item['detail'] or '')}</p>
 <p class="muted">
-  severity {html.escape(item['severity'] or '-')}
+  status {html.escape(item['status'])}
+  · severity {html.escape(item['severity'] or '-')}
   · {html.escape(item['local_date'] or 'no date')}
   · {_activity_link(item)}
   · sport {html.escape(item['sport'] or '-')}
   · record {html.escape(item['record_source'] or '-')}
 </p>
-<div class="card">
-{_action_forms(item, context, csrf)}
-</div>
+{_item_card(item, context, csrf)}
 <h2>Context</h2>
 <pre>{html.escape(json.dumps(context, indent=2, ensure_ascii=False))}</pre>
 """
     return _page(f"Item {item['id']}", body, csrf=csrf, banner=banner)
+
+
+def _item_card(item, context: dict, csrf: str) -> str:
+    if item["status"] == "open":
+        return (
+            '<div class="card">'
+            f"{_action_forms(item, context, csrf)}"
+            "</div>"
+        )
+    resolved = item["resolved_at"] or ""
+    note = item["resolved_note"] or ""
+    detail = f"status {html.escape(item['status'])}"
+    if resolved:
+        detail += f" · resolved {html.escape(resolved)}"
+    if note:
+        detail += f" · {html.escape(note)}"
+    return f'<div class="card"><p class="muted">{detail}</p></div>'
 
 
 def _action_forms(item, context: dict, csrf: str) -> str:

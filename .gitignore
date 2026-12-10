@@ -28,3 +28,6 @@ data/
 *.fit
 # Committed parser fixture (privacy-reviewed; see the import test)
 !packages/hobbyjogging-import/tests/fixtures/*.fit
+
+# Local brush server state (pid, port, log)
+.run/

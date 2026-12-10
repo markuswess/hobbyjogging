@@ -5,7 +5,7 @@ every schema migration and make sure the FIT directory exists. ``doctor``
 answers "can this installation run, and what is missing" without writing:
 paths and permissions, schema version, credentials per configured source, a
 bounded liveness probe where the API allows one, pending backfills, source
-freshness and the next command.
+freshness, the localhost brush server status and the next command.
 """
 
 from __future__ import annotations
@@ -14,6 +14,8 @@ import os
 import shutil
 import sqlite3
 import sys
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -430,6 +432,69 @@ def _freshness_check(
     )
 
 
+def _brush_check() -> Check:
+    """Report the localhost brush server without writing anything."""
+    root = Path(__file__).resolve().parents[4]
+    state = Path(
+        os.environ.get(
+            "HOBBYJOGGING_BRUSH_STATE",
+            str(root / ".run"),
+        )
+    ).expanduser()
+    port = os.environ.get("HOBBYJOGGING_BRUSH_PORT", "").strip()
+    if not port:
+        port_file = state / "brush.port"
+        if port_file.is_file():
+            port = port_file.read_text(encoding="utf-8").strip()
+    try:
+        port_number = int(port or "8765")
+    except ValueError:
+        port_number = 8765
+    url = f"http://127.0.0.1:{port_number}/"
+    pid_file = state / "brush.pid"
+    pid = ""
+    if pid_file.is_file():
+        pid = pid_file.read_text(encoding="utf-8").strip()
+
+    def alive(value: str) -> bool:
+        try:
+            os.kill(int(value), 0)
+        except (ValueError, OSError):
+            return False
+        return True
+
+    running = False
+    detail = ""
+    try:
+        with urllib.request.urlopen(url, timeout=1.0) as response:
+            running = 200 <= response.status < 400
+            detail = f"HTTP {response.status}"
+    except urllib.error.HTTPError as exc:
+        running = True
+        detail = f"HTTP {exc.code}"
+    except (urllib.error.URLError, OSError, ValueError):
+        running = False
+
+    if running:
+        suffix = f", pid {pid}" if pid and alive(pid) else ""
+        return Check("brush", "ok", f"{url} ({detail}{suffix})")
+    if pid and alive(pid):
+        return Check(
+            "brush",
+            "warn",
+            f"pid {pid} is alive but {url} does not answer",
+            "restart: ./brush.sh restart",
+        )
+    if pid:
+        return Check(
+            "brush",
+            "warn",
+            f"stale pid file {pid_file}",
+            "start: ./brush.sh start",
+        )
+    return Check("brush", "skip", "not running", "start: ./brush.sh start")
+
+
 def _next_command(
     checks: list[Check],
     *,
@@ -532,6 +597,7 @@ def run_doctor(
                 strava_dir=strava,
             )
         )
+        checks.append(_brush_check())
     finally:
         if connection is not None:
             connection.close()

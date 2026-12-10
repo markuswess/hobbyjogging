@@ -30,6 +30,10 @@ localhost UI (immediate chunk, item 65) automates the same passes and adds no ne
 One pass per sitting (1–2 hours); do not open the whole log. After the
 campaign a 20–30 minute weekly brush, or one per release tag, keeps it there.
 
+The localhost brush (`./brush.sh start`) is the browser equivalent; `status`,
+`stop`, `restart` and `logs` manage it. Its queue filters by status, so an
+earlier decision can be revisited without a terminal.
+
 ## The source loop
 
 Correct the platform when it will re-import the wrong value; correct the

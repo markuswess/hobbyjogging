@@ -11,7 +11,8 @@ Usage:
 
 Checks the installation and prints the next command: paths and permissions,
 schema version, configured sources and credentials, a bounded API liveness
-probe (skip it with --no-network), pending backfills and source freshness.
+probe (skip it with --no-network), pending backfills, source freshness, the
+localhost brush server status and the next command.
 Exits non-zero when a check fails.
 
 Options:
