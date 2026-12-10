@@ -875,6 +875,13 @@ def build_parser() -> argparse.ArgumentParser:
     review_ignore.add_argument("id", type=int)
     review_ignore.add_argument("--note", default="")
 
+    review_reopen = review_sub.add_parser(
+        "reopen",
+        help="return a resolved or ignored item to the open queue",
+    )
+    review_reopen.add_argument("id", type=int)
+    review_reopen.add_argument("--note", default="")
+
     review_flag = review_sub.add_parser(
         "flag",
         help="manually flag an activity for review",

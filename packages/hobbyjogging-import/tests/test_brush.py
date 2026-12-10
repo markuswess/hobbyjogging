@@ -131,7 +131,7 @@ class BrushTests(unittest.TestCase):
         self.assertIn("resolve", body)
         self.assertIn(f'name="csrf" value="{self.csrf}"', body)
 
-    def test_a_resolved_item_can_be_revisited_read_only(self):
+    def test_a_resolved_item_can_be_revisited_and_reopened(self):
         status, _, _ = self._post(self.quality_id, "resolve")
         self.assertEqual(303, status)
 
@@ -147,6 +147,10 @@ class BrushTests(unittest.TestCase):
         status, _, body = self._request("GET", f"/item/{self.quality_id}")
         self.assertEqual(200, status)
         self.assertIn("status resolved", body)
+        self.assertIn(
+            f'action="/item/{self.quality_id}/reopen"',
+            body,
+        )
         self.assertNotIn(
             f'action="/item/{self.quality_id}/resolve"',
             body,
@@ -154,6 +158,14 @@ class BrushTests(unittest.TestCase):
 
         status, _, _ = self._post(self.quality_id, "resolve")
         self.assertEqual(400, status)
+
+        status, _, _ = self._post(self.quality_id, "reopen")
+        self.assertEqual(303, status)
+        self.assertEqual("open", self._status(self.quality_id))
+
+        status, _, body = self._request("GET", "/")
+        self.assertEqual(200, status)
+        self.assertIn("no timing data", body)
 
     def test_a_post_without_a_csrf_token_is_refused(self):
         status, _, _ = self._request(

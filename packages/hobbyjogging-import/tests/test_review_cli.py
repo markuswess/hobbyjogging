@@ -103,6 +103,30 @@ class ReviewCliTests(unittest.TestCase):
         self.assertNotIn("ambiguous_match", output)
         self.assertIn("quality/open", output)
 
+    def test_reopen_a_resolved_item(self):
+        seed_conn = self.seed_writer.connection
+        self.seed_writer.set_review_status(
+            self.quality_id, "resolved", note="done"
+        )
+        seed_conn.commit()
+
+        code, output = self._run(
+            [
+                "review", "--database", str(self.database),
+                "reopen", str(self.quality_id), "--note", "second look",
+            ]
+        )
+
+        self.assertEqual(0, code)
+        self.assertIn(f"Reopened #{self.quality_id}", output)
+        item = self.seed_writer.review_item(self.quality_id)
+        self.assertEqual("open", item["status"])
+        self.assertIsNone(item["resolved_at"])
+        row = seed_conn.execute(
+            "SELECT new_json FROM edit_log ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        self.assertEqual(json.dumps("open"), row["new_json"])
+
     def test_exclude_and_restore_activity(self):
         self.seed_writer.link_activity_source(
             "a1", self.source_record_id, match_method="created"

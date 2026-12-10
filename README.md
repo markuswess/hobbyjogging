@@ -84,7 +84,7 @@ shell with headers and columns enabled.
 `./brush.sh start` serves the localhost review brush on `127.0.0.1:8765`
 (`stop`, `restart`, `status`, `logs`). It is a single-user local tool with no
 login, so never expose it; the queue filters by status, so resolved and ignored
-items stay revisitable.
+items stay revisitable and can be reopened.
 
 ## What you do with it
 

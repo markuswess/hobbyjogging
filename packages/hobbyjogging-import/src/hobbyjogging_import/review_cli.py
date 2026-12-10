@@ -50,6 +50,8 @@ def run_review(args, parser) -> int:
             return _run_resolve(args, writer, parser)
         if action == "ignore":
             return _run_ignore(args, writer, parser)
+        if action == "reopen":
+            return _run_reopen(args, writer, parser)
         if action == "flag":
             return _run_flag(args, writer, parser)
         if action == "scan":
@@ -313,6 +315,27 @@ def _run_ignore(args, writer: TrainingWriter, parser) -> int:
     writer.set_review_status(args.id, "ignored", note=args.note)
     writer.connection.commit()
     print(f"Ignored #{args.id}")
+    return 0
+
+
+def _run_reopen(args, writer: TrainingWriter, parser) -> int:
+    from .actions import reopen_item
+
+    item = writer.review_item(args.id)
+    if item is None:
+        parser.error(f"unknown review item: {args.id}")
+
+    try:
+        reopen_item(
+            writer,
+            item,
+            note=args.note or "review: reopened",
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
+
+    writer.connection.commit()
+    print(f"Reopened #{args.id}")
     return 0
 
 

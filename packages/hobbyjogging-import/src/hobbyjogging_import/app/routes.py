@@ -17,6 +17,7 @@ from ..actions import (
     ignore_item,
     link_candidate,
     pick_value,
+    reopen_item,
     resolve_item,
     trust_intervals,
 )
@@ -74,7 +75,12 @@ class Brush:
     def act(self, item_id: int, action: str, form: dict[str, str]) -> str:
         with self._writer() as writer:
             item = writer.review_item(item_id)
-            if item is None or item["status"] != "open":
+            if item is None:
+                raise NotFound(f"review item {item_id}")
+            if action == "reopen":
+                if item["status"] == "open":
+                    raise ActionError("review item is already open")
+            elif item["status"] != "open":
                 raise NotFound(f"review item {item_id} is not open")
 
             note = str(form.get("note") or "").strip()
@@ -454,6 +460,8 @@ def _matches(item, filters: dict[str, str]) -> bool:
 
 
 def _dispatch(writer, item, action, form, note):
+    if action == "reopen":
+        return reopen_item(writer, item, note=note or "brush: reopened")
     if action == "resolve":
         return resolve_item(writer, item, note=note or "brush: resolved")
     if action == "ignore":

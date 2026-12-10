@@ -73,6 +73,18 @@ def ignore_item(
     return _set_status(writer, item, "ignored", note)
 
 
+def reopen_item(
+    writer: TrainingWriter,
+    item,
+    *,
+    note: str = "triage: reopened",
+) -> ActionResult:
+    """Return a resolved or ignored item to the open queue."""
+    if item["status"] == "open":
+        raise ValueError("review item is already open")
+    return _set_status(writer, item, "open", note)
+
+
 def exclude_activity(
     writer: TrainingWriter,
     activity_id: str,

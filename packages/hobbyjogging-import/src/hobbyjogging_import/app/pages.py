@@ -241,7 +241,14 @@ def _item_card(item, context: dict, csrf: str) -> str:
         detail += f" · resolved {html.escape(resolved)}"
     if note:
         detail += f" · {html.escape(note)}"
-    return f'<div class="card"><p class="muted">{detail}</p></div>'
+    reopen = (
+        f'<form class="inline" method="post" '
+        f'action="/item/{item["id"]}/reopen">'
+        f'<input type="hidden" name="csrf" value="{csrf}">'
+        f'<input name="note" placeholder="note" size="18">'
+        "<button>reopen</button></form>"
+    )
+    return f'<div class="card"><p class="muted">{detail}</p>{reopen}</div>'
 
 
 def _action_forms(item, context: dict, csrf: str) -> str:

@@ -37,9 +37,9 @@ on.
   `parsers.py` (992) stayed under the 1,000-line budget by moving the brush
   wiring into `app/` and replacing the dispatch chain with a handler table.
   The queue also filters by status (`open`/`resolved`/`ignored`/`all`), and a
-  closed item renders read-only with its resolved note and the dossier, so
-  earlier decisions can be revisited. The 30-minute acceptance run remains
-  (Next).
+  closed item renders read-only with its resolved note and the dossier plus a
+  reopen form; a reopen returns it to the queue and logs the status change. The
+  30-minute acceptance run remains (Next).
 - **Triage action service.** Root item 65a's first code step: the decisions
   behind the CLI keys now live in `actions.py` as non-interactive functions
   (`resolve_item`, `ignore_item`, `exclude_activity`, `link_candidate`,

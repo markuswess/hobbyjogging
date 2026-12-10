@@ -32,7 +32,8 @@ campaign a 20–30 minute weekly brush, or one per release tag, keeps it there.
 
 The localhost brush (`./brush.sh start`) is the browser equivalent; `status`,
 `stop`, `restart` and `logs` manage it. Its queue filters by status, so an
-earlier decision can be revisited without a terminal.
+earlier decision can be revisited, and a closed item can be reopened, without a
+terminal.
 
 ## The source loop
 
