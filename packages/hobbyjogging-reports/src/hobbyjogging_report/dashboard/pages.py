@@ -24,6 +24,7 @@ from ..html import (
     chart,
     details,
     esc,
+    glance_grid,
     link,
     page,
     stat_grid,
@@ -51,6 +52,65 @@ from .tab_pages import (
     recovery_page,
 )
 from ..zone_groups import ZoneGroupSeries
+
+ACTIVITIES_FILTER_JS = """
+(function () {
+  "use strict";
+
+  var table = document.querySelector(".activities-table");
+
+  if (!table) {
+    return;
+  }
+
+  var rows = Array.prototype.slice.call(
+    table.querySelectorAll("tbody tr")
+  );
+  var search = document.getElementById("activities-search");
+  var sport = document.getElementById("activities-sport");
+  var status = document.getElementById("activities-status");
+  var shown = document.getElementById("activities-shown");
+  var toggle = document.getElementById("table-activities");
+
+  function apply() {
+    var term = search ? search.value.trim().toLowerCase() : "";
+    var wantedSport = sport ? sport.value : "";
+    var wantedStatus = status ? status.value : "";
+    var visible = 0;
+
+    rows.forEach(function (row) {
+      var cells = row.querySelectorAll("td");
+      var text = row.textContent.toLowerCase();
+      var rowSport = cells.length > 2 ? cells[2].textContent.trim() : "";
+      var rowStatus = cells.length > 1 ? cells[1].textContent.trim() : "";
+      var match = (!term || text.indexOf(term) !== -1)
+        && (!wantedSport || rowSport === wantedSport)
+        && (!wantedStatus || rowStatus === wantedStatus);
+      row.hidden = !match;
+
+      if (match) {
+        visible += 1;
+      }
+    });
+
+    if (toggle && (term || wantedSport || wantedStatus)) {
+      toggle.checked = true;
+    }
+
+    if (shown) {
+      shown.textContent = visible + " of " + rows.length + " rows";
+    }
+  }
+
+  [search, sport, status].forEach(function (element) {
+    if (element) {
+      element.addEventListener("input", apply);
+    }
+  });
+
+  apply();
+})();
+"""
 
 
 def _km_cell(distance_m: float) -> str:
@@ -124,8 +184,14 @@ def overview_page(
     )
 
     body = (
-        card("At a glance", stat_grid(summary_stats, columns=4))
-        + card(None, f'<div class="report">{overview_html}</div>')
+        card("At a glance", glance_grid(summary_stats))
+        + card(
+            None,
+            details(
+                "Weekly averages",
+                f'<div class="report">{overview_html}</div>',
+            ),
+        )
         + card("Overview", volume_html)
         + card(None, f'<div class="report">{weekly_html}</div>')
         + card(
@@ -227,8 +293,38 @@ def activities_page(
         empty="No activities found.",
         collapse="activities",
     )
+    sports = sorted({
+        sport_label(activity)
+        for activity in activities
+        if activity.type
+    } | {
+        sport_label(event)
+        for event in events or []
+        if event.type
+    })
+    sport_options = "".join(
+        f'<option value="{esc(sport)}">{esc(sport)}</option>'
+        for sport in sports
+    )
+    controls = (
+        '<div class="table-controls">'
+        '<label>Search <input type="search" id="activities-search" '
+        'placeholder="Name, date, sport"></label>'
+        '<label>Sport <select id="activities-sport">'
+        '<option value="">All sports</option>'
+        f"{sport_options}</select></label>"
+        '<label>Status <select id="activities-status">'
+        '<option value="">All statuses</option>'
+        '<option value="done">done</option>'
+        '<option value="planned">planned</option>'
+        '<option value="missed">missed</option>'
+        "</select></label>"
+        '<span class="shown" id="activities-shown"></span>'
+        "</div>"
+    )
     body = (
-        '<input type="checkbox" id="activities-columns" '
+        controls
+        + '<input type="checkbox" id="activities-columns" '
         'class="columns-toggle">'
         '<label for="activities-columns" class="columns-toggle-label">'
         '<span class="more">Show more columns</span>'
@@ -244,6 +340,7 @@ def activities_page(
         )
 
     body += f'<p>{link("index.html", "← Overview")}</p>'
+    body += f"<script>{ACTIVITIES_FILTER_JS}</script>"
 
     return page(
         title="Activities",

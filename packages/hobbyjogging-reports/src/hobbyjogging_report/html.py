@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from html import escape
 
 import markdown
@@ -209,6 +210,56 @@ def stat_grid(stats, *, columns: int | None = None) -> str:
     return f'<div class="{class_name}">' + "".join(cards) + "</div>"
 
 
+@dataclass(frozen=True)
+class GlanceStat:
+    """One Overview glance card."""
+
+    label: str
+    value: str
+    note: str = ""
+    href: str | None = None
+    progress: float | None = None
+
+
+def glance_grid(stats: list[GlanceStat]) -> str:
+    """Render the glance cards in one four-column grid."""
+    cards = []
+
+    for stat in stats:
+        value = esc(stat.value)
+
+        if stat.href:
+            value = (
+                f'<a href="{esc(stat.href)}">{value}</a>'
+            )
+
+        note = (
+            f'<div class="glance-note">{esc(stat.note)}</div>'
+            if stat.note
+            else ""
+        )
+        bar = ""
+
+        if stat.progress is not None:
+            percent = max(0, min(100, round(stat.progress * 100)))
+            bar = (
+                '<div class="progress">'
+                f'<span style="width: {percent}%"></span>'
+                "</div>"
+            )
+
+        cards.append(
+            '<div class="card">'
+            f'<div class="muted">{esc(stat.label)}</div>'
+            f"{note}"
+            f'<div class="stat-value">{value}</div>'
+            f"{bar}"
+            "</div>"
+        )
+
+    return '<div class="grid cols-4">' + "".join(cards) + "</div>"
+
+
 def card(
     title: str | None,
     body: str,
@@ -318,6 +369,15 @@ a { color: #1769aa; }
   scroll-margin-top: calc(var(--header-height, 50px) + 56px);
 }
 .stat-value { font-size: 1.55rem; font-weight: 650; }
+.glance-note { color: #616e7c; font-size: 0.8rem; }
+.progress {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: #e4e7eb;
+  overflow: hidden;
+}
+.progress span { display: block; height: 100%; background: #1769aa; }
 .muted { color: #616e7c; font-size: 0.9rem; }
 .banner {
   display: flex;
@@ -407,6 +467,74 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 }
 .columns-toggle:checked ~ .columns-toggle-label .more { display: none; }
 .columns-toggle:not(:checked) ~ .columns-toggle-label .less { display: none; }
+.table-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px 16px;
+  margin: 0 0 12px;
+}
+.table-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #616e7c;
+  font-size: 0.85rem;
+}
+.table-controls input,
+.table-controls select {
+  padding: 5px 8px;
+  border: 1px solid #cbd2d9;
+  border-radius: 6px;
+  background: #fff;
+  color: #1f2933;
+  font: inherit;
+}
+.table-controls input[type="search"] { min-width: 220px; }
+.table-controls .shown {
+  align-self: center;
+  color: #616e7c;
+  font-size: 0.85rem;
+}
+.compare-switcher > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.compare-switcher > label {
+  display: inline-block;
+  margin: 0 6px 10px 0;
+  padding: 5px 10px;
+  border: 1px solid #cbd2d9;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f2933;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.compare-switcher > input:checked + label {
+  border-color: #1f2933;
+  background: #1f2933;
+  color: #fff;
+}
+.compare-switcher > input:focus-visible + label {
+  outline: 2px solid #1769aa;
+  outline-offset: 2px;
+}
+.compare-charts .compare-panel { display: none; }
+#compare-view-all:checked ~ .compare-charts .compare-panel { display: block; }
+#compare-view-volume:checked ~ .compare-charts .compare-volume { display: block; }
+#compare-view-time:checked ~ .compare-charts .compare-time { display: block; }
+#compare-view-fast:checked ~ .compare-charts .compare-fast { display: block; }
+#compare-view-efficiency:checked ~ .compare-charts .compare-efficiency { display: block; }
+#compare-view-vo2max:checked ~ .compare-charts .compare-vo2max { display: block; }
+#compare-view-threshold:checked ~ .compare-charts .compare-threshold { display: block; }
+#compare-view-pace-hr:checked ~ .compare-charts .compare-pace-hr { display: block; }
 @media print {
   .table-toggle:not(:checked) ~ .table-wrap tbody tr.extra-row {
     display: table-row;

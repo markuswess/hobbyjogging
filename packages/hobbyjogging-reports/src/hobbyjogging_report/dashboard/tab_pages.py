@@ -22,6 +22,42 @@ from .health import DataHealth, banner
 from .nsa import NsaSection
 from .performance import PerformanceSection
 
+COMPARE_VIEW_JS = """
+(function () {
+  "use strict";
+
+  var map = {
+    "#compare-volume": "compare-view-volume",
+    "#compare-time": "compare-view-time",
+    "#compare-fast": "compare-view-fast",
+    "#compare-efficiency": "compare-view-efficiency",
+    "#compare-vo2max": "compare-view-vo2max",
+    "#compare-threshold": "compare-view-threshold",
+    "#compare-pace-hr": "compare-view-pace-hr"
+  };
+
+  document.querySelectorAll(".page-toc a").forEach(function (link) {
+    link.addEventListener("click", function () {
+      var radio = document.getElementById(map[link.getAttribute("href")]);
+
+      if (radio) {
+        radio.checked = true;
+      }
+    });
+  });
+})();
+"""
+
+
+def _compare_radio(value: str, label: str) -> str:
+    checked = " checked" if value == "volume" else ""
+
+    return (
+        f'<input type="radio" name="compare-view" '
+        f'id="compare-view-{value}"{checked}>'
+        f'<label for="compare-view-{value}">{esc(label)}</label>'
+    )
+
 
 def recovery_page(
     *,
@@ -204,7 +240,36 @@ def compare_page(
     demo_label: str | None = None,
     section: CompareSection,
 ) -> str:
-    """Render the compare tab: year chart plus the year/month reports."""
+    """Render the compare tab: switchable charts plus the year/month reports."""
+    charts = (
+        ("volume", "Volume", section.volume_html),
+        ("time", "Time", section.time_html),
+        ("fast", "Z3+Z4", section.fast_html),
+        ("efficiency", "Efficiency", section.efficiency_html),
+        ("vo2max", "VO2max", section.vo2max_html),
+        ("threshold", "Threshold", section.threshold_html),
+        ("pace-hr", "Pace vs HR", section.pace_hr_html),
+    )
+    switcher = (
+        '<div class="compare-switcher">'
+        + _compare_radio("all", "All")
+        + "".join(
+            _compare_radio(value, label)
+            for value, label, _html in charts
+        )
+        + '<div class="compare-charts">'
+        + "".join(
+            f'<div class="compare-panel compare-{value}">'
+            + card(
+                None,
+                html,
+                anchor=f"compare-{value}",
+            )
+            + "</div>"
+            for value, _label, html in charts
+        )
+        + "</div></div>"
+    )
     body = (
         section_index((
             ("compare-volume", "Volume"),
@@ -217,17 +282,7 @@ def compare_page(
             ("compare-years", "Year table"),
             ("compare-months", "Month table"),
         ))
-        + card(None, section.volume_html, anchor="compare-volume")
-        + card(None, section.time_html, anchor="compare-time")
-        + card(None, section.fast_html, anchor="compare-fast")
-        + card(
-            None,
-            section.efficiency_html,
-            anchor="compare-efficiency",
-        )
-        + card(None, section.vo2max_html, anchor="compare-vo2max")
-        + card(None, section.threshold_html, anchor="compare-threshold")
-        + card(None, section.pace_hr_html, anchor="compare-pace-hr")
+        + switcher
         + card(
             None,
             details(
@@ -244,6 +299,7 @@ def compare_page(
             ),
             anchor="compare-months",
         )
+        + f"<script>{COMPARE_VIEW_JS}</script>"
     )
 
     return page(

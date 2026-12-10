@@ -41,12 +41,13 @@ prediction table and the gear item tables — fold behind a
 summary, so the headline stays visible.
 
 - `index.html` — an at-a-glance strip (this week's done/planned
-  km/time/Z3+Z4/load, next week's planned totals and recovery headlines),
-  then a 7/42/182-day EWMA overview (weekly equivalents of runs, cross
-  sessions, time, km, running load, and Z3+4) plus a planned weekly average
-  for the next 14 days; the main overview chart; a weekly comparison table
-  for the recent 12 weeks plus the next 4 weeks' plan; and the daily report.
-  Upcoming
+  km/time/Z3+Z4/load with progress bars, next week's planned totals and
+  recovery headlines; the week boxes link to Analysis and the recovery boxes
+  to Recovery), then a 7/42/182-day EWMA overview (weekly equivalents of
+  runs, cross sessions, time, km, running load, and Z3+4) behind a “Weekly
+  averages” disclosure, plus a planned weekly average for the next 14 days;
+  the main overview chart; a weekly comparison table for the recent 12 weeks
+  plus the next 4 weeks' plan; and the daily report. Upcoming
   races live on the Performance tab, and the plan itself on the activities
   tab (rows and event pages), so Overview no longer repeats the planned
   report. The EWMA overview and the daily report are the rendered `overview`
@@ -57,8 +58,10 @@ summary, so the headline stays visible.
   linked to per-activity pages, plus a row for every planned event in the
   shown range and the next 14 days that has no matching activity. The table
   opens with the core columns; “Show more columns” reveals methods, targets,
-  climb and feel, with every row and link still in the HTML. The Status
-  column reads `done`, `planned` or `missed` (past date, no activity);
+  climb and feel, with every row and link still in the HTML. A search box and
+  sport/status filters narrow the visible rows without removing any row from
+  the page. The Status column reads `done`, `planned` or `missed` (past date,
+  no activity);
   planned rows show the target time, distance and load, and link to their
   event page.
   Long log tables — activities, race results, PBs, the review queue and gear —
@@ -106,9 +109,11 @@ summary, so the headline stays visible.
   `subT Report` over the last year. The report's long per-category tables
   show five rows by default behind the same checkbox toggle (the summary
   stays open); sessions read newest first.
-- `compare.html` — volume (km/week), time (hours/week), Z3+Z4 time
-  (hours/week), and efficiency EWMA lines per calendar year over a fixed
-  Jan–Dec axis (`--compare-window`, default 182), with dashed projected
+- `compare.html` — a switchable chart view (Volume by default, with Time,
+  Z3+Z4, Efficiency, VO2max, Threshold, Pace/HR and All choices) for volume
+  (km/week), time (hours/week), Z3+Z4 time (hours/week), and efficiency EWMA
+  lines per calendar year over a fixed Jan–Dec axis (`--compare-window`,
+  default 182), with dashed projected
   volume/time/Z3+Z4 lines that follow actual values through today and then
   the plan, a Garmin running VO2max line plot with one
   raw value per activity, a threshold chart with LTHR, max HR, the

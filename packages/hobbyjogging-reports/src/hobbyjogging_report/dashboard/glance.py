@@ -18,6 +18,7 @@ from ..analysis import (
     weekly_time_by_zone,
 )
 from ..format import fmt_time
+from ..html import GlanceStat
 from ..model import RecoveryPoint, WeightPoint
 
 
@@ -38,6 +39,17 @@ def _event_hard(event: Event) -> float:
     return sum(zones[2:4]) if zones is not None else 0.0
 
 
+def _range_label(start: date, end: date) -> str:
+    if start.month == end.month:
+        return f"{start:%b} {start.day}–{end.day}"
+
+    return f"{start:%b} {start.day}–{end:%b} {end.day}"
+
+
+def _ratio(done: float, expected: float) -> float | None:
+    return done / expected if expected else None
+
+
 def overview_glance(
     activities: list[Activity],
     events: list[Event],
@@ -46,8 +58,8 @@ def overview_glance(
     today: date,
     *,
     zone_config=None,
-) -> list[tuple[str, str, str]]:
-    """This/next week and recovery headline values as stat cards."""
+) -> list[GlanceStat]:
+    """This/next week and recovery headline values as glance cards."""
     current = week_start(today)
     current_end = current + timedelta(days=6)
     next_week = current + timedelta(days=7)
@@ -148,39 +160,72 @@ def overview_glance(
     resting_hr = _latest(recovery, "resting_hr_avg", "resting_hr")
     body_weight = _latest(weight, "average_kg", "weight_kg")
 
+    this_note = _range_label(current, current_end)
+    next_note = _range_label(next_week, next_end)
+
     return [
-        (
+        GlanceStat(
             "This week · km",
             f"{done_km:.0f}/{expected_km:.0f} km",
-            "",
+            note=this_note,
+            href="analysis.html#analysis-volume",
+            progress=_ratio(done_km, expected_km),
         ),
-        (
+        GlanceStat(
             "This week · time",
             f"{fmt_time(done_time_s)}/{fmt_time(expected_time_s)}",
-            "",
+            note=this_note,
+            href="analysis.html#analysis-time",
+            progress=_ratio(done_time_s, expected_time_s),
         ),
-        (
+        GlanceStat(
             "This week · hard",
             f"{fmt_time(done_hard_s)}/{fmt_time(expected_hard_s)}",
-            "",
+            note=this_note,
+            href="analysis.html#analysis-time",
+            progress=_ratio(done_hard_s, expected_hard_s),
         ),
-        (
+        GlanceStat(
             "This week · load",
             f"{done_load:.0f}/{expected_load:.0f}",
-            "",
+            note=this_note,
+            href="analysis.html#analysis-load",
+            progress=_ratio(done_load, expected_load),
         ),
-        ("Next week · km", f"{planned_km:.0f} km", ""),
-        ("Next week · time", fmt_time(planned_time), ""),
-        ("Next week · hard", fmt_time(planned_hard), ""),
-        ("Next week · load", f"{planned_load:.0f}", ""),
-        (
+        GlanceStat(
+            "Next week · km",
+            f"{planned_km:.0f} km",
+            note=next_note,
+            href="analysis.html#analysis-volume",
+        ),
+        GlanceStat(
+            "Next week · time",
+            fmt_time(planned_time),
+            note=next_note,
+            href="analysis.html#analysis-time",
+        ),
+        GlanceStat(
+            "Next week · hard",
+            fmt_time(planned_hard),
+            note=next_note,
+            href="analysis.html#analysis-time",
+        ),
+        GlanceStat(
+            "Next week · load",
+            f"{planned_load:.0f}",
+            note=next_note,
+            href="analysis.html#analysis-load",
+        ),
+        GlanceStat(
             "Resting HR · 7d",
             "-" if resting_hr is None else f"{resting_hr:.0f} bpm",
-            "",
+            note="7-day average",
+            href="recovery.html#recovery-trends",
         ),
-        (
+        GlanceStat(
             "Weight · 7d",
             "-" if body_weight is None else f"{body_weight:.1f} kg",
-            "",
+            note="7-day average",
+            href="recovery.html#recovery-weight",
         ),
     ]

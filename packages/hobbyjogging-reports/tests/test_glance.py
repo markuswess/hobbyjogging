@@ -78,48 +78,59 @@ class OverviewGlanceTests(unittest.TestCase):
             )
         ]
 
-        stats = dict(
-            (label, value)
-            for label, value, _delta in overview_glance(
+        stats = {
+            stat.label: stat
+            for stat in overview_glance(
                 activities,
                 events,
                 recovery,
                 weight,
                 TODAY,
             )
+        }
+
+        self.assertEqual("10/15 km", stats["This week · km"].value)
+        self.assertEqual("1h00/1h30", stats["This week · time"].value)
+        self.assertEqual("20min/40min", stats["This week · hard"].value)
+        self.assertEqual("50/80", stats["This week · load"].value)
+        self.assertEqual("20 km", stats["Next week · km"].value)
+        self.assertEqual("2h00", stats["Next week · time"].value)
+        self.assertEqual("30min", stats["Next week · hard"].value)
+        self.assertEqual("100", stats["Next week · load"].value)
+        self.assertEqual("48 bpm", stats["Resting HR · 7d"].value)
+        self.assertEqual("78.2 kg", stats["Weight · 7d"].value)
+        self.assertEqual(
+            "analysis.html#analysis-volume",
+            stats["This week · km"].href,
+        )
+        self.assertAlmostEqual(10 / 15, stats["This week · km"].progress)
+        self.assertEqual("Dec 7–13", stats["This week · km"].note)
+        self.assertEqual(
+            "recovery.html#recovery-weight",
+            stats["Weight · 7d"].href,
         )
 
-        self.assertEqual("10/15 km", stats["This week · km"])
-        self.assertEqual("1h00/1h30", stats["This week · time"])
-        self.assertEqual("20min/40min", stats["This week · hard"])
-        self.assertEqual("50/80", stats["This week · load"])
-        self.assertEqual("20 km", stats["Next week · km"])
-        self.assertEqual("2h00", stats["Next week · time"])
-        self.assertEqual("30min", stats["Next week · hard"])
-        self.assertEqual("100", stats["Next week · load"])
-        self.assertEqual("48 bpm", stats["Resting HR · 7d"])
-        self.assertEqual("78.2 kg", stats["Weight · 7d"])
-
     def test_missing_values_are_zero_or_dashes(self):
-        stats = dict(
-            (label, value)
-            for label, value, _delta in overview_glance(
+        stats = {
+            stat.label: stat
+            for stat in overview_glance(
                 [],
                 [],
                 [],
                 [],
                 TODAY,
             )
-        )
+        }
 
-        self.assertEqual("0/0 km", stats["This week · km"])
-        self.assertEqual("-/-", stats["This week · time"])
-        self.assertEqual("-/-", stats["This week · hard"])
-        self.assertEqual("0/0", stats["This week · load"])
-        self.assertEqual("-", stats["Next week · time"])
-        self.assertEqual("-", stats["Next week · hard"])
-        self.assertEqual("-", stats["Resting HR · 7d"])
-        self.assertEqual("-", stats["Weight · 7d"])
+        self.assertEqual("0/0 km", stats["This week · km"].value)
+        self.assertEqual("-/-", stats["This week · time"].value)
+        self.assertEqual("-/-", stats["This week · hard"].value)
+        self.assertEqual("0/0", stats["This week · load"].value)
+        self.assertEqual("-", stats["Next week · time"].value)
+        self.assertEqual("-", stats["Next week · hard"].value)
+        self.assertEqual("-", stats["Resting HR · 7d"].value)
+        self.assertEqual("-", stats["Weight · 7d"].value)
+        self.assertIsNone(stats["This week · km"].progress)
 
 
 if __name__ == "__main__":
