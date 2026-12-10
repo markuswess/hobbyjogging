@@ -9,6 +9,11 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 
 ## Done
 
+- **Dashboard readability pass 12.** The Compare switcher now covers only
+  the year-EWMA charts (Volume by default, plus Time, Z3+Z4, Efficiency,
+  VO2max and All); the threshold and pace-vs-heart-rate charts remain on the
+  page below it as always-visible cards.
+
 - **Dashboard readability pass 11.** The Overview glance cards link to
   Analysis and Recovery, carry the week dates, and show done/planned progress
   bars; the weekly-averages report folds behind a disclosure. Activities adds
@@ -1000,7 +1005,8 @@ Covered now:
   and shares, and the Recovery link landing on that card;
 - dashboard interaction: glance links, dates and progress bars, the folded
   weekly averages, the Activities search/sport/status filters, and the Compare
-  chart switcher with its page-index sync;
+  chart switcher (year EWMA charts only, with the page-index sync; threshold
+  and pace/HR stay below it);
 - NSA subT tables showing five rows before the toggle;
 - the race chart line passes through the reference race and matches the
   equivalent-time table at every standard distance, and the CLI `races`

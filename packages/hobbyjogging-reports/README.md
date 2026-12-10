@@ -110,19 +110,19 @@ summary, so the headline stays visible.
   show five rows by default behind the same checkbox toggle (the summary
   stays open); sessions read newest first.
 - `compare.html` — a switchable chart view (Volume by default, with Time,
-  Z3+Z4, Efficiency, VO2max, Threshold, Pace/HR and All choices) for volume
-  (km/week), time (hours/week), Z3+Z4 time (hours/week), and efficiency EWMA
-  lines per calendar year over a fixed Jan–Dec axis (`--compare-window`,
-  default 182), with dashed projected
-  volume/time/Z3+Z4 lines that follow actual values through today and then
-  the plan, a Garmin running VO2max line plot with one
-  raw value per activity, a threshold chart with LTHR, max HR, the
+  Z3+Z4, Efficiency, VO2max and All choices) for volume (km/week), time
+  (hours/week), Z3+Z4 time (hours/week), and efficiency EWMA lines per
+  calendar year over a fixed Jan–Dec axis (`--compare-window`, default 182),
+  with dashed projected volume/time/Z3+Z4 lines that follow actual values
+  through today and then the plan, plus the Garmin running VO2max line plot
+  with one raw value per activity. The threshold chart (LTHR, max HR, the
   threshold-pace steps and actual plus execution-adjusted race paces and
-  their 60 min equivalents, a pace-vs-heart-rate scatter
-  coloured by year with weather in its hover and one dashed steady-efficiency
-  line per year (`HR = RHR + v·60/E`, with the yearly `E` values in the chart
-  note), plus the year and month comparison reports (which include the
-  period average Garmin VO2max and a weighted efficiency column). The current
+  their 60 min equivalents) and the pace-vs-heart-rate scatter coloured by
+  year with weather in its hover and one dashed steady-efficiency line per
+  year (`HR = RHR + v·60/E`, with the yearly `E` values in the chart note)
+  sit outside the switcher, followed by the year and month comparison reports
+  (which include the period average Garmin VO2max and a weighted efficiency
+  column). The current
   month and year rows put their expected total (logged plus the remaining
   plan) in brackets after the actual values; the weekly form of the same
   comparison sits on the Overview tab. All charts show only the

@@ -533,8 +533,6 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 #compare-view-fast:checked ~ .compare-charts .compare-fast { display: block; }
 #compare-view-efficiency:checked ~ .compare-charts .compare-efficiency { display: block; }
 #compare-view-vo2max:checked ~ .compare-charts .compare-vo2max { display: block; }
-#compare-view-threshold:checked ~ .compare-charts .compare-threshold { display: block; }
-#compare-view-pace-hr:checked ~ .compare-charts .compare-pace-hr { display: block; }
 @media print {
   .table-toggle:not(:checked) ~ .table-wrap tbody tr.extra-row {
     display: table-row;

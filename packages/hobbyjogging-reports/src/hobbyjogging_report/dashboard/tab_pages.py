@@ -31,9 +31,7 @@ COMPARE_VIEW_JS = """
     "#compare-time": "compare-view-time",
     "#compare-fast": "compare-view-fast",
     "#compare-efficiency": "compare-view-efficiency",
-    "#compare-vo2max": "compare-view-vo2max",
-    "#compare-threshold": "compare-view-threshold",
-    "#compare-pace-hr": "compare-view-pace-hr"
+    "#compare-vo2max": "compare-view-vo2max"
   };
 
   document.querySelectorAll(".page-toc a").forEach(function (link) {
@@ -247,8 +245,6 @@ def compare_page(
         ("fast", "Z3+Z4", section.fast_html),
         ("efficiency", "Efficiency", section.efficiency_html),
         ("vo2max", "VO2max", section.vo2max_html),
-        ("threshold", "Threshold", section.threshold_html),
-        ("pace-hr", "Pace vs HR", section.pace_hr_html),
     )
     switcher = (
         '<div class="compare-switcher">'
@@ -283,6 +279,16 @@ def compare_page(
             ("compare-months", "Month table"),
         ))
         + switcher
+        + card(
+            None,
+            section.threshold_html,
+            anchor="compare-threshold",
+        )
+        + card(
+            None,
+            section.pace_hr_html,
+            anchor="compare-pace-hr",
+        )
         + card(
             None,
             details(
