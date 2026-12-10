@@ -43,6 +43,13 @@ content” link, marks the active tab with `aria-current`, shows a visible focus
 ring on links, summaries and the table toggles, and labels the chart and table
 cards for screen readers.
 
+Pages follow the operating system's light or dark preference; the header
+toggle overrides it for the site and stores the choice, and a small head
+script sets `data-theme` before the first paint so there is no flash. The page
+chrome uses one set of CSS variables, every Plotly chart is relaid out to the
+matching paper/plot/font/grid colours, and printing forces the light palette.
+The CLI reports are unchanged.
+
 - `index.html` — an at-a-glance strip (this week's done/planned
   km/time/Z3+Z4/load with progress bars, next week's planned totals and
   recovery headlines; the week boxes link to Analysis and the recovery boxes

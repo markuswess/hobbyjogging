@@ -551,6 +551,10 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn('class="skip-link"', index)
             self.assertIn('id="main-content"', index)
             self.assertIn('aria-current="page"', index)
+            self.assertIn('id="theme-toggle"', index)
+            self.assertIn("hobbyjogging-theme", index)
+            self.assertIn("Plotly.relayout", index)
+            self.assertIn("--surface: #161b22;", index)
             self.assertIn(
                 'href="https://github.com/markuswess/hobbyjogging"',
                 index,

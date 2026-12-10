@@ -5,10 +5,17 @@ Updated 2026-12-09.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 17 is the small follow-up; 23 adds the dashboard dark
-mode.
+14 is an open idea; 17 is the small follow-up; 24 is the phone-width pass.
 
 ## Done
+
+- **Dashboard dark mode.** A header toggle switches between the light and
+  dark palette, follows `prefers-color-scheme` until the user chooses, and
+  stores that choice; a pre-paint script sets `data-theme` so the first paint
+  does not flash. The page chrome runs on CSS variables, every Plotly chart is
+  relaid out to the matching paper/plot/font/grid colours, and printing forces
+  the light palette. The page CSS and scripts moved to `assets.py` so
+  `html.py` stays inside the file budget. The CLI reports are unchanged.
 
 - **Dashboard readability pass 13.** Race results, personal bests and every
   gear table show 10 rows before the same “Show all” toggle, matching the NSA
@@ -837,9 +844,9 @@ primary/secondary role, so the item page names the other gear; exposing
 Numbers are stable identifiers and are not reused:
 `docs/ARCHITECTURE.md` and the import queue point at "reports item 15", so a
 finished item leaves its number empty instead of shifting every later
-pointer. Items 1, 4, 5, 6, 13, 15, 16, 18, 19, 21 and 22 are such gaps (6: the
-social-text policy is settled in `AGENTS.md` — social-only unless a source
-target promotes it).
+pointer. Items 1, 4, 5, 6, 13, 15, 16, 18, 19, 21, 22 and 23 are such gaps
+(6: the social-text policy is settled in `AGENTS.md` — social-only unless a
+source target promotes it).
 
 2. **Route grouping.** Group activities by route so pace, HR and efficiency
    compare like-for-like, with a route page listing its best efforts. The
@@ -982,17 +989,13 @@ target promotes it).
       `ARCHITECTURE.md`; the private TODO points at the file instead of keeping
       a second list.
 
-23. **Dark mode for the dashboard.** The static site is light-only
-    (`color-scheme: light`, `plotly_white`). Add a theme toggle in the header,
-    default it to `prefers-color-scheme`, persist the choice in
-    `localStorage`, and set `data-theme` on `<html>` before the first paint so
-    the page does not flash. Cover the page chrome (background, text, cards,
-    tables, borders, links) with CSS variables and relayout every embedded
-    `.js-plotly-plot` to matching paper/plot/font/grid colours; print stays
-    light. No client-side data fetching; the CLI reports are unchanged.
-    - **Tests**: the page carries the toggle and the pre-paint script; the
-      light/dark variables exist; a rendered dashboard chart has the relayout
-      hook; the demo uses the same theme.
+24. **Phone-width responsive pass.** The sticky header, the sticky “On this
+    page” strip, the four-column glance, the wide tables and the chart legends
+    are still desktop-first. Keep the sticky controls usable on a phone,
+    collapse the glance and multi-panel layouts to one column, let tables and
+    long labels scroll or wrap without clipping, and check the result at
+    360–420 px. Accept when every tab can be read and its controls reached
+    without horizontal page scroll; the CLI reports are unchanged.
 
 ## Tests and docs
 
@@ -1029,6 +1032,8 @@ Covered now:
 - the 10-row preview on the race results, personal-best and gear tables, and
   the accessibility baseline (skip link, `aria-current`, focus rings, card
   labels);
+- the theme toggle, the pre-paint script, the light/dark variables, the
+  Plotly relayout hook and the light print palette;
 - the race chart line passes through the reference race and matches the
   equivalent-time table at every standard distance, and the CLI `races`
   report and the Performance tab print the same predictions;

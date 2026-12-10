@@ -4,6 +4,7 @@ from hobbyjogging_report.html import (
     TABLE_COLLAPSE_ROWS,
     collapse_tables,
     markdown_to_html,
+    page,
     table,
 )
 
@@ -98,6 +99,52 @@ class TableTests(unittest.TestCase):
         self.assertIn('id="table-races"', html)
         self.assertIn('for="table-races"', html)
         self.assertIn("<span class=\"less\">Show fewer</span>", html)
+
+
+class PageThemeTests(unittest.TestCase):
+
+    def render(self, *, plotly: bool = False) -> str:
+        return page(
+            title="Theme",
+            body="",
+            generated_at="now",
+            health_html="",
+            active="overview",
+            plotly=plotly,
+        )
+
+    def test_page_carries_the_toggle_and_the_prepaint_script(self):
+        html = self.render()
+
+        self.assertIn('id="theme-toggle"', html)
+        self.assertIn('aria-label="Switch to dark theme"', html)
+        self.assertIn('localStorage.getItem("hobbyjogging-theme")', html)
+        self.assertIn('setAttribute(\n    "data-theme"', html)
+
+    def test_page_defines_light_and_dark_variables(self):
+        html = self.render()
+
+        self.assertIn(':root[data-theme="dark"]', html)
+        self.assertIn("color-scheme: dark", html)
+        self.assertIn("--surface: #fff;", html)
+        self.assertIn("--surface: #161b22;", html)
+        self.assertIn("--text: #1f2933;", html)
+        self.assertIn("--text: #e6edf3;", html)
+
+    def test_charts_get_a_relayout_hook(self):
+        html = self.render(plotly=True)
+
+        self.assertIn("Plotly.relayout", html)
+        self.assertIn('"paper_bgcolor": "#161b22"', html)
+        self.assertIn('"plot_bgcolor": "#161b22"', html)
+        self.assertIn('"xaxis.gridcolor": "#30363d"', html)
+
+    def test_print_stays_light(self):
+        html = self.render()
+        print_block = html[html.index("@media print"):]
+
+        self.assertIn("color-scheme: light", print_block)
+        self.assertIn("--surface: #fff;", print_block)
 
 
 if __name__ == "__main__":
