@@ -5,7 +5,8 @@ Updated 2026-12-09.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 17 is the small follow-up; 24 is the phone-width pass.
+14 is an open idea; 17 is the small follow-up; 24 is the phone-width pass and
+25 builds every activity page with a cache.
 
 ## Done
 
@@ -1006,6 +1007,33 @@ source target promotes it).
     long labels scroll or wrap without clipping, and check the result at
     360–420 px. Accept when every tab can be read and its controls reached
     without horizontal page scroll; the CLI reports are unchanged.
+
+25. **Every activity page, with a build cache.** The dashboard writes activity
+    pages only for the recent list (`detail_ids`, ~50), while the charts and
+    tables reach back years; item 10's clickable points need a page for every
+    plotted activity. Build a page for every activity in the loaded range and
+    cache it, so a routine dashboard build does not re-render thousands of
+    unchanged pages.
+    - **Cache**: a persistent per-database cache
+      (`HOBBYJOGGING_DASHBOARD_CACHE` or
+      `$XDG_CACHE_HOME/hobbyjogging/dashboard`), keyed by a cache version
+      constant plus a per-activity fingerprint of everything the page reads:
+      the activity row, source links, tags, gear, race result, social,
+      metrics, laps/intervals, review items, `edit_log` and the
+      thresholds/zone configs. Unchanged pages are reused (copy or hardlink
+      into the atomic site write); changed ones re-render; removed activities
+      prune their page. `--no-cache`/`--rebuild` forces a full build; the demo
+      and CI use a temporary cache or none.
+    - **Batching**: with every activity, the per-day wellness and event
+      lookups must be two range queries, not one per page (item 10 measured
+      ~2,800 distinct days).
+    - **Tests**: a first build writes every page; a no-change second build
+      renders none and keeps the same bytes; one edited activity re-renders
+      only its page; a removed activity prunes its page; a cache-version bump
+      invalidates all; `--no-cache` rebuilds all; the demo has no stale
+      private cache.
+    - **Measure**: record the full and incremental build times and the cache
+      size on the real DB; the cache is gitignored/private.
 
 ## Tests and docs
 
