@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 
 INTERVALS_URL = "https://intervals.icu/activities/{}"
 GARMIN_URL = "https://connect.garmin.com/app/activity/{}"
+STRAVA_URL = "https://www.strava.com/activities/{}"
+RUNALYZE_URL = "https://runalyze.com/activity/{}"
 
 # Garmin's activity list and the canonical start can differ by a second or
 # two after matching. Keep the fallback tight enough that two nearby starts
@@ -63,6 +65,66 @@ def garmin_url(
         index=index,
     )
     return GARMIN_URL.format(external_id) if external_id else None
+
+
+def strava_url(connection, item) -> str | None:
+    """Return the Strava activity URL for a review item or its activity."""
+    if item["record_source"] == "strava" and item["external_id"]:
+        return STRAVA_URL.format(item["external_id"])
+
+    activity_id = item["activity_id"]
+    if not activity_id:
+        return None
+
+    row = connection.execute(
+        """
+        SELECT external_id, url
+        FROM activity_social
+        WHERE activity_id = ? AND source = 'strava'
+        ORDER BY is_manual DESC, updated_at DESC
+        LIMIT 1
+        """,
+        (activity_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    if row["url"]:
+        return str(row["url"])
+    return STRAVA_URL.format(row["external_id"]) if row["external_id"] else None
+
+
+def runalyze_url(connection, item) -> str | None:
+    """Return the Runalyze activity URL for a review item or its activity."""
+    if item["record_source"] == "runalyze" and item["external_id"]:
+        return RUNALYZE_URL.format(item["external_id"])
+
+    activity_id = item["activity_id"]
+    if not activity_id:
+        return None
+
+    row = connection.execute(
+        """
+        SELECT sr.external_id
+        FROM activity_sources als
+        JOIN source_records sr ON sr.id = als.source_record_id
+        WHERE als.activity_id = ? AND sr.source = 'runalyze'
+        ORDER BY als.is_primary DESC, sr.id
+        LIMIT 1
+        """,
+        (activity_id,),
+    ).fetchone()
+    return RUNALYZE_URL.format(row["external_id"]) if row is not None else None
+
+
+def source_links(connection, item) -> list[tuple[str, str]]:
+    """Return the available source activity links for one review item."""
+    links = (
+        ("Intervals", intervals_url(connection, item)),
+        ("Garmin", garmin_url(connection, item)),
+        ("Strava", strava_url(connection, item)),
+        ("Runalyze", runalyze_url(connection, item)),
+    )
+    return [(label, url) for label, url in links if url]
 
 
 def garmin_activity_id(

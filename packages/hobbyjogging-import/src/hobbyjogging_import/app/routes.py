@@ -22,6 +22,7 @@ from ..actions import (
     trust_intervals,
 )
 from ..causes import item_cause, item_context
+from ..links import source_links
 from ..quality import CONFLICT, CONSISTENCY, CREATE_ACTIVITY
 
 SYNC_WINDOW_HOURS = 12
@@ -71,6 +72,10 @@ class Brush:
     def item(self, item_id: int):
         with self._writer() as writer:
             return writer.review_item(item_id)
+
+    def links(self, item) -> list[tuple[str, str]]:
+        with self._writer() as writer:
+            return source_links(writer.connection, item)
 
     def act(self, item_id: int, action: str, form: dict[str, str]) -> str:
         with self._writer() as writer:

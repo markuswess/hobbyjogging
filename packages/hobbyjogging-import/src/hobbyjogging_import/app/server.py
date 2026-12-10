@@ -73,6 +73,7 @@ class BrushHandler(BaseHTTPRequestHandler):
                     raise NotFound(f"review item {item_id}")
                 body = item_page(
                     item,
+                    links=self.server.brush.links(item),
                     csrf=self.server.csrf,
                     banner=self._banner(),
                     message=query.get("msg", ""),

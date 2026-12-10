@@ -1263,6 +1263,11 @@ network and has no auth.
   selected item and marks the ineligible ones; confirming applies the eligible
   subset and writes `brush-manifests/<stamp>-<action>.json` next to the
   database with the counts and the per-item status.
+- The queue filters by status (open, resolved, ignored, all); a closed item is
+  read-only apart from a reopen form, which returns it to the queue and logs
+  the status change.
+- An item page lists the available Garmin, Strava, Intervals and Runalyze
+  activity links, so the source can be inspected before deciding.
 - `/activity/<id>` is the provenance dossier: field owners, manual inputs,
   every linked source with its payload, tags, gear, the race result, the
   activity's review items and its `edit_log` history.

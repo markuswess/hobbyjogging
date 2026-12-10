@@ -199,6 +199,7 @@ under <code>brush-manifests/</code>.</p>
 def item_page(
     item,
     *,
+    links: list[tuple[str, str]] | None = None,
     csrf: str,
     banner: str = "",
     message: str = "",
@@ -207,6 +208,11 @@ def item_page(
     flash = (
         f'<div class="flash">{html.escape(message)}</div>' if message else ""
     )
+    link_html = " · ".join(
+        f'<a href="{html.escape(url)}">{html.escape(label)}</a>'
+        for label, url in (links or [])
+    )
+    source_line = f"<p>source: {link_html}</p>" if link_html else ""
     body = f"""
 {flash}
 <p><a href="/">&larr; queue</a></p>
@@ -220,6 +226,7 @@ def item_page(
   · sport {html.escape(item['sport'] or '-')}
   · record {html.escape(item['record_source'] or '-')}
 </p>
+{source_line}
 {_item_card(item, context, csrf)}
 <h2>Context</h2>
 <pre>{html.escape(json.dumps(context, indent=2, ensure_ascii=False))}</pre>

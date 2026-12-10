@@ -131,6 +131,53 @@ class BrushTests(unittest.TestCase):
         self.assertIn("resolve", body)
         self.assertIn(f'name="csrf" value="{self.csrf}"', body)
 
+    def test_the_item_page_has_source_links(self):
+        conn = self._db()
+        writer = TrainingWriter(conn)
+        run_id = writer.start_import_run("links")
+        intervals = writer.upsert_source_record(
+            source="intervals",
+            record_type="activity",
+            external_id="i123",
+            checksum="ci",
+            import_run_id=run_id,
+        )
+        writer.link_activity_source("a1", intervals, match_method="created")
+        strava = writer.upsert_source_record(
+            source="strava",
+            record_type="social",
+            external_id="s42",
+            checksum="cs",
+            import_run_id=run_id,
+        )
+        writer.upsert_activity_social(
+            "a1",
+            source="strava",
+            source_record_id=strava,
+            external_id="s42",
+            url="https://www.strava.com/activities/s42",
+        )
+        runalyze = writer.upsert_source_record(
+            source="runalyze",
+            record_type="activity",
+            external_id="100021005",
+            checksum="cr",
+            import_run_id=run_id,
+        )
+        writer.link_activity_source("a1", runalyze, match_method="created")
+        conn.commit()
+        conn.close()
+
+        status, _, body = self._request(
+            "GET",
+            f"/item/{self.quality_id}",
+        )
+
+        self.assertEqual(200, status)
+        self.assertIn("https://intervals.icu/activities/i123", body)
+        self.assertIn("https://www.strava.com/activities/s42", body)
+        self.assertIn("https://runalyze.com/activity/100021005", body)
+
     def test_a_resolved_item_can_be_revisited_and_reopened(self):
         status, _, _ = self._post(self.quality_id, "resolve")
         self.assertEqual(303, status)

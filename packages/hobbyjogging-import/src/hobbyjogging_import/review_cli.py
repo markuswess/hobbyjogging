@@ -12,7 +12,7 @@ from .causes import (
     item_cause,
     resolve_by_cause,
 )
-from .links import garmin_url, intervals_url
+from .links import source_links
 from .quality import (
     CONFLICT,
     MANUAL_FLAG,
@@ -228,10 +228,7 @@ def _run_show(args, writer: TrainingWriter, parser) -> int:
     if item["resolved_at"]:
         print(f"resolved: {item['resolved_at']} ({item['resolved_note']})")
 
-    links = [
-        ("Intervals", intervals_url(writer.connection, item)),
-        ("Garmin", garmin_url(writer.connection, item)),
-    ]
+    links = source_links(writer.connection, item)
     available = [(label, url) for label, url in links if url]
     if available:
         print("\nlinks:")
