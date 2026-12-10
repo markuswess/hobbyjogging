@@ -5,7 +5,8 @@ Updated 2026-12-09.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 17 is the small follow-up.
+14 is an open idea; 17 is the small follow-up; 23 adds the dashboard dark
+mode.
 
 ## Done
 
@@ -980,6 +981,18 @@ target promotes it).
     - **Docs**: `DATA_BRUSH.md` source loop and the `corrections.py` line in
       `ARCHITECTURE.md`; the private TODO points at the file instead of keeping
       a second list.
+
+23. **Dark mode for the dashboard.** The static site is light-only
+    (`color-scheme: light`, `plotly_white`). Add a theme toggle in the header,
+    default it to `prefers-color-scheme`, persist the choice in
+    `localStorage`, and set `data-theme` on `<html>` before the first paint so
+    the page does not flash. Cover the page chrome (background, text, cards,
+    tables, borders, links) with CSS variables and relayout every embedded
+    `.js-plotly-plot` to matching paper/plot/font/grid colours; print stays
+    light. No client-side data fetching; the CLI reports are unchanged.
+    - **Tests**: the page carries the toggle and the pre-paint script; the
+      light/dark variables exist; a rendered dashboard chart has the relayout
+      hook; the demo uses the same theme.
 
 ## Tests and docs
 
