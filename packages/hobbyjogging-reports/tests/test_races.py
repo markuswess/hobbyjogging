@@ -874,6 +874,28 @@ class RaceReportTests(unittest.TestCase):
         for value in pb_values:
             self.assertIn(value, section.pbs_html)
 
+    def test_performance_results_preview_ten_rows(self):
+        from hobbyjogging_report.dashboard.performance import (
+            build_performance_section,
+        )
+
+        activities = [
+            _race(
+                id=f"race-{index}",
+                date=D - timedelta(days=index),
+                distance_m=5000,
+                duration_s=1200 + index * 10,
+            )
+            for index in range(12)
+        ]
+        section = build_performance_section(
+            FakeSource(activities),
+            today=D,
+        )
+
+        self.assertIn("Showing the first 10 of 12 rows.", section.results_html)
+        self.assertIn("Show all 12 rows", section.results_html)
+
     def test_dashboard_links_marathon_results_to_their_build(self):
         from hobbyjogging_report.dashboard.performance import (
             build_performance_section,

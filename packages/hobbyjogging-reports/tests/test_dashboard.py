@@ -548,6 +548,9 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("ResizeObserver", index)
             self.assertIn("requestAnimationFrame", index)
             self.assertIn('class="repo"', index)
+            self.assertIn('class="skip-link"', index)
+            self.assertIn('id="main-content"', index)
+            self.assertIn('aria-current="page"', index)
             self.assertIn(
                 'href="https://github.com/markuswess/hobbyjogging"',
                 index,
@@ -719,6 +722,8 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertNotIn("compare-view-pace-hr", compare)
             self.assertIn('id="compare-threshold"', compare)
             self.assertIn('id="compare-pace-hr"', compare)
+            self.assertIn('aria-label="Volume chart"', compare)
+            self.assertIn('aria-label="Threshold chart"', compare)
             self.assertIn("Garmin running VO2max by year", compare)
             self.assertIn("Pace vs heart rate by year", compare)
             self.assertIn("182-day EWMA", compare)

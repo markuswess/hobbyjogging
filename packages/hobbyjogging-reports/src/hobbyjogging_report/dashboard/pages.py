@@ -191,15 +191,21 @@ def overview_page(
                 "Weekly averages",
                 f'<div class="report">{overview_html}</div>',
             ),
+            aria_label="Weekly averages",
         )
         + card("Overview", volume_html)
-        + card(None, f'<div class="report">{weekly_html}</div>')
+        + card(
+            None,
+            f'<div class="report">{weekly_html}</div>',
+            aria_label="Weekly comparison",
+        )
         + card(
             None,
             details(
                 "Daily training report",
                 f'<div class="report">{daily_html}</div>',
             ),
+            aria_label="Daily training report",
         )
         + f'<p>{link("activities.html", "All activities →")}</p>'
     )

@@ -38,7 +38,10 @@ The tab bar sticks to the top, and long tabs start with a sticky “On this
 page” strip below it. Secondary reports and tables — the daily log, the
 Compare year/month tables, sickness and readiness notes, the adjusted
 prediction table and the gear item tables — fold behind a
-summary, so the headline stays visible.
+summary, so the headline stays visible. Every page starts with a “Skip to
+content” link, marks the active tab with `aria-current`, shows a visible focus
+ring on links, summaries and the table toggles, and labels the chart and table
+cards for screen readers.
 
 - `index.html` — an at-a-glance strip (this week's done/planned
   km/time/Z3+Z4/load with progress bars, next week's planned totals and
@@ -64,9 +67,10 @@ summary, so the headline stays visible.
   no activity);
   planned rows show the target time, distance and load, and link to their
   event page.
-  Long log tables — activities, race results, PBs, the review queue and gear —
-  collapse past 20 rows behind a native checkbox toggle: the first 20 stay
-  visible, the label says "Show all N rows", and every row remains in the
+  Long log tables collapse behind a native checkbox toggle: the first 20
+  rows of the activities log and the review queue stay visible, while race
+  results, personal bests and the gear tables show 10. The label
+  says "Show all N rows", and every row remains in the
   HTML, so the links and the browser's find keep working. It is CSS only, with
   no JavaScript and no build option; the Markdown reports are unchanged.
 - `analysis.html` — the weekly volume, weekly time-by-pace-zone, and load/RPE

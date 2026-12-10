@@ -265,11 +265,20 @@ def card(
     body: str,
     *,
     anchor: str | None = None,
+    aria_label: str | None = None,
 ) -> str:
     heading = f"<h2>{esc(title)}</h2>" if title else ""
     id_attr = f' id="{esc(anchor)}"' if anchor else ""
+    label = (
+        f' aria-label="{esc(aria_label)}"'
+        if aria_label
+        else ""
+    )
 
-    return f'<section class="card"{id_attr}>{heading}{body}</section>'
+    return (
+        f'<section class="card"{id_attr}{label}>'
+        f"{heading}{body}</section>"
+    )
 
 
 def details(summary: str, body: str, *, open: bool = False) -> str:
@@ -309,6 +318,25 @@ body {
   background: #f6f7f9;
   color: #1f2933;
 }
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 8px;
+  z-index: 100;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fff;
+  color: #1769aa;
+  font-weight: 600;
+}
+.skip-link:focus { top: 8px; }
+main:focus { outline: none; }
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #1769aa;
+  outline-offset: 2px;
+}
+header a:focus-visible { outline-color: #fff; }
 header {
   position: sticky;
   top: 0;
@@ -786,7 +814,8 @@ def page(
     """
     nav = "".join(
         (
-            f'<a href="{root}{href}" class="active">{esc(label)}</a>'
+            f'<a href="{root}{href}" class="active" '
+            f'aria-current="page">{esc(label)}</a>'
             if key == active
             else f'<a href="{root}{href}">{esc(label)}</a>'
         )
@@ -815,11 +844,12 @@ def page(
 {plotly_script}
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to content</a>
 <header>
   <nav><span class="brand">hobbyjogging</span>{nav}</nav>
   <a class="repo" href="{REPO_URL}" target="_blank" rel="noopener">GitHub ↗</a>
 </header>
-<main>
+<main id="main-content" tabindex="-1">
 {demo_banner}
 {health_html}
 <h1>{esc(title)}</h1>

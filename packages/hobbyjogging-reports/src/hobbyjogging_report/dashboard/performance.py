@@ -297,6 +297,7 @@ def build_performance_section(
         numeric=(4, 5, 6, 7, 8),
         empty="No race results.",
         collapse="races",
+        rows_visible=10,
     )
 
     if any(not result.official_used for result in results):
@@ -340,6 +341,7 @@ def build_performance_section(
         numeric=(4, 5, 6, 7),
         empty="No personal bests yet.",
         collapse="pbs",
+        rows_visible=10,
     )
 
     if any(not result.official_used for result in pbs):

@@ -131,6 +131,7 @@ def recovery_page(
             None,
             f'<div class="report">{report_html}</div>',
             anchor="recovery-report",
+            aria_label="Recovery report",
         )
         + card(
             "Recovery trends",
@@ -149,6 +150,7 @@ def recovery_page(
                 f'<div class="report">{sickness_html}</div>',
             ),
             anchor="recovery-sickness",
+            aria_label="Sickness and illness periods",
         )
         + card(
             "Data completeness",
@@ -203,6 +205,7 @@ def nsa_page(
             None,
             f'<div class="report">{section.ewma_report_html}</div>',
             anchor="nsa-ewma",
+            aria_label="subT EWMA report",
         )
         + card(
             "subT and LT1 intervals",
@@ -213,6 +216,7 @@ def nsa_page(
             None,
             f'<div class="report">{section.subt_report_html}</div>',
             anchor="nsa-report",
+            aria_label="subT report",
         )
     )
 
@@ -260,6 +264,7 @@ def compare_page(
                 None,
                 html,
                 anchor=f"compare-{value}",
+                aria_label=f"{_label} chart",
             )
             + "</div>"
             for value, _label, html in charts
@@ -283,11 +288,13 @@ def compare_page(
             None,
             section.threshold_html,
             anchor="compare-threshold",
+            aria_label="Threshold chart",
         )
         + card(
             None,
             section.pace_hr_html,
             anchor="compare-pace-hr",
+            aria_label="Pace vs heart rate chart",
         )
         + card(
             None,
@@ -296,6 +303,7 @@ def compare_page(
                 f'<div class="report">{section.years_report_html}</div>',
             ),
             anchor="compare-years",
+            aria_label="Year comparison table",
         )
         + card(
             None,
@@ -304,6 +312,7 @@ def compare_page(
                 f'<div class="report">{section.months_report_html}</div>',
             ),
             anchor="compare-months",
+            aria_label="Month comparison table",
         )
         + f"<script>{COMPARE_VIEW_JS}</script>"
     )
@@ -412,7 +421,11 @@ def performance_page(
             ("performance-races", "Race chart"),
             ("performance-prediction", "Prediction"),
         ))
-        + card(None, section.summary_html)
+        + card(
+            None,
+            section.summary_html,
+            aria_label="Race summary",
+        )
         + card(
             "Upcoming races",
             section.upcoming_html,
@@ -472,7 +485,11 @@ def gear_page(
             ("gear-devices", "Devices"),
             ("gear-retirement", "Retirement"),
         ))
-        + card(None, section.summary_html)
+        + card(
+            None,
+            section.summary_html,
+            aria_label="Gear summary",
+        )
         + card(
             "Mileage",
             section.chart_html,

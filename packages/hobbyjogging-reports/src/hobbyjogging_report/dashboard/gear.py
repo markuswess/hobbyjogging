@@ -166,6 +166,7 @@ def _gear_item_page(stat, detail, linked_ids) -> GearItemPage:
         numeric=(2,),
         empty="No sessions recorded.",
         collapse=f"gear-item-{item.id}",
+        rows_visible=10,
     )
     co_used_html = table(
         ["Gear", "Sessions"],
@@ -279,6 +280,7 @@ def build_gear_section(
             rows,
             numeric=(1, 2, 3, 6),
             collapse=f"gear-{key}",
+            rows_visible=10,
         )
 
     table_html += (

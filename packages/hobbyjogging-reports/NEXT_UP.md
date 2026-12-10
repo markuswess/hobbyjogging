@@ -9,6 +9,11 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 
 ## Done
 
+- **Dashboard readability pass 13.** Race results, personal bests and every
+  gear table show 10 rows before the same “Show all” toggle, matching the NSA
+  subT tables. Pages gain a “Skip to content” link, `aria-current` on the
+  active tab, visible focus rings and labels on the chart and table cards.
+
 - **Dashboard readability pass 12.** The Compare switcher now covers only
   the year-EWMA charts (Volume by default, plus Time, Z3+Z4, Efficiency,
   VO2max and All); the threshold and pace-vs-heart-rate charts remain on the
@@ -1008,6 +1013,9 @@ Covered now:
   chart switcher (year EWMA charts only, with the page-index sync; threshold
   and pace/HR stay below it);
 - NSA subT tables showing five rows before the toggle;
+- the 10-row preview on the race results, personal-best and gear tables, and
+  the accessibility baseline (skip link, `aria-current`, focus rings, card
+  labels);
 - the race chart line passes through the reference race and matches the
   equivalent-time table at every standard distance, and the CLI `races`
   report and the Performance tab print the same predictions;
