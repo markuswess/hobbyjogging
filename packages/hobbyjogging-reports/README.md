@@ -51,9 +51,10 @@ matching paper/plot/font/grid colours, and printing forces the light palette.
 The CLI reports are unchanged.
 
 - `index.html` — an at-a-glance strip (this week's done/planned
-  km/time/Z3+Z4/load with progress bars, next week's planned totals and
-  recovery headlines; the week boxes link to Analysis and the recovery boxes
-  to Recovery), then a 7/42/182-day EWMA overview (weekly equivalents of
+  km/time/Z3+Z4/load with progress bars, next week's planned totals, and the
+  7-day resting HR, HRV, sleep and weight averages; the week boxes link to
+  Analysis and the recovery boxes to Recovery), then a 7/42/182-day EWMA
+  overview (weekly equivalents of
   runs, cross sessions, time, km, running load, and Z3+4) behind a “Weekly
   averages” disclosure, plus a planned weekly average for the next 14 days;
   the main overview chart; a weekly comparison table for the recent 12 weeks

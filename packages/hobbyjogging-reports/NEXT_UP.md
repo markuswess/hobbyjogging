@@ -9,6 +9,10 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 
 ## Done
 
+- **Glance recovery cards.** The Overview at-a-glance strip adds the 7-day
+  HRV average and 7-day sleep time next to resting HR and weight, all linked
+  to the Recovery trends.
+
 - **Dashboard dark mode.** A header toggle switches between the light and
   dark palette, follows `prefers-color-scheme` until the user chooses, and
   stores that choice; a pre-paint script sets `data-theme` so the first paint
@@ -1021,7 +1025,7 @@ Covered now:
   Analysis/Compare, and a recovery wellness gap to Data Health;
 - overview glance: this-week done/planned km/time/Z3+Z4/load, next-week
   planned km/time/Z3+Z4/load, the four-column alignment of the two weeks, and
-  the 7-day resting HR and weight, with empty states;
+  the 7-day resting HR, HRV, sleep and weight, with empty states;
 - Data Health wellness coverage: wellness, resting-HR and weight day counts
   and shares, and the Recovery link landing on that card;
 - dashboard interaction: glance links, dates and progress bars, the folded

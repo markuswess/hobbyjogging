@@ -65,8 +65,12 @@ class OverviewGlanceTests(unittest.TestCase):
         recovery = [
             RecoveryPoint(
                 date(2026, 12, 9),
+                hrv=50,
+                hrv_avg=52.0,
                 resting_hr=47,
                 resting_hr_avg=48.0,
+                sleep_s=27000,
+                sleep_avg=27600.0,
             ),
             RecoveryPoint(date(2026, 12, 10)),
         ]
@@ -98,6 +102,8 @@ class OverviewGlanceTests(unittest.TestCase):
         self.assertEqual("30min", stats["Next week · hard"].value)
         self.assertEqual("100", stats["Next week · load"].value)
         self.assertEqual("48 bpm", stats["Resting HR · 7d"].value)
+        self.assertEqual("52 ms", stats["HRV · 7d"].value)
+        self.assertEqual("7h40", stats["Sleep · 7d"].value)
         self.assertEqual("78.2 kg", stats["Weight · 7d"].value)
         self.assertEqual(
             "analysis.html#analysis-volume",
@@ -129,6 +135,8 @@ class OverviewGlanceTests(unittest.TestCase):
         self.assertEqual("-", stats["Next week · time"].value)
         self.assertEqual("-", stats["Next week · hard"].value)
         self.assertEqual("-", stats["Resting HR · 7d"].value)
+        self.assertEqual("-", stats["HRV · 7d"].value)
+        self.assertEqual("-", stats["Sleep · 7d"].value)
         self.assertEqual("-", stats["Weight · 7d"].value)
         self.assertIsNone(stats["This week · km"].progress)
 

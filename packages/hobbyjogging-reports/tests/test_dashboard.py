@@ -481,6 +481,8 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("At a glance", index)
             self.assertIn("This week · km", index)
             self.assertIn("Next week · km", index)
+            self.assertIn("HRV · 7d", index)
+            self.assertIn("Sleep · 7d", index)
             self.assertIn('class="grid cols-4"', index)
             self.assertIn("Weekly averages", index)
             self.assertIn('href="analysis.html#analysis-volume"', index)

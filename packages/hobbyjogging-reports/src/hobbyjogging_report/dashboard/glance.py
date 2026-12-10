@@ -158,6 +158,8 @@ def overview_glance(
     planned_load = sum(value for _day, value in planned_run)
 
     resting_hr = _latest(recovery, "resting_hr_avg", "resting_hr")
+    hrv = _latest(recovery, "hrv_avg", "hrv")
+    sleep_s = _latest(recovery, "sleep_avg", "sleep_s")
     body_weight = _latest(weight, "average_kg", "weight_kg")
 
     this_note = _range_label(current, current_end)
@@ -219,6 +221,18 @@ def overview_glance(
         GlanceStat(
             "Resting HR · 7d",
             "-" if resting_hr is None else f"{resting_hr:.0f} bpm",
+            note="7-day average",
+            href="recovery.html#recovery-trends",
+        ),
+        GlanceStat(
+            "HRV · 7d",
+            "-" if hrv is None else f"{hrv:.0f} ms",
+            note="7-day average",
+            href="recovery.html#recovery-trends",
+        ),
+        GlanceStat(
+            "Sleep · 7d",
+            "-" if sleep_s is None else fmt_time(sleep_s),
             note="7-day average",
             href="recovery.html#recovery-trends",
         ),
