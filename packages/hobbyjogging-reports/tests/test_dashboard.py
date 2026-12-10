@@ -700,6 +700,18 @@ class DashboardBuildTests(unittest.TestCase):
                 '<a class="toc-top" href="#main-content">Top</a>',
                 analysis,
             )
+            self.assertIn('class="analysis-switcher view-switcher"', analysis)
+            self.assertIn('id="analysis-view-training" checked', analysis)
+            self.assertIn('id="analysis-view-trends"', analysis)
+            self.assertIn(
+                'class="analysis-panel analysis-training"',
+                analysis,
+            )
+            self.assertIn(
+                'class="analysis-panel analysis-trends"',
+                analysis,
+            )
+            self.assertIn("analysis-view-trends", analysis)
             self.assertNotIn("subT and LT1 intervals", analysis)
             self.assertEqual(5, analysis.count("Plotly.newPlot"))
 
@@ -732,7 +744,10 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("Year comparison table", compare)
             self.assertIn("Month comparison table", compare)
             self.assertIn('<details class="fold">', compare)
-            self.assertIn('class="compare-switcher"', compare)
+            self.assertIn(
+                'class="compare-switcher view-switcher"',
+                compare,
+            )
             self.assertIn('id="compare-view-all"', compare)
             self.assertIn('id="compare-view-volume" checked', compare)
             self.assertIn('class="compare-panel compare-fast"', compare)

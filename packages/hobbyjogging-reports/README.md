@@ -87,10 +87,12 @@ colours, and printing forces the light palette. The CLI reports are unchanged.
   table show 10. The label says "Show all N rows", and every row remains in
   the HTML, so the links and the browser's find keep working. It is CSS only,
   with no JavaScript and no build option; the Markdown reports are unchanged.
-- `analysis.html` — the weekly volume, weekly time-by-pace-zone, and load/RPE
-  charts, plus the pace-vs-heart-rate scatter with its two regression halves
-  and two dashed efficiency lines, and the VO2max methods chart from 2023,
-  over the last two years
+- `analysis.html` — a CSS-only **Training / Trends** switch. Training (the
+  default) holds the weekly volume, weekly time-by-pace-zone, and load/RPE
+  charts; Trends holds the pace-vs-heart-rate scatter with its two regression
+  halves and two dashed efficiency lines, the VO2max methods chart from 2023,
+  the running streaks and the elevation/routes card. The page index stays
+  complete and a link switches to its view. The charts cover the last two years
   (`--analysis-days`, default 731). Runs with stored ambient weather carry the
   temperature and wind in their hover and the chart notes how many runs have
   it and the range those cover. A row without an ambient temperature is not

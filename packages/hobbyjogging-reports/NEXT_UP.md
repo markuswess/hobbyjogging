@@ -11,6 +11,11 @@ EWMA plots to the build pages.
 
 ## Done
 
+- **Analysis Training/Trends switch.** Analysis opens on Training (volume,
+  time by zone, load/RPE); a CSS-only switch shows Trends (pace/HR, VO2max,
+  streaks, elevation). The page index keeps every link and switches the
+  matching view before scrolling.
+
 - **Dashboard readability pass 14.** The weekly comparison, marathon-builds,
   gear-coverage, route-difficulty and Data Health coverage tables preview 10
   rows before the same toggle. Wide tables freeze their first column while
@@ -1088,9 +1093,9 @@ Covered now:
 - Data Health wellness coverage: wellness, resting-HR and weight day counts
   and shares, and the Recovery link landing on that card;
 - dashboard interaction: glance links, dates and progress bars, the folded
-  weekly averages, the Activities search/sport/status filters, and the Compare
-  chart switcher (year EWMA charts only, with the page-index sync; threshold
-  and pace/HR stay below it);
+  weekly averages, the Activities search/sport/status filters, the Analysis
+  Training/Trends switch, and the Compare chart switcher (year EWMA charts
+  only, with the page-index sync; threshold and pace/HR stay below it);
 - NSA subT tables showing five rows before the toggle, behind a folded
   report;
 - the 10-row preview on race results, personal bests, gear, the weekly

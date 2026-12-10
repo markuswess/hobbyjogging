@@ -336,7 +336,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   color: var(--text-muted);
   font-size: 0.85rem;
 }
-.compare-switcher > input {
+.view-switcher > input {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -346,7 +346,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   clip-path: inset(50%);
   overflow: hidden;
 }
-.compare-switcher > label {
+.view-switcher > label {
   display: inline-block;
   margin: 0 6px 10px 0;
   padding: 5px 10px;
@@ -357,12 +357,12 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   cursor: pointer;
   font-size: 0.85rem;
 }
-.compare-switcher > input:checked + label {
+.view-switcher > input:checked + label {
   border-color: var(--text);
   background: var(--text);
   color: var(--surface);
 }
-.compare-switcher > input:focus-visible + label {
+.view-switcher > input:focus-visible + label {
   outline: 2px solid var(--link);
   outline-offset: 2px;
 }
@@ -373,6 +373,13 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 #compare-view-fast:checked ~ .compare-charts .compare-fast { display: block; }
 #compare-view-efficiency:checked ~ .compare-charts .compare-efficiency { display: block; }
 #compare-view-vo2max:checked ~ .compare-charts .compare-vo2max { display: block; }
+.analysis-charts .analysis-panel { display: none; }
+#analysis-view-training:checked ~ .analysis-charts .analysis-training {
+  display: block;
+}
+#analysis-view-trends:checked ~ .analysis-charts .analysis-trends {
+  display: block;
+}
 @media print {
   :root[data-theme="dark"] {
     color-scheme: light;
