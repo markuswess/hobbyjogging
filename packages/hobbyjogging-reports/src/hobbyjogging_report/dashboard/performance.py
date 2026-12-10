@@ -9,9 +9,7 @@ from urllib.parse import quote
 from hobbyjogging_core.datasource import DataSource
 
 from ..analysis import (
-    PREDICTION_DISTANCES,
-    RUNALYZE_STORED_CORRECTION,
-    VO2MAX_DISPLAY_START,
+    TRAIL_BUCKET,
     bucket_label,
     equivalent_times,
     fit_riegel,
@@ -23,9 +21,8 @@ from ..analysis import (
     race_results,
     race_vdot,
     upcoming_races,
-    vo2max_methods,
 )
-from ..charts import plot_pb_progressions, plot_races, plot_vo2max_methods
+from ..charts import plot_pb_progressions, plot_races
 from ..command_support import activity_start
 from ..format import (
     activity_display_name,
@@ -36,6 +33,7 @@ from ..format import (
 )
 from ..execution import execution_adjusted_times
 from ..html import esc, table
+from ..prediction_table import prediction_rows, upcoming_prediction
 from ..review import exclude_review
 
 
@@ -50,7 +48,6 @@ class PerformanceSection:
     pb_html: str
     chart_html: str
     equivalent_html: str
-    vo2max_html: str
     race_ids: tuple[str, ...] = ()
 
 
@@ -92,26 +89,28 @@ def _prediction_block(
     adjusted: bool = False,
 ) -> str:
     """One actual or execution-adjusted prediction table."""
-    pb_by_bucket = {
-        result.bucket: result
-        for result in pbs
-    }
     rows = []
 
-    for label, km in PREDICTION_DISTANCES:
-        predicted = prediction.predicted_s(km)
-        low, high = prediction.band_s(km)
-        pb = pb_by_bucket.get(label)
+    for row in prediction_rows(prediction, pbs):
+        if row.time_target:
+            distance = f"{row.distance_km:.1f} km"
+            band = (
+                f"{row.range_km[0]:.1f}–{row.range_km[1]:.1f} km"
+            )
+        else:
+            distance = row.label
+            band = f"{_time(row.range_s[0])}–{_time(row.range_s[1])}"
+
         rows.append(
             [
-                label,
-                _time(predicted),
-                _pace(predicted / km),
-                f"{_time(low)}–{_time(high)}",
-                _time(pb.time_s) if pb is not None else "-",
+                distance,
+                _time(row.predicted_s),
+                _pace(row.predicted_s / row.distance_km),
+                band,
+                _time(row.pb_s) if row.pb_s is not None else "-",
                 (
-                    f"{format_vdot(race_vdot(km * 1000.0, predicted))} / "
-                    f"{_pb_vdot(pb) if pb is not None else '-'}"
+                    f"{format_vdot(row.predicted_vdot)} / "
+                    f"{format_vdot(row.pb_vdot)}"
                 ),
             ]
         )
@@ -207,19 +206,41 @@ def build_performance_section(
             "review.</p>"
         )
 
+    def _upcoming_row(event) -> list[str]:
+        predicted = upcoming_prediction(
+            event,
+            prediction,
+            fit,
+            results,
+        )
+        km = (event.distance_m or 0) / 1000.0
+
+        return [
+            esc(event.date),
+            str((event.date - today).days),
+            esc(event.name or "-"),
+            _distance(event.distance_m),
+            _time(predicted) if predicted is not None else "-",
+            _pace(predicted / km) if predicted is not None and km else "-",
+            (
+                "-"
+                if event.training_load is None
+                else f"{event.training_load:.0f}"
+            ),
+        ]
+
     upcoming_html = table(
-        ["Date", "Days", "Race", "Distance", "Load"],
         [
-            [
-                esc(event.date),
-                str((event.date - today).days),
-                esc(event.name or "-"),
-                _distance(event.distance_m),
-                "-" if event.training_load is None else f"{event.training_load:.0f}",
-            ]
-            for event in upcoming
+            "Date",
+            "Days",
+            "Race",
+            "Distance",
+            "Prediction",
+            "Pace",
+            "Load",
         ],
-        numeric=(1, 3, 4),
+        [_upcoming_row(event) for event in upcoming],
+        numeric=(1, 3, 4, 5, 6),
         empty="No upcoming races.",
     )
 
@@ -317,9 +338,15 @@ def build_performance_section(
             "official.</p>"
         )
 
+    road_results = [
+        result
+        for result in results
+        if result.bucket != TRAIL_BUCKET
+    ]
+
     chart_html = (
         plot_races(
-            results,
+            road_results,
             fit,
             "",
             as_html=True,
@@ -327,8 +354,8 @@ def build_performance_section(
             adjusted_prediction=adjusted_prediction,
             adjusted_times=adjusted_times,
         )
-        if results
-        else '<p class="muted">No races to plot.</p>'
+        if road_results
+        else '<p class="muted">No road races to plot.</p>'
     )
     pb_html = (
         plot_pb_progressions(
@@ -337,6 +364,7 @@ def build_performance_section(
             as_html=True,
             prediction_series=model_series,
             adjusted_series=adjusted_series,
+            adjusted_times=adjusted_times,
         )
         if progressions
         else '<p class="muted">No PB progression yet.</p>'
@@ -392,38 +420,6 @@ def build_performance_section(
             '<p class="muted">Not enough races for a Riegel estimate.</p>'
         )
 
-    chart_start = max(start, VO2MAX_DISPLAY_START)
-    methods = vo2max_methods(
-        activities,
-        source.athlete_thresholds(),
-        source.devices(),
-        results,
-        chart_start,
-        today,
-    )
-    has_vo2max = any(
-        (
-            methods.all_runs,
-            methods.garmin,
-            methods.runalyze,
-            methods.races,
-        )
-    )
-    if has_vo2max:
-        vo2max_html = plot_vo2max_methods(methods, "", as_html=True) + (
-            '<p class="muted">All runs use pace and HR/max HR. Every method '
-            "is a 42-day solid and a 182-day dash-dot EWMA; Garmin keeps its "
-            "raw readings, one series per recording device, and the latest "
-            "device (the Enduro) also carries both lines. Runalyze keeps its "
-            f"stored {RUNALYZE_STORED_CORRECTION:.2f} correction, and race "
-            "VDOT uses official road results. The chart starts in 2023.</p>"
-        )
-    else:
-        vo2max_html = (
-            '<p class="muted">No pace and heart-rate data for the '
-            "estimate.</p>"
-        )
-
     return PerformanceSection(
         summary_html=summary,
         upcoming_html=upcoming_html,
@@ -432,6 +428,5 @@ def build_performance_section(
         pb_html=pb_html,
         chart_html=chart_html,
         equivalent_html=equivalent_html,
-        vo2max_html=vo2max_html,
         race_ids=tuple(result.activity.id for result in results),
     )

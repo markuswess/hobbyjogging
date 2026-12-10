@@ -2177,6 +2177,108 @@ class RaceChartTests(unittest.TestCase):
         self.assertIn("actual prediction:", html)
         self.assertIn("adjusted prediction:", html)
 
+    def test_race_chart_drops_trail_and_puts_actual_results_on_top(self):
+        activities = [
+            Activity(
+                id="road",
+                date=D,
+                type="run",
+                name="Road Race",
+                distance_m=5000,
+                duration_s=1500,
+                workout_methods=["race"],
+            ),
+            Activity(
+                id="trail",
+                date=D + timedelta(days=1),
+                type="trail_run",
+                name="Trail Race",
+                distance_m=10000,
+                duration_s=4000,
+                workout_methods=["race"],
+            ),
+        ]
+        results = race_results(activities)
+
+        html = plot_races(
+            results,
+            None,
+            "",
+            as_html=True,
+            adjusted_times={"road": 1450.0},
+        )
+        data = plotly_data(html)
+        names = [trace.get("name") for trace in data]
+        actual = next(
+            trace for trace in data if trace.get("name") == "races"
+        )
+        corrected = next(
+            trace
+            for trace in data
+            if trace.get("name") == "corrected races"
+        )
+
+        self.assertNotIn("Trail Race", html)
+        self.assertIn("Road Race", html)
+        self.assertGreater(
+            names.index("races"),
+            names.index("corrected races"),
+        )
+        self.assertEqual(
+            actual["marker"]["colorscale"],
+            corrected["marker"]["colorscale"],
+        )
+        self.assertEqual(
+            actual["marker"]["cmin"],
+            corrected["marker"]["cmin"],
+        )
+        self.assertEqual(
+            actual["marker"]["cmax"],
+            corrected["marker"]["cmax"],
+        )
+
+    def test_pb_chart_adds_faint_adjusted_race_dots(self):
+        activities = [
+            Activity(
+                id="a",
+                date=D,
+                type="run",
+                distance_m=21097,
+                duration_s=5400,
+                workout_methods=["race"],
+            ),
+            Activity(
+                id="b",
+                date=D + timedelta(days=30),
+                type="run",
+                distance_m=21097,
+                duration_s=5300,
+                workout_methods=["race"],
+            ),
+        ]
+        progressions = pb_progressions(race_results(activities))
+
+        html = plot_pb_progressions(
+            progressions,
+            "",
+            as_html=True,
+            adjusted_times={"a": 5200.0, "b": 5100.0},
+        )
+        data = plotly_data(html)
+        adjusted = next(
+            trace
+            for trace in data
+            if trace.get("name") == "adjusted races"
+        )
+        names = [trace.get("name") for trace in data]
+
+        self.assertEqual(0.35, adjusted["marker"]["opacity"])
+        self.assertIn("adjusted", adjusted["text"][0])
+        self.assertGreater(
+            names.index("HM"),
+            names.index("adjusted races"),
+        )
+
     def test_pb_chart_adds_the_model_lines(self):
         activities = [
             Activity(

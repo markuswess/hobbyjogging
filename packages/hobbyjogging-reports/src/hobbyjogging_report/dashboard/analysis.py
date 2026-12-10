@@ -13,13 +13,17 @@ from ..analysis import (
     RESTING_HR_WINDOW_DAYS,
     ROUTE_MIN_SESSIONS,
     RUN_TYPES,
+    RUNALYZE_STORED_CORRECTION,
     TRAIL_M_PER_KM,
+    VO2MAX_DISPLAY_START,
     average_warmup_days,
     climb_summary,
     daily_planned_load_split,
     distance_averages,
     load_metrics,
+    official_by_activity,
     pace_hr_points,
+    race_results,
     resting_hr_baselines,
     route_difficulty,
     rpe_metrics,
@@ -27,6 +31,7 @@ from ..analysis import (
     streak_table_rows,
     time_averages,
     trail_suggestions,
+    vo2max_methods,
     week_bounds,
     weekly_planned_distance,
     weekly_planned_time,
@@ -35,7 +40,13 @@ from ..analysis import (
     weekly_time_by_zone,
     zone_time_averages,
 )
-from ..charts import plot_load, plot_pace_hr, plot_time, plot_volume
+from ..charts import (
+    plot_load,
+    plot_pace_hr,
+    plot_time,
+    plot_volume,
+    plot_vo2max_methods,
+)
 from ..command_support import activity_start
 from ..format import activity_display_name, fmt_time, sport_label
 from ..html import esc, table
@@ -60,6 +71,7 @@ class AnalysisSection:
     time_html: str
     load_html: str
     pace_hr_html: str
+    vo2max_html: str
     streaks_html: str
     elevation_html: str
 
@@ -265,12 +277,49 @@ def build_analysis_section(
         if points
         else NO_PACE_HR
     )
+    chart_start = max(activity_start(source, end), VO2MAX_DISPLAY_START)
+    methods = vo2max_methods(
+        all_activities,
+        source.athlete_thresholds(),
+        source.devices(),
+        race_results(
+            all_activities,
+            official_by_activity(source.race_results()),
+        ),
+        chart_start,
+        end,
+    )
+    has_vo2max = any(
+        (
+            methods.all_runs,
+            methods.garmin,
+            methods.runalyze,
+            methods.races,
+        )
+    )
+    vo2max_html = (
+        plot_vo2max_methods(methods, "", as_html=True)
+        + (
+            '<p class="muted">All runs use pace and HR/max HR. Every method '
+            "is a 42-day solid and a 182-day dash-dot EWMA; Garmin keeps its "
+            "raw readings, one series per recording device, and the latest "
+            "device (the Enduro) also carries both lines. Runalyze keeps its "
+            f"stored {RUNALYZE_STORED_CORRECTION:.2f} correction, and race "
+            "VDOT uses official road results. The chart starts in 2023.</p>"
+        )
+        if has_vo2max
+        else (
+            '<p class="muted">No pace and heart-rate data for the '
+            "estimate.</p>"
+        )
+    )
 
     return AnalysisSection(
         volume_html=volume_html,
         time_html=time_html,
         load_html=load_html,
         pace_hr_html=pace_hr_html,
+        vo2max_html=vo2max_html,
         streaks_html=_streaks_card(streaks),
         elevation_html=_elevation_card(all_activities),
     )

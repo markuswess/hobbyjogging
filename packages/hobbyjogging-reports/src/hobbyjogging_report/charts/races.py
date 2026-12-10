@@ -9,6 +9,7 @@ import plotly.graph_objects as go
 
 from ..analysis import (
     PREDICTION_DISTANCES,
+    TRAIL_BUCKET,
     PbProgression,
     PredictionPoint,
     RacePrediction,
@@ -79,15 +80,21 @@ def plot_pb_progressions(
     adjusted_series: (
         dict[str, list[PredictionPoint]] | None
     ) = None,
+    adjusted_times: Mapping[str, float] | None = None,
 ) -> str:
     """PB improvements in pace, one connected line per standard bucket.
 
     ``prediction_series`` and ``adjusted_series`` add the actual and
     execution-adjusted race models as dotted/dashed lines per bucket, using
-    the model after each race date.
+    the model after each race date. ``adjusted_times`` adds the corrected
+    race results as faint dots.
     """
     _require_data(progressions)
-    bucket_km = dict(PREDICTION_DISTANCES)
+    bucket_km = {
+        label: km
+        for label, km in PREDICTION_DISTANCES
+        if label in PB_COLORS
+    }
     model_rows = []
 
     for label, series, dash, alpha in (
@@ -139,12 +146,32 @@ def plot_pb_progressions(
         )
         is not None
     ]
+    adjusted = (
+        [
+            (step, pace, progression.bucket)
+            for progression in progressions
+            for step in (*progression.steps, *progression.others)
+            if (
+                adjusted_s := adjusted_times.get(step.activity.id)
+            )
+            is not None
+            and (
+                pace := pace_s_per_km(
+                    adjusted_s,
+                    step.distance_m,
+                )
+            )
+            is not None
+        ]
+        if adjusted_times
+        else []
+    )
     axis_paces = pb_paces + [
         pace
         for _bucket, paces, _label, _dash, _alpha in model_rows
         for _day, anchor, best, last in paces
         for pace in (anchor, best, last)
-    ]
+    ] + [pace for _step, pace, _bucket in adjusted]
     # The axis follows the PB and model lines; a slow race above them is
     # marked rather than allowed to flatten the progression.
     pad = max((max(axis_paces) - min(axis_paces)) * 0.05, 3.0)
@@ -153,6 +180,35 @@ def plot_pb_progressions(
     visible = [row for row in others if row[1] <= top]
     above = [row for row in others if row[1] > top]
     figure = go.Figure()
+
+    if adjusted:
+        figure.add_trace(
+            go.Scatter(
+                x=[step.activity.date for step, _pace, _bucket in adjusted],
+                y=[pace for _step, pace, _bucket in adjusted],
+                mode="markers",
+                name="adjusted races",
+                showlegend=False,
+                marker={
+                    "symbol": "circle",
+                    "size": 6,
+                    "opacity": 0.35,
+                    "color": [
+                        PB_COLORS[bucket]
+                        for _step, _pace, bucket in adjusted
+                    ],
+                },
+                text=[
+                    f"{step.activity.date} {_race_title(step)}"
+                    f"<br>adjusted {format_pace(pace)}/km"
+                    f" (actual "
+                    f"{format_pace(pace_s_per_km(step.time_s, step.distance_m))}"
+                    f"/km)"
+                    for step, pace, _bucket in adjusted
+                ],
+                hoverinfo="text",
+            )
+        )
 
     for bucket, paces, _label, _dash, alpha in model_rows:
         color = PB_COLORS[bucket]
@@ -331,50 +387,24 @@ def plot_races(
     adjusted_times: Mapping[str, float] | None = None,
 ) -> str:
     """Log-log race distance/time scatter with the race models or Riegel fit."""
-    _require_data(results)
     points = [
         result for result in results
-        if result.distance_m and result.time_s
+        if result.bucket != TRAIL_BUCKET
+        and result.distance_m
+        and result.time_s
     ]
+    _require_data(points)
+    years = [point.activity.date.year for point in points]
+    year_min = min(years)
+    year_max = max(years)
+    colorscale = [[0.0, "#1f77b4"], [1.0, "#d62728"]]
     figure = go.Figure()
-
-    if points:
-        years = [point.activity.date.year for point in points]
-        figure.add_trace(
-            go.Scatter(
-                x=[point.distance_m / 1000 for point in points],
-                y=[point.time_s / 60 for point in points],
-                mode="markers",
-                name="races",
-                marker={
-                    "color": years,
-                    "colorscale": [
-                        [0.0, "#1f77b4"],
-                        [1.0, "#d62728"],
-                    ],
-                    "size": 8,
-                    "opacity": 0.85,
-                    "showscale": True,
-                    "colorbar": {"title": {"text": "year"}},
-                },
-                text=[
-                    f"{point.activity.date} "
-                    f"{_race_title(point)}"
-                    f"<br>{point.distance_m / 1000:.2f} km, "
-                    f"{fmt_clock(point.time_s)}"
-                    for point in points
-                ],
-                hoverinfo="text",
-            )
-        )
 
     if adjusted_times:
         corrected = [
             result
-            for result in results
+            for result in points
             if result.activity.id in adjusted_times
-            and result.distance_m
-            and result.time_s
         ]
 
         if corrected:
@@ -390,8 +420,14 @@ def plot_races(
                     marker={
                         "symbol": "diamond-open",
                         "size": 9,
-                        "color": "#e45756",
-                        "line": {"color": "#e45756", "width": 2},
+                        "color": [
+                            result.activity.date.year
+                            for result in corrected
+                        ],
+                        "colorscale": colorscale,
+                        "cmin": year_min,
+                        "cmax": year_max,
+                        "showscale": False,
                     },
                     text=[
                         f"{result.activity.date} "
@@ -552,6 +588,33 @@ def plot_races(
                 showarrow=False,
                 font={"size": 11},
             )
+
+    figure.add_trace(
+        go.Scatter(
+            x=[point.distance_m / 1000 for point in points],
+            y=[point.time_s / 60 for point in points],
+            mode="markers",
+            name="races",
+            marker={
+                "color": years,
+                "colorscale": colorscale,
+                "cmin": year_min,
+                "cmax": year_max,
+                "size": 8,
+                "opacity": 0.85,
+                "showscale": True,
+                "colorbar": {"title": {"text": "year"}},
+            },
+            text=[
+                f"{point.activity.date} "
+                f"{_race_title(point)}"
+                f"<br>{point.distance_m / 1000:.2f} km, "
+                f"{fmt_clock(point.time_s)}"
+                for point in points
+            ],
+            hoverinfo="text",
+        )
+    )
 
     figure.update_xaxes(title_text="distance (km)", type="log")
     figure.update_yaxes(title_text="time (min)", type="log")

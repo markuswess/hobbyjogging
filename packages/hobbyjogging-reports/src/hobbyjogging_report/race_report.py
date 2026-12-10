@@ -8,7 +8,6 @@ from hobbyjogging_core.datasource import DataSource
 
 from .analysis import (
     EXECUTION_PACING_CLOSE,
-    PREDICTION_DISTANCES,
     TRAIL_BUCKET,
     bucket_label,
     equivalent_times,
@@ -35,6 +34,7 @@ from .format import (
     format_vdot,
     table_text,
 )
+from .prediction_table import prediction_rows, upcoming_prediction
 from .review import exclude_review, review_note
 from .sessions import (
     SessionRenderContext,
@@ -114,18 +114,22 @@ def _prediction_lines(
         ]
     )
 
-    for label, km in PREDICTION_DISTANCES:
-        predicted = prediction.predicted_s(km)
-        low, high = prediction.band_s(km)
-        pb = pb_by_bucket.get(label)
-        predicted_vdot = race_vdot(km * 1000.0, predicted)
-        pb_vdot = _pb_vdot(pb) if pb is not None else "-"
+    for row in prediction_rows(prediction, list(pb_by_bucket.values())):
+        if row.time_target:
+            distance = f"{row.distance_km:.1f} km"
+            band = (
+                f"{row.range_km[0]:.1f}–{row.range_km[1]:.1f} km"
+            )
+        else:
+            distance = row.label
+            band = f"{fmt_clock(row.range_s[0])}–{fmt_clock(row.range_s[1])}"
+
         lines.append(
-            f"| {label} | {fmt_clock(predicted)} | "
-            f"{_pace(predicted / km)} | "
-            f"{fmt_clock(low)}–{fmt_clock(high)} | "
-            f"{'-' if pb is None else fmt_clock(pb.time_s)} | "
-            f"{format_vdot(predicted_vdot)} / {pb_vdot} |"
+            f"| {distance} | {fmt_clock(row.predicted_s)} | "
+            f"{_pace(row.predicted_s / row.distance_km)} | {band} | "
+            f"{'-' if row.pb_s is None else fmt_clock(row.pb_s)} | "
+            f"{format_vdot(row.predicted_vdot)} / "
+            f"{format_vdot(row.pb_vdot)} |"
         )
 
     return lines
@@ -242,14 +246,30 @@ def races_report(
             "",
             "## Upcoming",
             "",
-            "| Date | Days | Race | Distance | Load |",
-            "|---|---:|---|---:|---:|",
+            "| Date | Days | Race | Distance | Prediction | Pace | Load |",
+            "|---|---:|---|---:|---:|---:|---:|",
         ])
         for event in upcoming:
+            predicted = upcoming_prediction(
+                event,
+                prediction,
+                fit,
+                results,
+            )
+            km = (event.distance_m or 0) / 1000.0
+            prediction_cell = (
+                "-" if predicted is None else fmt_clock(predicted)
+            )
+            pace_cell = (
+                _pace(predicted / km)
+                if predicted is not None and km
+                else "-"
+            )
             lines.append(
                 f"| {event.date} | {(event.date - today).days} | "
                 f"{table_text(event.name) or '-'} | "
                 f"{_distance(event.distance_m)} | "
+                f"{prediction_cell} | {pace_cell} | "
                 f"{_load(event.training_load)} |"
             )
 

@@ -164,6 +164,7 @@ def run_pb_chart(
                 if adjusted
                 else None
             ),
+            adjusted_times=adjusted,
         )
     )
 

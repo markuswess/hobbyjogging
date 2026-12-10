@@ -644,8 +644,9 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("planned zones", analysis)
             self.assertIn('"name":"planned run"', analysis)
             self.assertIn("avg HR (bpm)", analysis)
+            self.assertIn("VO2max methods", analysis)
             self.assertNotIn("subT and LT1 intervals", analysis)
-            self.assertEqual(4, analysis.count("Plotly.newPlot"))
+            self.assertEqual(5, analysis.count("Plotly.newPlot"))
 
             nsa = (target / "nsa.html").read_text()
             self.assertIn("NSA · 2025-11-10 → 2026-11-09", nsa)
@@ -749,8 +750,11 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("Personal bests", performance)
             self.assertIn("PB progression", performance)
             self.assertIn("Riegel estimate", performance)
+            self.assertIn("Prediction", performance)
+            self.assertIn("Pace", performance)
             self.assertIn("race/race1.html", performance)
             self.assertNotIn("Marathon builds", performance)
+            self.assertNotIn("VO2max methods", performance)
             self.assertTrue((target / "race" / "race1.html").exists())
 
             builds = (target / "builds.html").read_text()

@@ -468,6 +468,7 @@ def analysis_page(
         + card("Weekly running time by pace zone", section.time_html)
         + card("Training load and session RPE", section.load_html)
         + card("Pace vs heart rate", section.pace_hr_html)
+        + card("VO2max methods", section.vo2max_html)
         + card("Running streaks", section.streaks_html)
         + card("Elevation and routes", section.elevation_html)
     )
@@ -699,7 +700,6 @@ def performance_page(
         + card("PB progression", section.pb_html)
         + card("Race performance", section.chart_html)
         + card("Race prediction", section.equivalent_html)
-        + card("VO2max methods", section.vo2max_html)
     )
 
     return page(

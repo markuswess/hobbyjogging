@@ -26,7 +26,12 @@ from hobbyjogging_report.analysis import (
     riegel_time,
     upcoming_races,
 )
-from hobbyjogging_report.format import fmt_clock, format_place, format_vdot
+from hobbyjogging_report.format import (
+    fmt_clock,
+    format_pace,
+    format_place,
+    format_vdot,
+)
 from hobbyjogging_report.race_report import race_report, races_report
 from support import FakeSource, activity_factory
 
@@ -681,6 +686,26 @@ class RaceReportTests(unittest.TestCase):
             "| Distance | Predicted | Pace | PB | PB pace |",
             report,
         )
+        source = self._source()
+        results = race_results(source.activities(date(2000, 1, 1), D))
+        fit = fit_riegel(results)
+        predicted = riegel_time(
+            riegel_reference(results),
+            fit,
+            5000,
+        )
+        self.assertIn(
+            "| Date | Days | Race | Distance | Prediction | Pace | Load |",
+            report,
+        )
+        self.assertIn(
+            f"| Future 5k | 5.00 km | {fmt_clock(predicted)} |",
+            report,
+        )
+        self.assertIn(
+            f"{format_pace(predicted / 5.0)}/km",
+            report,
+        )
 
     def _rich_activities(self):
         return [
@@ -744,7 +769,13 @@ class RaceReportTests(unittest.TestCase):
         )
 
     def test_rich_history_uses_the_trial_prediction(self):
-        report = races_report(self._rich_source(), today=D)
+        source = self._rich_source()
+        report = races_report(source, today=D)
+        results = race_results(
+            source.activities(date(2000, 1, 1), D)
+        )
+        model = race_prediction(results)
+        hour_km = model.distance_for_s(3600.0)
 
         self.assertIn("## Race prediction", report)
         self.assertIn("current potential", report)
@@ -752,8 +783,26 @@ class RaceReportTests(unittest.TestCase):
             "| Distance | Predicted | Pace | Range | PB |",
             report,
         )
+        self.assertIn("| 7k |", report)
+        self.assertIn(
+            f"| {hour_km:.1f} km | 1:00:00 |",
+            report,
+        )
         self.assertIn("Trail, ultra, relay and hill races are excluded", report)
         self.assertNotIn("## Riegel estimate", report)
+
+        from hobbyjogging_report.dashboard.performance import (
+            build_performance_section,
+        )
+
+        section = build_performance_section(source, today=D)
+
+        self.assertIn("<td>7k</td>", section.equivalent_html)
+        self.assertIn(
+            f"<td>{hour_km:.1f} km</td>"
+            '<td class="num">1:00:00</td>',
+            section.equivalent_html,
+        )
 
     def test_execution_adjusted_flag_notes_long_adjustments(self):
         base = races_report(self._adjusted_source(), today=D)
@@ -801,11 +850,18 @@ class RaceReportTests(unittest.TestCase):
             predicted = format_vdot(
                 race_vdot(km * 1000.0, model.predicted_s(km))
             )
-            pb = format_vdot(
-                race_vdot(pbs[label].distance_m, pbs[label].time_s)
+            pb = pbs.get(label)
+            pb_text = (
+                "-"
+                if pb is None
+                else format_vdot(
+                    race_vdot(pb.distance_m, pb.time_s)
+                )
             )
-            expected.append(f"{predicted} / {pb}")
-            pb_values.append(pb)
+            expected.append(f"{predicted} / {pb_text}")
+
+            if pb is not None:
+                pb_values.append(pb_text)
 
         report = races_report(source, today=D)
         section = build_performance_section(source, today=D)

@@ -9,6 +9,14 @@ item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
 
 ## Done
 
+- **Dashboard readability pass 2.** Upcoming races show the current finish
+  prediction and `/km` pace in the Performance tab and the `races` report;
+  PB progression adds faint corrected-race dots; the race chart drops trail
+  races, colours corrected points with the same year scale and draws actual
+  results last/on top; the prediction tables add 7k and a 60-minute distance
+  target (shared `prediction_table.py`); and the VO2max methods chart moves
+  from Performance to Analysis.
+
 - **Dashboard readability pass 1.** Reordered the tabs to Overview · Analysis
   · NSA · Recovery and Health · Compare · Performance · Builds · Gear ·
   Activities · Docs · Lab · Data Health; the activities log starts at 42 rows;
@@ -952,6 +960,10 @@ Covered now:
   report's two blocks;
 - race VDOT: known 5k/10k/HM/M values, a Trail PB showing `-`, and the same
   `predicted / PB` strings in the CLI report and Performance tab;
+- race tables: upcoming prediction/pace in the report and Performance tab,
+  the 7k and 60-minute distance rows, faint corrected PB dots, trail races
+  dropped from the race chart, corrected points sharing the actual year
+  colours and actual results drawn last, and the VO2max card on Analysis;
 - gear chart: one panel and x-axis per category, a single-item category,
   the target marker on its item's panel, and the retired fade;
 - weekly comparison: future weeks from the calendar, the current week's

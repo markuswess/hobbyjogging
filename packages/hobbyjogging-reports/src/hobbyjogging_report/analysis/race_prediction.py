@@ -41,9 +41,13 @@ RELAY_WORDS = ("relay", "staffel")
 EXCLUDED_KINDS = frozenset({"trail", "ultra", "relay", "hill"})
 PREDICTION_DISTANCES = (
     ("5k", 5.0),
+    ("7k", 7.0),
     ("10k", 10.0),
     ("HM", 21.0975),
     ("M", 42.195),
+)
+PREDICTION_TIME_TARGETS = (
+    ("60min", 3600.0),
 )
 EXECUTION_LONG_KM = 15.0
 EXECUTION_PACING_CLOSE = 0.75
@@ -79,6 +83,26 @@ class RacePrediction:
         """Best-to-last band at ``distance_km``, in seconds."""
         factor = (distance_km / ANCHOR_KM) ** self.exponent
         return self.best_10k_s * factor, self.last_10k_s * factor
+
+    def distance_for_s(self, time_s: float) -> float:
+        """The distance, in km, covered at current potential in ``time_s``."""
+        return ANCHOR_KM * (
+            time_s / self.anchor_10k_s
+        ) ** (1.0 / self.exponent)
+
+    def band_distance_for_s(
+        self,
+        time_s: float,
+    ) -> tuple[float, float]:
+        """The best-to-last distance band for a fixed time, in km."""
+        best = ANCHOR_KM * (
+            time_s / self.best_10k_s
+        ) ** (1.0 / self.exponent)
+        last = ANCHOR_KM * (
+            time_s / self.last_10k_s
+        ) ** (1.0 / self.exponent)
+
+        return min(best, last), max(best, last)
 
 
 @dataclass(frozen=True)

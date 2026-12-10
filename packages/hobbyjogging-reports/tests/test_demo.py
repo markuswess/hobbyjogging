@@ -675,6 +675,7 @@ class DemoGeneratorTests(unittest.TestCase):
                 "analysis.html": (
                     "Analysis",
                     "Pace vs heart rate",
+                    "VO2max methods",
                     "Running streaks",
                     "Elevation and routes",
                     "Riverside loop",

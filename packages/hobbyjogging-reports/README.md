@@ -60,7 +60,8 @@ Pages:
   no JavaScript and no build option; the Markdown reports are unchanged.
 - `analysis.html` — the weekly volume, weekly time-by-pace-zone, and load/RPE
   charts, plus the pace-vs-heart-rate scatter with its two regression halves
-  and two dashed efficiency lines, over the last two years
+  and two dashed efficiency lines, and the VO2max methods chart from 2023,
+  over the last two years
   (`--analysis-days`, default 731). Runs with stored ambient weather carry the
   temperature and wind in their hover and the chart notes how many runs have
   it and the range those cover. A row without an ambient temperature is not
@@ -126,21 +127,22 @@ Pages:
   adds an approximate plan-vs-actual table and links to that activity;
   reports do not read `event_activity_links` yet. Untyped notes have no page.
   `reports.sh event <id|date>` renders the same report as Markdown.
-- `performance.html` (Performance) — upcoming races, race results with
-  separate Session and Race columns (the activity title and the official
-  race title), overall and age-group placement (no HR or load columns), and
-  personal bests, a per-bucket PB progression chart in pace (5k/10k/HM/M
-  only, with the races that missed the line as hollow dots in the bucket's
-  colour and slow ones above the axis marked), actual and adjusted model
-  midpoint lines and best-to-last bands per bucket, a log-log race chart
-  with both models' dashed lines and bands plus actual and corrected race
-  points, actual and adjusted
-  race-prediction tables for 5k/10k/HM/M with predicted time, pace, range,
-  PB and Daniels VDOT (`predicted / PB`), a personal-bests table with VDOT,
-  and the VO2max methods chart (below). The model uses road races only; when
-  there is too little history
-  the chart and table fall back to the incumbent Riegel fit and
-  equivalent-time table.
+- `performance.html` (Performance) — upcoming races with the current
+  predicted finish and `/km` pace, race results with separate Session and
+  Race columns (the activity title and the official race title), overall and
+  age-group placement (no HR or load columns), and personal bests, a
+  per-bucket PB progression chart in pace (5k/10k/HM/M only, with the races
+  that missed the line as hollow dots in the bucket's colour, corrected
+  results as faint dots and slow ones above the axis marked), actual and
+  adjusted model midpoint lines and best-to-last bands per bucket, a log-log
+  race chart with both models' dashed lines and bands plus actual and
+  corrected race points (trail races are left out; corrected points share the
+  year colour and actual results sit on top), actual and adjusted
+  race-prediction tables for 5k/7k/10k/HM/M and a 60-minute target row with
+  predicted time, pace, range, PB and Daniels VDOT (`predicted / PB`), and a
+  personal-bests table with VDOT. The model uses road races only; when
+  there is too little history the chart and table fall back to the incumbent
+  Riegel fit and equivalent-time table.
   The official race result supplies the distance and time when it has both;
   the measured activity is the fallback and is italicised with a note.
   Results and PBs link to per-race pages with splits and execution details.
@@ -335,14 +337,15 @@ stay compact (`1h02`).
   when known), and no HR or load columns. A distance or time without an
   official pair is italicised, with a note below the table; personal bests
   use the same marking. Buckets are 5k, 10k, HM, M, trail and other with
-  short-course tolerance. The report carries upcoming races, the results and
-  PB tables, and a prediction block. When at least six prior road races and
-  one short plus one long race exist, the report prints a trial race
-  prediction:
+  short-course tolerance. The report carries upcoming races (with the
+  current predicted finish and `/km` pace), the results and PB tables, and a
+  prediction block. When at least six prior road races and one short plus one
+  long race exist, the report prints a trial race prediction:
   `time = 10k anchor × (distance / 10k)^exponent`, with a time-weighted
   exponent (547/730/1095-day kernel) and the best-to-last 10k anchor band,
-  for 5k/10k/HM/M with the predicted time, pace, range, all-time PB and
-  Daniels VDOT (`predicted / PB`). The PB table carries its own VDOT
+  for 5k/7k/10k/HM/M and a 60-minute distance target with the predicted
+  time, pace, range, all-time PB and Daniels VDOT (`predicted / PB`). The PB
+  table carries its own VDOT
   column; only 5k/10k/HM/M get a PB VDOT, while Trail and Other show `-`.
   Trail, ultra, relay and hill races are excluded; unknown elevation is
   kept. With less history the report falls back to the incumbent Riegel
@@ -520,8 +523,9 @@ stay compact (`1h02`).
   circles, exponent 1.06), for all history.
 - **races / pb** — the Performance tab's log-log race chart with actual and
   adjusted model lines, bands and corrected race points (falling back to
-  the Riegel fit), and the PB progression chart in pace with actual and
-  adjusted midpoint lines and bands per bucket.
+  the Riegel fit; trail races are excluded and actual results draw on top),
+  and the PB progression chart in pace with actual and adjusted midpoint
+  lines and bands per bucket and faint corrected-race dots.
   Both use the official distance/time when the race result supplies both,
   and their hover shows the official race title when it differs from the
   activity title.
