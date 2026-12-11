@@ -482,6 +482,7 @@ COMPARE_METRICS = (
     "volume",
     "time",
     "fast",
+    "fast_share",
     "load",
     "runs",
     "efficiency",
@@ -646,8 +647,45 @@ def compare_year_ewma(
         return []
 
     start = date(years[0], 1, 1)
+    alpha = alpha_from_time_constant(window)
 
-    if metric == "efficiency":
+    if metric == "fast_share":
+        fast_daily = _daily_metric(
+            activities,
+            "fast",
+            start,
+            today,
+            zone_config=zone_config,
+        )
+        time_daily = _daily_metric(
+            activities,
+            "time",
+            start,
+            today,
+            zone_config=zone_config,
+        )
+        fast_values = [value for _, value in fast_daily]
+        time_values = [value for _, value in time_daily]
+
+        if not time_values:
+            return []
+
+        fast_smoothed = ewma(
+            fast_values,
+            alpha,
+            initial=_ewma_seed(fast_values, window),
+        )
+        time_smoothed = ewma(
+            time_values,
+            alpha,
+            initial=_ewma_seed(time_values, window),
+        )
+        daily = time_daily
+        smoothed = [
+            fast / total * 100 if total else 0.0
+            for fast, total in zip(fast_smoothed, time_smoothed)
+        ]
+    elif metric == "efficiency":
         daily = (
             [
                 row
@@ -662,6 +700,16 @@ def compare_year_ewma(
             if resting_hr is not None
             else []
         )
+
+        if not daily:
+            return []
+
+        values = [value for _, value in daily]
+        smoothed = ewma(
+            values,
+            alpha,
+            initial=_ewma_seed(values, window),
+        )
     else:
         daily = _daily_metric(
             activities,
@@ -671,15 +719,18 @@ def compare_year_ewma(
             zone_config=zone_config,
         )
 
+        if not daily:
+            return []
+
+        values = [value for _, value in daily]
+        smoothed = ewma(
+            values,
+            alpha,
+            initial=_ewma_seed(values, window),
+        )
+
     if not daily:
         return []
-
-    values = [value for _, value in daily]
-    smoothed = ewma(
-        values,
-        alpha_from_time_constant(window),
-        initial=_ewma_seed(values, window),
-    )
     by_year: dict[int, list[tuple[date, float]]] = {}
 
     for (day, _), value in zip(daily, smoothed):

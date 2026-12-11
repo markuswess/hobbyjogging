@@ -31,6 +31,7 @@ COMPARE_VIEW_JS = """
     "#compare-volume": "compare-view-volume",
     "#compare-time": "compare-view-time",
     "#compare-fast": "compare-view-fast",
+    "#compare-fast-share": "compare-view-fast-share",
     "#compare-efficiency": "compare-view-efficiency",
     "#compare-vo2max": "compare-view-vo2max"
   };
@@ -275,6 +276,7 @@ def compare_page(
         ("volume", "Volume", section.volume_html),
         ("time", "Time", section.time_html),
         ("fast", "Z3+Z4", section.fast_html),
+        ("fast-share", "Z3+Z4 %", section.fast_share_html),
         ("efficiency", "Efficiency", section.efficiency_html),
         ("vo2max", "VO2max", section.vo2max_html),
     )
@@ -309,6 +311,7 @@ def compare_page(
             ("compare-volume", "Volume"),
             ("compare-time", "Time"),
             ("compare-fast", "Z3+Z4"),
+            ("compare-fast-share", "Z3+Z4 %"),
             ("compare-efficiency", "Efficiency"),
             ("compare-vo2max", "VO2max"),
             ("compare-threshold", "Threshold"),

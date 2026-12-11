@@ -134,8 +134,10 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   summary; its long per-category tables show five rows by default behind the
   same checkbox toggle (the summary stays open); sessions read newest first.
 - `compare.html` — a switchable chart view (Volume by default, with Time,
-  Z3+Z4, Efficiency, VO2max and All choices) for volume (km/week), time
-  (hours/week), Z3+Z4 time (hours/week), and efficiency EWMA lines per
+  Z3+Z4, Z3+Z4 %, Efficiency, VO2max and All choices) for volume (km/week),
+  time (hours/week), Z3+Z4 time (hours/week), the Z3+Z4 share of running time
+  (the smoothed fast hours divided by the smoothed total hours, so rest days
+  do not drag it down), and efficiency EWMA lines per
   calendar year over a fixed Jan–Dec axis (`--compare-window`, default 182),
   with dashed projected volume/time/Z3+Z4 lines that follow actual values
   through today and then the plan, plus the Garmin running VO2max line plot
@@ -607,10 +609,13 @@ stay compact (`1h02`).
   the same fixed per-year colours and uses the same category symbols per
   point.
 - **compare** — One EWMA line per calendar year over a fixed Jan–Dec axis;
-  `--metric volume|time|fast|load|runs|efficiency` and `--window N` (default
+  `--metric volume|time|fast|fast_share|load|runs|efficiency` and `--window N`
+  (default
   182) choose the metric and smoothing. Each year keeps one fixed colour
   across the compare charts, regardless of the data range. Volume is in
-  km/week, time in hours/week and fast in Z3+Z4 hours/week, matching the
+  km/week, time in hours/week, fast in Z3+Z4 hours/week and fast_share is the
+  smoothed Z3+Z4 hours divided by smoothed total running hours, in percent,
+  matching the
   dedicated charts. Volume, time and fast also draw dashed projection lines
   for the current and future years: actual values through today, then the
   planned events; the fast projection uses only events that carry zone

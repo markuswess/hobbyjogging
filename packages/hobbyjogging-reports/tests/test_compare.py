@@ -903,6 +903,30 @@ class CompareYearEwmaTests(unittest.TestCase):
         self.assertAlmostEqual(1500 / 3600, daily[date(2026, 1, 2)])
         self.assertEqual(0.0, daily[date(2026, 1, 1)])
 
+    def test_fast_share_uses_the_smoothed_fast_to_time_ratio(self):
+        activities = [
+            activity(
+                id="a",
+                date=date(2026, 1, 2),
+                duration_s=3600,
+                pace_zone_times=[1800, 0, 900, 900],
+            )
+        ]
+
+        points = dict(
+            compare_year_ewma(
+                activities,
+                "fast_share",
+                7,
+                today=date(2026, 1, 3),
+            )[0][1]
+        )
+
+        # Both the fast and total series smooth the same single session, so
+        # their ratio stays at the session's 50 % share.
+        self.assertAlmostEqual(50.0, points[date(2026, 1, 2)], places=6)
+        self.assertAlmostEqual(50.0, points[date(2026, 1, 3)], places=6)
+
     def test_fast_projection_uses_event_zones(self):
         today = date(2026, 1, 3)
         activities = [

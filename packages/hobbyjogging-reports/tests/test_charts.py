@@ -2905,6 +2905,24 @@ class CompareChartTests(unittest.TestCase):
         for html in (pace_hr, vo2max, ewma):
             self.assertIn(f'"color":"{color}"', html)
 
+    def test_fast_share_chart_uses_a_percentage_axis(self):
+        series = [
+            (2026, [(date(2026, 1, 1), 12.0), (date(2026, 1, 2), 14.0)]),
+        ]
+
+        html = plot_compare(
+            series,
+            "",
+            metric="fast_share",
+            window=42,
+            today=date(2026, 11, 11),
+            as_html=True,
+        )
+
+        self.assertIn("Z3+Z4 % of running time", html)
+        self.assertIn('"ticksuffix":"%"', html)
+        self.assertIn('"y":[12.0', html)
+
     def test_compare_chart_aligns_years_on_a_reference_axis(self):
         series = [
             (2025, [(date(2025, 1, 1), 10.0), (date(2025, 1, 2), 12.0)]),

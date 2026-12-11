@@ -46,6 +46,7 @@ class CompareSection:
     volume_html: str
     time_html: str
     fast_html: str
+    fast_share_html: str
     efficiency_html: str
     vo2max_html: str
     threshold_html: str
@@ -125,9 +126,14 @@ def build_compare_section(
                 f"Year comparison — steady efficiency "
                 f"({STEADY_BAND_LABEL}), {window}-day EWMA"
                 if metric == "efficiency"
-                else f"Year comparison — "
-                f"{'Z3+Z4 time' if metric == 'fast' else metric}, "
-                f"{window}-day EWMA"
+                else (
+                    f"Year comparison — Z3+Z4 share of time, "
+                    f"{window}-day EWMA"
+                    if metric == "fast_share"
+                    else f"Year comparison — "
+                    f"{'Z3+Z4 time' if metric == 'fast' else metric}, "
+                    f"{window}-day EWMA"
+                )
             ),
             planned_series=compare_year_planned_ewma(
                 activities,
@@ -144,6 +150,7 @@ def build_compare_section(
         volume_html=chart("volume"),
         time_html=chart("time"),
         fast_html=chart("fast"),
+        fast_share_html=chart("fast_share"),
         efficiency_html=chart("efficiency"),
         vo2max_html=(
             plot_compare_vo2max(vo2max, "", as_html=True)

@@ -372,6 +372,9 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 #compare-view-volume:checked ~ .compare-charts .compare-volume { display: block; }
 #compare-view-time:checked ~ .compare-charts .compare-time { display: block; }
 #compare-view-fast:checked ~ .compare-charts .compare-fast { display: block; }
+#compare-view-fast-share:checked ~ .compare-charts .compare-fast-share {
+  display: block;
+}
 #compare-view-efficiency:checked ~ .compare-charts .compare-efficiency { display: block; }
 #compare-view-vo2max:checked ~ .compare-charts .compare-vo2max { display: block; }
 .builds-charts .builds-panel { display: none; }

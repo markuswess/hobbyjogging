@@ -117,6 +117,7 @@ def plot_compare(
         "volume": "km / week",
         "time": "hours / week",
         "fast": "Z3+Z4 hours / week",
+        "fast_share": "Z3+Z4 % of running time",
         "load": "running load / day",
         "runs": "runs / day",
         "efficiency": f"m / excess beat (steady {STEADY_BAND_LABEL})",
@@ -161,7 +162,11 @@ def plot_compare(
                     "dash": "dash" if planned else "solid",
                 },
                 customdata=[day.isoformat() for day, _ in points],
-                hovertemplate="%{customdata}: %{y:.2f}<extra></extra>",
+                hovertemplate=(
+                    "%{customdata}: %{y:.1f}%<extra></extra>"
+                    if metric == "fast_share"
+                    else "%{customdata}: %{y:.2f}<extra></extra>"
+                ),
             )
         )
 
@@ -200,6 +205,9 @@ def plot_compare(
     figure.update_yaxes(
         title_text=ylabels.get(metric, metric),
     )
+
+    if metric == "fast_share":
+        figure.update_yaxes(ticksuffix="%")
     figure.update_layout(
         template="plotly_white",
         title=title,
