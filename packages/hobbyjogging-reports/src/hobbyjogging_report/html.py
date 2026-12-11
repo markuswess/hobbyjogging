@@ -316,6 +316,23 @@ def section_index(items: tuple[tuple[str, str], ...]) -> str:
     )
 
 
+def view_radio(
+    name: str,
+    value: str,
+    label: str,
+    *,
+    checked: bool = False,
+) -> str:
+    """One radio/label pair for a CSS-only view switch."""
+    mark = " checked" if checked else ""
+
+    return (
+        f'<input type="radio" name="{esc(name)}" '
+        f'id="{esc(name)}-{esc(value)}"{mark}>'
+        f'<label for="{esc(name)}-{esc(value)}">{esc(label)}</label>'
+    )
+
+
 def chart(body: str) -> str:
     return f'<div class="chart">{body}</div>'
 

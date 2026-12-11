@@ -374,6 +374,19 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 #compare-view-fast:checked ~ .compare-charts .compare-fast { display: block; }
 #compare-view-efficiency:checked ~ .compare-charts .compare-efficiency { display: block; }
 #compare-view-vo2max:checked ~ .compare-charts .compare-vo2max { display: block; }
+.builds-charts .builds-panel { display: none; }
+#builds-view-mileage:checked ~ .builds-charts .builds-mileage {
+  display: block;
+}
+#builds-view-time:checked ~ .builds-charts .builds-time {
+  display: block;
+}
+#builds-view-fast:checked ~ .builds-charts .builds-fast {
+  display: block;
+}
+#builds-view-all:checked ~ .builds-charts .builds-panel {
+  display: block;
+}
 @media print {
   :root[data-theme="dark"] {
     color-scheme: light;

@@ -487,6 +487,7 @@ def _period_bands(
     labels: bool = False,
     mark_start: bool = False,
     start_color: str = PERIOD_LABEL_COLOR,
+    vertical_labels: bool = False,
     row: int | None = None,
     col: int | None = None,
 ) -> None:
@@ -563,6 +564,8 @@ def _period_bands(
                 "name": "period-label",
                 "font": {"size": 10, "color": PERIOD_LABEL_COLOR},
             }
+            if vertical_labels:
+                annotation["textangle"] = -90
             if row is None:
                 figure.add_annotation(**annotation)
             else:

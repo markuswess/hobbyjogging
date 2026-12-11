@@ -7,12 +7,16 @@ from datetime import date, timedelta
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
+from hobbyjogging_core.model import TrainingPeriod
+
 from ..format import fmt_hours_minutes
 from ..model import AverageWindows, TimePoint, TimeZoneWeek, ZoneAveragePoint
 from ..style import (
     HARD_LINE_COLORS,
     LINE_STYLES,
     HARD_MINUTES_STEP,
+    SEASON_BAND_COLOR,
+    SEASON_START_COLOR,
     TIME_Y_MIN,
     TIME_Y_STEP,
     TOTAL_LINE_COLORS,
@@ -30,6 +34,7 @@ from .common import (
     _crosshair,
     _fade,
     _legend_below,
+    _period_bands,
     _plot_average_lines,
     _render,
     _require_data,
@@ -60,6 +65,7 @@ def plot_time(
     zone_scale: float = 7.0,
     ylabel: str = "hours / week",
     title: str = "Weekly running time by pace zone",
+    periods: list[TrainingPeriod] | None = None,
     as_html: bool = False,
 ) -> str:
     """Weekly running time stacked by pace zone with zone EWMA lines."""
@@ -125,6 +131,85 @@ def plot_time(
     }
     hour_bottom = {week: 0.0 for week in display_weeks}
     share_bottom = {week: 0.0 for week in display_weeks}
+    week_totals = dict(actual_week_totals)
+
+    for week, value in planned_week_totals.items():
+        week_totals[week] = week_totals.get(week, 0.0) + value
+
+    for week, value in planned_time_by_week.items():
+        week_totals[week] = week_totals.get(week, 0.0) + value
+
+    ceiling = max(
+        _axis_ceiling(
+            list(week_totals.values()),
+            step=TIME_Y_STEP,
+            floor=TIME_Y_MIN,
+        ),
+        _axis_ceiling(
+            [
+                getattr(point, attribute) * time_scale / 3600
+                for point in time_points or []
+                for attribute in ("base", "fitness")
+            ],
+            step=TIME_Y_STEP,
+            floor=TIME_Y_MIN,
+        ),
+        _axis_ceiling(
+            [
+                getattr(point, attribute) * time_scale / 3600
+                for point in hard_points or []
+                for attribute in ("base", "fitness")
+            ],
+            step=TIME_Y_STEP,
+            floor=TIME_Y_MIN,
+        ),
+    )
+
+    if display_weeks:
+        band_start = display_weeks[0]
+        band_end = display_weeks[-1] + timedelta(days=7)
+        _period_bands(
+            figure,
+            periods,
+            kind="season",
+            color=SEASON_BAND_COLOR,
+            start=band_start,
+            end=band_end,
+            bottom=0,
+            top=ceiling,
+            labels=True,
+            mark_start=True,
+            start_color=SEASON_START_COLOR,
+            vertical_labels=True,
+            row=1,
+            col=1,
+        )
+        _period_bands(
+            figure,
+            periods,
+            kind="season",
+            color=SEASON_BAND_COLOR,
+            start=band_start,
+            end=band_end,
+            bottom=0,
+            top=100,
+            row=2,
+            col=1,
+        )
+
+        if zone_points:
+            _period_bands(
+                figure,
+                periods,
+                kind="season",
+                color=SEASON_BAND_COLOR,
+                start=band_start,
+                end=band_end,
+                bottom=0,
+                top=ceiling,
+                row=3,
+                col=1,
+            )
 
     def add_segment(weeks, values, name, color, *, legend, hover=None):
         """One stacked bar segment, in hours and as a share."""
@@ -289,32 +374,6 @@ def plot_time(
 
         for week, value in planned_totals:
             hour_bottom[week] = hour_bottom.get(week, 0.0) + value
-
-    ceiling = max(
-        _axis_ceiling(
-            list(hour_bottom.values()),
-            step=TIME_Y_STEP,
-            floor=TIME_Y_MIN,
-        ),
-        _axis_ceiling(
-            [
-                getattr(point, attribute) * time_scale / 3600
-                for point in time_points or []
-                for attribute in ("base", "fitness")
-            ],
-            step=TIME_Y_STEP,
-            floor=TIME_Y_MIN,
-        ),
-        _axis_ceiling(
-            [
-                getattr(point, attribute) * time_scale / 3600
-                for point in hard_points or []
-                for attribute in ("base", "fitness")
-            ],
-            step=TIME_Y_STEP,
-            floor=TIME_Y_MIN,
-        ),
-    )
 
     if hard_points:
         # The minutes axis mirrors the hour axis instead of zooming to the

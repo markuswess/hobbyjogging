@@ -10,6 +10,15 @@ with a cache, and 26 adds the zone-time and EWMA plots to the build pages.
 
 ## Done
 
+- **Builds submenu and plot switch.** Builds now has a sticky Comparison /
+  Mileage / Time / Fast index and a Mileage / Time / Fast / All switch. Only
+  the chosen plot is visible, and it resizes when shown; the page-index links
+  switch the view too.
+
+- **Season bands on time.** The running-time chart now shades seasons across
+  its time, share and zone panels; the volume and load charts keep theirs.
+  Season labels are vertical so long labels no longer collide.
+
 - **Compare panel resize.** Showing a different Compare chart now calls
   `Plotly.Plots.resize` on the visible panel, so a chart rendered while hidden
   matches the width of the first one. The page-index links use the same hook.
@@ -1095,9 +1104,12 @@ Covered now:
 - Data Health wellness coverage: wellness, resting-HR and weight day counts
   and shares, and the Recovery link landing on that card;
 - dashboard interaction: glance links, dates and progress bars, the folded
-  weekly averages, the Activities search/sport/status filters, and the Compare
+  weekly averages, the Activities search/sport/status filters, the Compare
   chart switcher (year EWMA charts only, with the page-index sync and a
-  resize of the newly visible chart; threshold and pace/HR stay below it);
+  resize of the newly visible chart; threshold and pace/HR stay below it), and
+  the Builds plot switch with its Comparison/Mileage/Time/Fast index;
+- season bands on the volume, time and load charts, with vertical labels on
+  the band starts;
 - NSA subT tables showing five rows before the toggle, behind a folded
   report;
 - the 10-row preview on race results, personal bests, gear, the weekly

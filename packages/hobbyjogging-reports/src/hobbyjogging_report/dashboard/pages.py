@@ -27,8 +27,10 @@ from ..html import (
     glance_grid,
     link,
     page,
+    section_index,
     stat_grid,
     table,
+    view_radio,
 )
 from ..model import Vo2maxPoint
 from ..planned import match_planned_events
@@ -656,6 +658,63 @@ def health_page(
     )
 
 
+BUILDS_VIEW_JS = """
+(function () {
+  "use strict";
+
+  var map = {
+    "#builds-mileage": "builds-view-mileage",
+    "#builds-time": "builds-view-time",
+    "#builds-fast": "builds-view-fast"
+  };
+
+  var frame = null;
+
+  function resizeVisible() {
+    if (!window.Plotly) {
+      return;
+    }
+
+    document.querySelectorAll(".builds-panel").forEach(function (panel) {
+      if (panel.offsetParent === null) {
+        return;
+      }
+
+      panel.querySelectorAll(".js-plotly-plot").forEach(function (plot) {
+        window.Plotly.Plots.resize(plot);
+      });
+    });
+  }
+
+  function scheduleResize() {
+    if (frame !== null) {
+      return;
+    }
+
+    frame = window.requestAnimationFrame(function () {
+      frame = null;
+      resizeVisible();
+    });
+  }
+
+  document.querySelectorAll(".builds-switcher input").forEach(function (input) {
+    input.addEventListener("change", scheduleResize);
+  });
+
+  document.querySelectorAll(".page-toc a").forEach(function (link) {
+    link.addEventListener("click", function () {
+      var radio = document.getElementById(map[link.getAttribute("href")]);
+
+      if (radio) {
+        radio.checked = true;
+        scheduleResize();
+      }
+    });
+  });
+})();
+"""
+
+
 def builds_page(
     *,
     generated_at: str,
@@ -664,12 +723,47 @@ def builds_page(
     demo_label: str | None = None,
     section: BuildsSection,
 ) -> str:
-    """Render the build comparison matrix and the two comparison plots."""
+    """Render the build comparison matrix and the switchable comparison plots."""
+    charts = (
+        ("mileage", "Mileage", section.volume_html),
+        ("time", "Time", section.time_html),
+        ("fast", "Fast", section.fast_html),
+    )
     body = (
-        card("Comparison", section.summary_html)
-        + card("Mileage", section.volume_html)
-        + card("Time", section.time_html)
-        + card("Fast", section.fast_html)
+        section_index((
+            ("builds-comparison", "Comparison"),
+            ("builds-mileage", "Mileage"),
+            ("builds-time", "Time"),
+            ("builds-fast", "Fast"),
+        ))
+        + card(
+            "Comparison",
+            section.summary_html,
+            anchor="builds-comparison",
+        )
+        + '<div class="builds-switcher view-switcher">'
+        + view_radio(
+            "builds-view",
+            "mileage",
+            "Mileage",
+            checked=True,
+        )
+        + view_radio("builds-view", "time", "Time")
+        + view_radio("builds-view", "fast", "Fast")
+        + view_radio("builds-view", "all", "All")
+        + '<div class="builds-charts">'
+        + "".join(
+            f'<div class="builds-panel builds-{value}">'
+            + card(
+                label,
+                html,
+                anchor=f"builds-{value}",
+            )
+            + "</div>"
+            for value, label, html in charts
+        )
+        + "</div></div>"
+        + f"<script>{BUILDS_VIEW_JS}</script>"
     )
 
     return page(

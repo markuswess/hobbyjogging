@@ -13,6 +13,7 @@ from ..html import (
     link,
     page,
     section_index,
+    view_radio,
 )
 from ..model import RecoveryPoint, WeightPoint
 from .analysis import AnalysisSection
@@ -79,22 +80,6 @@ COMPARE_VIEW_JS = """
   });
 })();
 """
-
-
-def _view_radio(
-    name: str,
-    value: str,
-    label: str,
-    *,
-    checked: bool = False,
-) -> str:
-    mark = " checked" if checked else ""
-
-    return (
-        f'<input type="radio" name="{name}" '
-        f'id="{name}-{value}"{mark}>'
-        f'<label for="{name}-{value}">{esc(label)}</label>'
-    )
 
 
 def recovery_page(
@@ -295,9 +280,9 @@ def compare_page(
     )
     switcher = (
         '<div class="compare-switcher view-switcher">'
-        + _view_radio("compare-view", "all", "All")
+        + view_radio("compare-view", "all", "All")
         + "".join(
-            _view_radio(
+            view_radio(
                 "compare-view",
                 value,
                 label,

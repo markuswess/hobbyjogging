@@ -149,6 +149,7 @@ def plot_load(
             labels=True,
             mark_start=True,
             start_color=SEASON_START_COLOR,
+            vertical_labels=True,
         )
 
     if any(weekly_run.values()):

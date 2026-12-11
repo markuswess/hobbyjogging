@@ -114,9 +114,9 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   week), and weekly planned load stacked on the current week's actual bar.
   Each week
   stacks hard done, hard planned, easy done, easy planned from the bottom up.
-  Season bands shade the volume and load charts behind the bars, with a faint
-  dotted vertical line and a quiet label at each visible band start, and the
-  dates in the hover. Running time reads in
+  Season bands shade the volume, time and load charts behind the bars, with a
+  faint dotted vertical line and a vertical label at each visible band start,
+  and the dates in the hover. Running time reads in
   hours on the left; the hard-running averages sit on a
   right-hand axis in minutes per week that mirrors the hour ticks (2 h =
   120 min), so the lines and bars keep one vertical scale. The total, hard
@@ -187,10 +187,12 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   the measured activity is the fallback and is italicised with a note.
   Results and PBs link to per-race pages with splits and execution details;
   marathon results also link to their build page.
-- `builds.html` (Builds) — the marathon-build comparison table (the 18 weeks
+- `builds.html` (Builds) — a sticky Comparison / Mileage / Time / Fast index
+  and a Mileage / Time / Fast / All switch. The comparison table (the 18 weeks
   before each marathon side by side, newest and planned builds first, 10 rows
-  before the `Show all` toggle), plus
-  cumulative mileage, time and Z3+Z4 plots with a line per build; planned
+  before the `Show all` toggle) sits above
+  cumulative mileage, time and Z3+Z4 plots with a line per build, one plot at
+  a time by default; the visible plot resizes when shown. Planned
   weeks are dashed open markers, the current week adds its remaining plan
   (today until logged), and newer build lines draw on top while the legend
   stays newest-first. Every build column links to `build/<date>.html`, which

@@ -188,6 +188,7 @@ class PeriodBandTests(unittest.TestCase):
         )
         self.assertIn('"text":"Base"', html)
         self.assertIn('"name":"period-label"', html)
+        self.assertIn('"textangle":-90', html)
 
     def test_one_day_period_is_a_thin_band_and_others_are_filtered(self):
         data = [(date(2026, 1, 5), 30.0)]
@@ -246,6 +247,7 @@ class PeriodBandTests(unittest.TestCase):
         self.assertEqual(1, len(bands))
         self.assertIn("Marathon build:", bands[0]["text"])
         self.assertIn('"text":"Marathon build"', html)
+        self.assertIn('"textangle":-90', html)
         marker = next(
             shape
             for shape in plotly_layout(html).get("shapes", [])
@@ -866,6 +868,30 @@ class TimeChartTests(unittest.TestCase):
 
             self.assertEqual(str(output), result)
             self.assertTrue(output.exists())
+
+    def test_time_chart_shades_seasons_and_labels_them_vertically(self):
+        weeks = [TimeZoneWeek(D, [1800, 1800, 0, 0])]
+        periods = [
+            TrainingPeriod(
+                id="s",
+                kind="season",
+                label="Base",
+                start_date=D,
+                end_date=D + timedelta(days=20),
+            )
+        ]
+
+        html = plot_time(weeks, "", periods=periods, as_html=True)
+        bands = [
+            trace
+            for trace in plotly_data(html)
+            if trace.get("hoveron") == "fills"
+        ]
+
+        self.assertEqual(2, len(bands))
+        self.assertIn('"text":"Base"', html)
+        self.assertIn('"textangle":-90', html)
+        self.assertIn('"name":"period-label"', html)
 
     def test_current_week_plan_stacks_on_the_actual_time(self):
         week = date(2026, 1, 5)

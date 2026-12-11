@@ -213,6 +213,7 @@ def build_analysis_section(
             planned_time=planned_time,
             planned_zone_weeks=planned_zone_weeks,
             windows=windows,
+            periods=periods,
             as_html=True,
         )
         if any((activity.duration_s or 0) for activity in runs)
