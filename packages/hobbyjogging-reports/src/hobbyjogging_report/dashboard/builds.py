@@ -20,14 +20,18 @@ from ..builds_report import (
     session_rows,
     source_marathon_builds,
 )
-from ..charts import plot_build_comparison, plot_marathon_builds
+from ..charts import (
+    plot_build_comparison,
+    plot_build_zones,
+    plot_marathon_builds,
+)
 from ..html import TABLE_COLLAPSE_ROWS, esc, table
 from .paths import build_href
 
 
 @dataclass(frozen=True)
 class BuildCard:
-    """One build's chart, weekly table and key sessions."""
+    """One build's volume and zone charts, weekly table and key sessions."""
 
     title: str
     href: str
@@ -77,6 +81,7 @@ def _table(
 
 def _build_card(build: MarathonBuild) -> BuildCard:
     chart_html = plot_marathon_builds([build], "", as_html=True)
+    zone_html = plot_build_zones(build, "", as_html=True)
     headers, rows = build_week_table(build)
     sessions = session_rows(build)
     sessions_html = (
@@ -96,6 +101,8 @@ def _build_card(build: MarathonBuild) -> BuildCard:
         href=build_card_href(build),
         body_html=(
             chart_html
+            + '<h3>Weekly time by pace zone</h3>'
+            + zone_html
             + _table(
                 headers,
                 rows,

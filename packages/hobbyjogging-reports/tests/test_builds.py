@@ -9,6 +9,7 @@ from hobbyjogging_report.analysis import (
     build_volume_series,
     marathon_builds,
     week_start,
+    weekly_time_by_zone,
 )
 from hobbyjogging_report.builds_report import (
     build_week_table,
@@ -152,7 +153,53 @@ class MarathonBuildTests(unittest.TestCase):
         self.assertEqual(18.0, weeks["T-1"].distance_km)
         self.assertEqual(6000, weeks["T-1"].time_s)
         self.assertEqual(2100, weeks["T-1"].fast_s)
+        self.assertEqual(
+            [2400.0, 1500.0, 1800.0, 300.0],
+            weeks["T-1"].zone_times,
+        )
         self.assertEqual(1, weeks["T-1"].quality)
+        self.assertIsNotNone(weeks["T-1"].ewma_7)
+        self.assertIsNotNone(weeks["T-1"].ewma_42)
+        self.assertIsNotNone(weeks["T-1"].ewma_182)
+
+    def test_build_zone_seconds_match_the_analysis_weekly_totals(self):
+        previous = RACE_DAY - timedelta(days=8)
+        activities = [
+            run(
+                id="easy",
+                date=previous,
+                distance_m=10000,
+                duration_s=3600,
+                pace_zone_times=[1800, 1200, 600, 0],
+                workout_targets=["base"],
+            ),
+            run(
+                id="quality",
+                date=previous + timedelta(days=1),
+                distance_m=8000,
+                duration_s=2400,
+                pace_zone_times=[600, 300, 1200, 300],
+                workout_methods=["intervals"],
+                workout_targets=["vo2max"],
+            ),
+        ]
+
+        builds = marathon_builds(
+            activities,
+            [marathon_result()],
+            [],
+            TODAY,
+        )
+        week = {week.label: week for week in builds[0].weeks}["T-1"]
+        analysis = weekly_time_by_zone(
+            activities,
+            week.week_start,
+            week.week_start + timedelta(days=6),
+            zone_count=4,
+        )
+
+        self.assertEqual(analysis[0].zones, week.zone_times)
+        self.assertEqual(sum(analysis[0].zones[2:4]), week.fast_s)
 
     def test_a_future_week_with_a_plan_shows_planned_values(self):
         planned_day = date(2026, 12, 7)
@@ -197,6 +244,10 @@ class MarathonBuildTests(unittest.TestCase):
         self.assertEqual(15.0, week.planned_distance_km)
         self.assertEqual(4500, week.planned_time_s)
         self.assertEqual(1200, week.planned_fast_s)
+        self.assertEqual(
+            [600.0, 600.0, 900.0, 300.0],
+            week.planned_zone_times,
+        )
         self.assertEqual(1, week.planned_quality)
 
     def test_a_past_week_of_the_upcoming_build_shows_actual_values(self):

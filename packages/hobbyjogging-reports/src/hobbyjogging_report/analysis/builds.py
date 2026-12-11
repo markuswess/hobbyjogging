@@ -10,7 +10,8 @@ from hobbyjogging_core.classify import classify
 from hobbyjogging_core.model import Activity, Event
 
 from .common import RUN_TYPES, week_start
-from .zones import activity_fast_s
+from .load import distance_averages
+from .zones import normalized_zone_times
 from .planned import (
     match_planned_events,
     weekly_planned_distance,
@@ -33,6 +34,8 @@ class BuildWeek:
     calendar. ``planned`` marks a future week whose display uses the plan
     only; ``current`` marks the week in progress, where ``planned_*`` holds
     the remaining runs and the display adds them to the logged values.
+    ``zone_times``/``planned_zone_times`` hold the four pace zones, and the
+    ``ewma_*`` fields hold the full-history distance averages in km/week.
     """
 
     label: str
@@ -44,10 +47,15 @@ class BuildWeek:
     has_data: bool = False
     planned: bool = False
     current: bool = False
+    zone_times: list[float] = field(default_factory=list)
     planned_distance_km: float | None = None
     planned_time_s: float | None = None
     planned_fast_s: float | None = None
     planned_quality: int | None = None
+    planned_zone_times: list[float] | None = None
+    ewma_7: float | None = None
+    ewma_42: float | None = None
+    ewma_182: float | None = None
 
 
 @dataclass(frozen=True)
@@ -110,6 +118,18 @@ def _actual_weeks(
 
     for index, start in enumerate(week_starts):
         chunk = buckets[start]
+        zone_times = [0.0] * 4
+
+        for activity in chunk:
+            for zone_index, seconds in enumerate(
+                normalized_zone_times(
+                    activity,
+                    4,
+                    zone_config=zone_config,
+                )
+            ):
+                zone_times[zone_index] += seconds
+
         weeks.append(
             BuildWeek(
                 label=f"T-{len(week_starts) - 1 - index}",
@@ -120,14 +140,12 @@ def _actual_weeks(
                 time_s=sum(
                     activity.duration_s or 0 for activity in chunk
                 ),
-                fast_s=sum(
-                    activity_fast_s(activity, zone_config=zone_config)
-                    for activity in chunk
-                ),
+                fast_s=sum(zone_times[2:4]),
                 quality=sum(
                     1 for activity in chunk if _quality_session(activity)
                 ),
                 has_data=bool(chunk),
+                zone_times=zone_times,
             )
         )
 
@@ -142,18 +160,23 @@ def _planned_maps(
     dict[date, float],
     dict[date, float],
     dict[date, float],
+    dict[date, list[float]],
     dict[date, int],
 ]:
     distance = dict(weekly_planned_distance(events, first, last))
     time = dict(weekly_planned_time(events, first, last))
-    zones = {
-        week.week: sum(week.zones[2:4])
+    zone_times = {
+        week.week: list(week.zones)
         for week in weekly_planned_time_by_zone(
             events,
             first,
             last,
             kind="pace",
         )
+    }
+    zones = {
+        week: sum(values[2:4])
+        for week, values in zone_times.items()
     }
     quality: dict[date, int] = defaultdict(int)
 
@@ -165,7 +188,7 @@ def _planned_maps(
         ):
             quality[week_start(event.date)] += 1
 
-    return distance, time, zones, quality
+    return distance, time, zones, zone_times, quality
 
 
 def _with_plan(
@@ -179,13 +202,17 @@ def _with_plan(
     Today still belongs to the remaining plan unless an activity already
     matches the planned session.
     """
-    distance, time, zones, quality = _planned_maps(
+    distance, time, zones, zone_times, quality = _planned_maps(
         events,
         weeks[0].week_start,
         weeks[-1].week_start + timedelta(days=6),
     )
     planned_weeks = (
-        set(distance) | set(time) | set(zones) | set(quality)
+        set(distance)
+        | set(time)
+        | set(zones)
+        | set(zone_times)
+        | set(quality)
     )
     current_week = week_start(today)
     current_events = [
@@ -200,13 +227,17 @@ def _with_plan(
         if event.date > today
         or (event.date == today and event.id not in matched)
     ]
-    c_distance, c_time, c_zones, c_quality = _planned_maps(
+    c_distance, c_time, c_zones, c_zone_times, c_quality = _planned_maps(
         remaining,
         current_week,
         current_week + timedelta(days=6),
     )
     current_planned = (
-        set(c_distance) | set(c_time) | set(c_zones) | set(c_quality)
+        set(c_distance)
+        | set(c_time)
+        | set(c_zones)
+        | set(c_zone_times)
+        | set(c_quality)
     )
 
     def _replace(week: BuildWeek) -> BuildWeek:
@@ -218,6 +249,7 @@ def _with_plan(
                 planned_time_s=time.get(week.week_start),
                 planned_fast_s=zones.get(week.week_start),
                 planned_quality=quality.get(week.week_start, 0),
+                planned_zone_times=zone_times.get(week.week_start),
             )
 
         if week.week_start == current_week and current_week in current_planned:
@@ -228,11 +260,65 @@ def _with_plan(
                 planned_time_s=c_time.get(week.week_start),
                 planned_fast_s=c_zones.get(week.week_start),
                 planned_quality=c_quality.get(week.week_start, 0),
+                planned_zone_times=c_zone_times.get(week.week_start),
             )
 
         return week
 
     return [_replace(week) for week in weeks]
+
+
+def _with_averages(
+    builds: list[MarathonBuild],
+    activities: list[Activity],
+    events: list[Event],
+    today: date,
+) -> list[MarathonBuild]:
+    """Attach the full-history distance EWMAs at each build week start."""
+    if not builds:
+        return builds
+
+    starts = [
+        week.week_start
+        for build in builds
+        for week in build.weeks
+    ]
+    start = min(starts)
+    end = max(starts) + timedelta(days=6)
+    points = distance_averages(
+        activities,
+        start,
+        end,
+        events=events,
+        projected_end=end,
+        projection_start=today,
+        today=today,
+    )
+    by_day = {point.date: point for point in points}
+    result = []
+
+    for build in builds:
+        weeks = []
+
+        for week in build.weeks:
+            point = by_day.get(week.week_start)
+
+            if point is None:
+                weeks.append(week)
+                continue
+
+            weeks.append(
+                replace(
+                    week,
+                    ewma_7=point.fatigue * 7,
+                    ewma_42=point.fitness * 7,
+                    ewma_182=point.base * 7,
+                )
+            )
+
+        result.append(replace(build, weeks=weeks))
+
+    return result
 
 
 def _key_sessions(
@@ -536,4 +622,4 @@ def marathon_builds(
             )
         )
 
-    return builds
+    return _with_averages(builds, activities, events, today)

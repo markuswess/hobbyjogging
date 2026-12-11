@@ -21,6 +21,7 @@ from hobbyjogging_report.charts import (
     plot_compare_vo2max,
     plot_devices,
     plot_build_comparison,
+    plot_build_zones,
     plot_load,
     plot_marathon_builds,
     plot_pace_hr,
@@ -761,6 +762,96 @@ class VolumeChartTests(unittest.TestCase):
         self.assertIn('"y":[10.0]', html)
         self.assertIn('"y":[8.0,42.195]', html)
         self.assertIn('"base":[10.0,0.0]', html)
+
+    def test_marathon_build_chart_draws_distance_ewmas(self):
+        build = MarathonBuild(
+            name="Autumn",
+            date=date(2026, 10, 4),
+            result_s=12000,
+            planned=False,
+            weeks=[
+                BuildWeek(
+                    "T-1",
+                    date(2026, 9, 21),
+                    distance_km=30.0,
+                    has_data=True,
+                    ewma_7=25.0,
+                    ewma_42=28.0,
+                    ewma_182=30.0,
+                ),
+                BuildWeek(
+                    "T-0",
+                    date(2026, 9, 28),
+                    distance_km=42.0,
+                    has_data=True,
+                    ewma_7=27.0,
+                    ewma_42=29.0,
+                    ewma_182=31.0,
+                ),
+            ],
+        )
+
+        html = plot_marathon_builds([build], "", as_html=True)
+
+        for days in (7, 42, 182):
+            self.assertIn(f'"name":"{days}d avg (weekly)"', html)
+        self.assertIn('"y":[25.0,27.0]', html)
+        self.assertIn('"y":[28.0,29.0]', html)
+        self.assertIn('"y":[30.0,31.0]', html)
+
+    def test_build_zone_chart_uses_actual_and_planned_zones(self):
+        build = MarathonBuild(
+            name="Autumn",
+            date=date(2026, 10, 4),
+            result_s=12000,
+            planned=False,
+            weeks=[
+                BuildWeek(
+                    "T-1",
+                    date(2026, 9, 21),
+                    time_s=3600,
+                    has_data=True,
+                    zone_times=[1200, 900, 900, 600],
+                ),
+                BuildWeek(
+                    "T-0",
+                    date(2026, 9, 28),
+                    current=True,
+                    planned_time_s=1800,
+                    planned_zone_times=[600, 600, 600, 0],
+                ),
+            ],
+        )
+
+        html = plot_build_zones(build, "", as_html=True)
+
+        self.assertIn("Plotly.newPlot", html)
+        self.assertIn('"name":"Z1"', html)
+        self.assertIn('"name":"Z2"', html)
+        self.assertIn('"name":"Z3"', html)
+        self.assertIn('"name":"Z4"', html)
+        self.assertIn("planned zones", html)
+
+    def test_build_zone_chart_handles_a_zone_less_build(self):
+        build = MarathonBuild(
+            name="Autumn",
+            date=date(2026, 10, 4),
+            result_s=12000,
+            planned=False,
+            weeks=[
+                BuildWeek(
+                    "T-0",
+                    date(2026, 9, 28),
+                    time_s=3600,
+                    has_data=True,
+                ),
+            ],
+        )
+
+        html = plot_build_zones(build, "", as_html=True)
+
+        self.assertIn("No pace-zone data for this build.", html)
+        self.assertNotIn("Plotly.newPlot", html)
 
     def test_marathon_builds_chart_rejects_no_builds(self):
         with tempfile.TemporaryDirectory() as tmp:

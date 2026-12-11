@@ -883,6 +883,10 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("← Marathon builds", build)
             self.assertIn("Key sessions", build)
             self.assertIn("<th>Week</th>", build)
+            self.assertIn("Weekly time by pace zone", build)
+            self.assertIn("182d avg (weekly)", build)
+            self.assertIn("42d avg (weekly)", build)
+            self.assertIn("7d avg (weekly)", build)
             self.assertIn("Plotly.newPlot", build)
 
             race = (target / "race" / "race1.html").read_text()

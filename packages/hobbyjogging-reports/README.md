@@ -206,11 +206,14 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   weeks are dashed open markers, the current week adds its remaining plan
   (today until logged), and newer build lines draw on top while the legend
   stays newest-first. Every build column links to `build/<date>.html`, which
-  carries that build's weekly chart, its actual-versus-planned week table and
+  carries that build's weekly volume chart with 7/42/182-day distance EWMAs,
+  a weekly time-by-zone chart, its actual-versus-planned week table and
   its key long-run and quality sessions (both tables 10 rows before the
   toggle). `reports.sh marathon-builds` renders
   the overview table, `reports.sh marathon-build DATE` one build, and
-  `./charts.sh builds` the comparison (`--metric time|fast`, `--build DATE`).
+  `./charts.sh builds` the comparison (`--metric time|fast`, `--build DATE`);
+  `./charts.sh volume` and `./charts.sh time` over the same build weeks
+  reproduce the EWMAs and zone stacks.
 - `gear.html` (Gear) — gear mileage bars in one panel per category (shoes,
   bikes, other) with its own km axis, target markers and faded retired
   bars, one table

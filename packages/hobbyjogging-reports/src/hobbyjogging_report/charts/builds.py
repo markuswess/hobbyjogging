@@ -11,7 +11,10 @@ from ..analysis import (
     build_metric_series,
 )
 from ..builds_report import build_title, recent_first
+from ..model import TimeZoneWeek
+from ..style import LINE_STYLES, LINE_WIDTHS
 from .common import (
+    AVERAGE_COLORS,
     COMPARE_COLORS,
     VOLUME_BAR_COLOR,
     _base_layout,
@@ -21,6 +24,7 @@ from .common import (
     _render,
     _require_data,
 )
+from .time import plot_time
 
 BUILD_METRICS = {
     "volume": ("cumulative km", "Cumulative mileage by build"),
@@ -131,7 +135,7 @@ def plot_marathon_builds(
     title: str = "Marathon build",
     as_html: bool = False,
 ) -> str:
-    """One panel per build, actual weekly km against the planned weeks."""
+    """One panel per build: weekly km bars, plan and distance EWMAs."""
     _require_data(*(build.weeks for build in builds))
     figure = make_subplots(
         rows=len(builds),
@@ -192,6 +196,44 @@ def plot_marathon_builds(
                 col=1,
             )
 
+        for attribute, days, color in (
+            ("ewma_182", 182, AVERAGE_COLORS["base"]),
+            ("ewma_42", 42, AVERAGE_COLORS["fitness"]),
+            ("ewma_7", 7, AVERAGE_COLORS["fatigue"]),
+        ):
+            xs = []
+            ys = []
+
+            for week in build.weeks:
+                value = getattr(week, attribute)
+
+                if value is None:
+                    continue
+
+                xs.append(week.label)
+                ys.append(value)
+
+            if not ys:
+                continue
+
+            figure.add_trace(
+                go.Scatter(
+                    x=xs,
+                    y=ys,
+                    mode="lines",
+                    name=f"{days}d avg (weekly)",
+                    showlegend=row == 1,
+                    line={
+                        "color": color,
+                        "width": LINE_WIDTHS[days],
+                        "dash": LINE_STYLES[days],
+                    },
+                    hovertemplate="%{x}: %{y:.1f} km<extra></extra>",
+                ),
+                row=row,
+                col=1,
+            )
+
     height = max(420, 300 * len(builds) + 160)
     _base_layout(
         figure,
@@ -199,7 +241,13 @@ def plot_marathon_builds(
         xlabel="week to race",
         ylabel="km / week",
     )
-    figure.update_layout(height=height)
+    legend = _legend_below()
+    legend["y"] = -0.15
+    figure.update_layout(
+        height=height + 20,
+        margin={"l": 60, "r": 30, "t": 60, "b": 140},
+        legend=legend,
+    )
     _crosshair(figure)
 
     return _render(
@@ -208,4 +256,57 @@ def plot_marathon_builds(
         as_html=as_html,
         width=1500,
         height=height,
+    )
+
+
+def plot_build_zones(
+    build: MarathonBuild,
+    output: str,
+    *,
+    as_html: bool = False,
+) -> str:
+    """Weekly time in pace zones for one build, actual plus planned weeks."""
+    actual = []
+    planned = []
+
+    for week in build.weeks:
+        zones = list(week.zone_times)
+
+        if week.has_data and any(zones):
+            actual.append(
+                TimeZoneWeek(
+                    week=week.week_start,
+                    zones=zones,
+                    unzoned=max(week.time_s - sum(zones), 0.0),
+                )
+            )
+
+        planned_zones = week.planned_zone_times
+
+        if (
+            (week.planned or week.current)
+            and planned_zones
+            and any(planned_zones)
+        ):
+            planned.append(
+                TimeZoneWeek(
+                    week=week.week_start,
+                    zones=list(planned_zones),
+                    unzoned=max(
+                        (week.planned_time_s or 0.0)
+                        - sum(planned_zones),
+                        0.0,
+                    ),
+                )
+            )
+
+    if not actual:
+        return '<p class="muted">No pace-zone data for this build.</p>'
+
+    return plot_time(
+        actual,
+        output,
+        planned_zone_weeks=planned,
+        title="",
+        as_html=as_html,
     )

@@ -5,11 +5,16 @@ Updated 2026-12-11.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 25 builds every activity page with a cache, and 26 adds
-the zone-time and EWMA plots to the build pages. Route grouping and the
-platform-actions checklist moved to the lab queue (2026-12-11).
+14 is an open idea; 25 builds every activity page with a cache. Route
+grouping and the platform-actions checklist moved to the lab queue
+(2026-12-11).
 
 ## Done
+
+- **Build page zones and EWMAs.** Every build page now has a weekly
+  time-by-zone chart and 7/42/182-day distance EWMA lines on the volume
+  chart. The zone stacks match the Analysis weekly totals, and a zone-less
+  build still renders the volume chart with a short note.
 
 - **Compare pace/HR legend groups.** A year in the Compare pace-vs-heart-rate
   legend now toggles its points, dashed efficiency line and halo together;
@@ -909,9 +914,9 @@ primary/secondary role, so the item page names the other gear; exposing
 Numbers are stable identifiers and are not reused:
 `docs/ARCHITECTURE.md` and the import queue point at "reports item 15", so a
 finished item leaves its number empty instead of shifting every later
-pointer. Items 1, 2, 4, 5, 6, 13, 15, 16, 17, 18, 19, 21, 22, 23 and 24 are
-such gaps (6: the social-text policy is settled in `AGENTS.md` — social-only
-unless a source target promotes it).
+pointer. Items 1, 2, 4, 5, 6, 13, 15, 16, 17, 18, 19, 21, 22, 23, 24 and
+26 are such gaps (6: the social-text policy is settled in `AGENTS.md` —
+social-only unless a source target promotes it).
 
 3. **Wellness extras.** The columns are exposed on `WellnessDay` (schema v19:
    weight, sleep score and quality, SpO2, steps, floors, CTL/ATL; readiness
@@ -1043,21 +1048,6 @@ unless a source target promotes it).
     - **Measure**: record the full and incremental build times and the cache
       size on the real DB; the cache is gitignored/private.
 
-26. **Zone-time and EWMA plots on each marathon build page.** The single
-    build page (`build_page` / `BuildCard`) carries only the weekly volume
-    chart. Add:
-    - a second weekly chart with time in pace zones (stacked, the same zone
-      colours as the Analysis time chart), with the current and planned weeks
-      marked like the volume chart;
-    - the 7/42/182-day distance EWMAs on the volume chart, sampled at each
-      build week and labelled by the `T-…` axis (or the Analysis volume chart
-      restricted to the build window), keeping the weekly bars and the plan.
-    - **Parity**: the same data in the CLI build report or chart; a build
-      without zones still renders the volume chart.
-    - **Tests**: the page has both charts; the zone stacks match the Analysis
-      weekly numbers for the build weeks; the three EWMAs are present; the
-      current/planned weeks; a zone-less build; CLI and dashboard agree.
-
 ## Tests and docs
 
 Covered now:
@@ -1161,7 +1151,8 @@ Covered now:
   counted until it is logged, newest-first columns, their hours conversion,
   the clickable build columns and
   detail pages, the actual-vs-planned week table, the four-column legend wrap
-  for many builds, and the report/tab sharing
+  for many builds, the build page's zone chart, distance EWMAs and zone-less
+  fallback, and the report/tab sharing
   the same cell;
 - social links: title plus link only, description-only fallback, a URL-only
   link, and an empty row skipped;
