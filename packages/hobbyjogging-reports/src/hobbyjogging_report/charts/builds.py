@@ -17,6 +17,7 @@ from .common import (
     _base_layout,
     _crosshair,
     _fade,
+    _legend_below,
     _render,
     _require_data,
 )
@@ -50,6 +51,8 @@ def plot_build_comparison(
     ylabel, default_title = BUILD_METRICS[metric]
     labels = [week.label for week in builds[0].weeks]
     figure = go.Figure()
+    columns = min(max(len(builds), 1), 4)
+    legend_rows = (len(builds) + columns - 1) // columns
 
     # Oldest first so the newest line draws on top; the colour and legend
     # order stay newest-first.
@@ -99,6 +102,16 @@ def plot_build_comparison(
         title=title or default_title,
         xlabel="week to race",
         ylabel=ylabel,
+    )
+    figure.update_layout(
+        legend=_legend_below(font_size=10, columns=columns),
+        height=700 + max(0, legend_rows - 2) * 18,
+        margin={
+            "l": 60,
+            "r": 30,
+            "t": 60,
+            "b": 70 + legend_rows * 20,
+        },
     )
     _crosshair(figure)
 
@@ -180,13 +193,13 @@ def plot_marathon_builds(
             )
 
     height = max(420, 300 * len(builds) + 160)
-    figure.update_layout(height=height)
     _base_layout(
         figure,
         title=title,
         xlabel="week to race",
         ylabel="km / week",
     )
+    figure.update_layout(height=height)
     _crosshair(figure)
 
     return _render(

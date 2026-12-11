@@ -2,6 +2,7 @@ import json
 import math
 import tempfile
 import unittest
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -644,6 +645,9 @@ class VolumeChartTests(unittest.TestCase):
         self.assertIn('"symbol":"circle-open"', html)
         self.assertIn('"categoryorder":"array"', html)
         self.assertIn("Cumulative mileage by build", html)
+        self.assertIn('"entrywidth":0.5', html)
+        self.assertIn('"entrywidthmode":"fraction"', html)
+        self.assertIn('"b":90', html)
         # Older lines draw first so the newer ones stay on top; the legend
         # keeps the newest build first.
         self.assertLess(
@@ -665,6 +669,23 @@ class VolumeChartTests(unittest.TestCase):
             },
             ranks,
         )
+
+    def test_build_legend_wraps_to_four_columns_when_needed(self):
+        base = self._comparison_builds()
+        builds = [
+            replace(
+                base[index % 2],
+                name=f"Build {index}",
+                date=date(2026, 1, 1) + timedelta(days=30 * index),
+            )
+            for index in range(5)
+        ]
+
+        html = plot_build_comparison(builds, "", as_html=True)
+
+        self.assertIn('"entrywidth":0.25', html)
+        self.assertIn('"entrywidthmode":"fraction"', html)
+        self.assertIn('"b":110', html)
 
     def test_build_comparison_converts_time_to_hours(self):
         html = plot_build_comparison(

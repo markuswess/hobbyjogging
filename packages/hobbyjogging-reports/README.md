@@ -194,7 +194,9 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   before each marathon side by side, newest and planned builds first, 10 rows
   before the `Show all` toggle) sits above
   cumulative mileage, time and Z3+Z4 plots with a line per build, one plot at
-  a time by default; the visible plot resizes when shown. Planned
+  a time by default; the visible plot resizes when shown. The build legend
+  wraps into up to four columns below the plot, with the bottom margin sized
+  for it, so many builds no longer cover the chart. Planned
   weeks are dashed open markers, the current week adds its remaining plan
   (today until logged), and newer build lines draw on top while the legend
   stays newest-first. Every build column links to `build/<date>.html`, which

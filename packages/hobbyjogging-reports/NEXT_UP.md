@@ -10,6 +10,11 @@ with a cache, and 26 adds the zone-time and EWMA plots to the build pages.
 
 ## Done
 
+- **Build legend wrap.** The build comparison charts put their legend in up
+  to four columns below the plot and grow the bottom margin with the rows, so
+  many builds no longer overlap the chart. The per-build chart keeps its
+  computed height.
+
 - **Compare Z3+Z4 share.** The Compare switch adds a “Z3+Z4 %” view: the
   smoothed Z3+Z4 hours divided by the smoothed total running hours, with its
   own page-index link and the same panel resize.
@@ -1177,7 +1182,8 @@ Covered now:
   point), the current week's remaining plan in the table and plots with today
   counted until it is logged, newest-first columns, their hours conversion,
   the clickable build columns and
-  detail pages, the actual-vs-planned week table, and the report/tab sharing
+  detail pages, the actual-vs-planned week table, the four-column legend wrap
+  for many builds, and the report/tab sharing
   the same cell;
 - social links: title plus link only, description-only fallback, a URL-only
   link, and an empty row skipped;
