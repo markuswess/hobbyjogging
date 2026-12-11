@@ -16,13 +16,13 @@ with a cache, and 26 adds the zone-time and EWMA plots to the build pages.
   computed height.
 
 - **Compare Z3+Z4 share.** The Compare switch adds a “Z3+Z4 %” view: the
-  smoothed Z3+Z4 hours divided by the smoothed total running hours, with its
-  own page-index link and the same panel resize.
+  smoothed Z3+Z4 hours divided by the smoothed total running hours, with the
+  same panel resize. The page index now points at the whole switcher as
+  “Comparison charts” instead of listing each plot.
 
 - **Builds submenu and plot switch.** Builds now has a sticky Comparison /
-  Mileage / Time / Fast index and a Mileage / Time / Fast / All switch. Only
-  the chosen plot is visible, and it resizes when shown; the page-index links
-  switch the view too.
+  Build charts index and a Mileage / Time / Fast / All switch. Only
+  the chosen plot is visible, and it resizes when shown.
 
 - **Season bands on time.** The running-time chart now shades seasons across
   its time, share and zone panels; the volume and load charts keep theirs.
@@ -1114,10 +1114,10 @@ Covered now:
   and shares, and the Recovery link landing on that card;
 - dashboard interaction: glance links, dates and progress bars, the folded
   weekly averages, the Activities search/sport/status filters, the Compare
-  chart switcher (year EWMA charts only, including the Z3+Z4 share, with the
-  page-index sync and a resize of the newly visible chart; threshold and
-  pace/HR stay below it), and
-  the Builds plot switch with its Comparison/Mileage/Time/Fast index;
+  chart switcher (year EWMA charts only, including the Z3+Z4 share; the page
+  index points at the whole switcher and the newly visible chart resizes;
+  threshold and pace/HR stay below it), and
+  the Builds plot switch with its Comparison / Build charts index;
 - season bands on the volume, time and load charts, with vertical labels on
   the band starts;
 - NSA subT tables showing five rows before the toggle, behind a folded

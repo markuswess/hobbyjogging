@@ -347,6 +347,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   clip-path: inset(50%);
   overflow: hidden;
 }
+.view-switcher { scroll-margin-top: calc(var(--header-height, 50px) + 56px); }
 .view-switcher > label {
   display: inline-block;
   margin: 0 6px 10px 0;

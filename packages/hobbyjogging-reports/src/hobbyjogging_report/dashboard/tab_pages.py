@@ -27,15 +27,6 @@ COMPARE_VIEW_JS = """
 (function () {
   "use strict";
 
-  var map = {
-    "#compare-volume": "compare-view-volume",
-    "#compare-time": "compare-view-time",
-    "#compare-fast": "compare-view-fast",
-    "#compare-fast-share": "compare-view-fast-share",
-    "#compare-efficiency": "compare-view-efficiency",
-    "#compare-vo2max": "compare-view-vo2max"
-  };
-
   var frame = null;
 
   function resizeVisible() {
@@ -67,17 +58,6 @@ COMPARE_VIEW_JS = """
 
   document.querySelectorAll(".compare-switcher input").forEach(function (input) {
     input.addEventListener("change", scheduleResize);
-  });
-
-  document.querySelectorAll(".page-toc a").forEach(function (link) {
-    link.addEventListener("click", function () {
-      var radio = document.getElementById(map[link.getAttribute("href")]);
-
-      if (radio) {
-        radio.checked = true;
-        scheduleResize();
-      }
-    });
   });
 })();
 """
@@ -281,7 +261,7 @@ def compare_page(
         ("vo2max", "VO2max", section.vo2max_html),
     )
     switcher = (
-        '<div class="compare-switcher view-switcher">'
+        '<div class="compare-switcher view-switcher" id="compare-charts">'
         + view_radio("compare-view", "all", "All")
         + "".join(
             view_radio(
@@ -308,12 +288,7 @@ def compare_page(
     )
     body = (
         section_index((
-            ("compare-volume", "Volume"),
-            ("compare-time", "Time"),
-            ("compare-fast", "Z3+Z4"),
-            ("compare-fast-share", "Z3+Z4 %"),
-            ("compare-efficiency", "Efficiency"),
-            ("compare-vo2max", "VO2max"),
+            ("compare-charts", "Comparison charts"),
             ("compare-threshold", "Threshold"),
             ("compare-pace-hr", "Pace vs HR"),
             ("compare-years", "Year table"),

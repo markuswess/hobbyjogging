@@ -662,12 +662,6 @@ BUILDS_VIEW_JS = """
 (function () {
   "use strict";
 
-  var map = {
-    "#builds-mileage": "builds-view-mileage",
-    "#builds-time": "builds-view-time",
-    "#builds-fast": "builds-view-fast"
-  };
-
   var frame = null;
 
   function resizeVisible() {
@@ -700,17 +694,6 @@ BUILDS_VIEW_JS = """
   document.querySelectorAll(".builds-switcher input").forEach(function (input) {
     input.addEventListener("change", scheduleResize);
   });
-
-  document.querySelectorAll(".page-toc a").forEach(function (link) {
-    link.addEventListener("click", function () {
-      var radio = document.getElementById(map[link.getAttribute("href")]);
-
-      if (radio) {
-        radio.checked = true;
-        scheduleResize();
-      }
-    });
-  });
 })();
 """
 
@@ -732,16 +715,14 @@ def builds_page(
     body = (
         section_index((
             ("builds-comparison", "Comparison"),
-            ("builds-mileage", "Mileage"),
-            ("builds-time", "Time"),
-            ("builds-fast", "Fast"),
+            ("builds-charts", "Build charts"),
         ))
         + card(
             "Comparison",
             section.summary_html,
             anchor="builds-comparison",
         )
-        + '<div class="builds-switcher view-switcher">'
+        + '<div class="builds-switcher view-switcher" id="builds-charts">'
         + view_radio(
             "builds-view",
             "mileage",

@@ -142,7 +142,8 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   with dashed projected volume/time/Z3+Z4 lines that follow actual values
   through today and then the plan, plus the Garmin running VO2max line plot
   with one raw value per activity. Switching panels resizes the newly shown
-  chart to the card width. The threshold chart (LTHR, max HR, the
+  chart to the card width, and the page index treats the whole switch as one
+  “Comparison charts” target. The threshold chart (LTHR, max HR, the
   threshold-pace steps and actual plus execution-adjusted race paces and
   their 60 min equivalents) and the pace-vs-heart-rate scatter coloured by
   year with weather in its hover and one dashed steady-efficiency line per
@@ -189,7 +190,7 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   the measured activity is the fallback and is italicised with a note.
   Results and PBs link to per-race pages with splits and execution details;
   marathon results also link to their build page.
-- `builds.html` (Builds) — a sticky Comparison / Mileage / Time / Fast index
+- `builds.html` (Builds) — a sticky Comparison / Build charts index
   and a Mileage / Time / Fast / All switch. The comparison table (the 18 weeks
   before each marathon side by side, newest and planned builds first, 10 rows
   before the `Show all` toggle) sits above
