@@ -374,13 +374,6 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 #compare-view-fast:checked ~ .compare-charts .compare-fast { display: block; }
 #compare-view-efficiency:checked ~ .compare-charts .compare-efficiency { display: block; }
 #compare-view-vo2max:checked ~ .compare-charts .compare-vo2max { display: block; }
-.analysis-charts .analysis-panel { display: none; }
-#analysis-view-training:checked ~ .analysis-charts .analysis-training {
-  display: block;
-}
-#analysis-view-trends:checked ~ .analysis-charts .analysis-trends {
-  display: block;
-}
 @media print {
   :root[data-theme="dark"] {
     color-scheme: light;

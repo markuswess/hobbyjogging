@@ -17,13 +17,13 @@ with a cache, and 26 adds the zone-time and EWMA plots to the build pages.
   legends reflow to two columns. Checked at 390 px across Overview, Analysis
   and Activities.
 
-- **Analysis Training/Trends switch.** Analysis opens on Training (volume,
-  time by zone, load/RPE); a CSS-only switch shows Trends (pace/HR, VO2max,
-  streaks, elevation). The page index keeps every link and switches the
-  matching view before scrolling.
+- **Analysis one list again.** The Training/Trends switch is gone; Analysis is
+  one long list of volume, time by zone, load/RPE, pace/HR, VO2max and
+  streaks. The elevation/routes card is off the dashboard for now; the
+  matching CLI report is unchanged.
 
 - **Dashboard readability pass 14.** The weekly comparison, marathon-builds,
-  gear-coverage, route-difficulty and Data Health coverage tables preview 10
+  gear-coverage and Data Health coverage tables preview 10
   rows before the same toggle. Wide tables freeze their first column while
   scrolling sideways. The sticky page index marks the section in view and
   adds a “Top” link. The NSA subT report folds behind a summary, and Data
@@ -1091,13 +1091,13 @@ Covered now:
 - Data Health wellness coverage: wellness, resting-HR and weight day counts
   and shares, and the Recovery link landing on that card;
 - dashboard interaction: glance links, dates and progress bars, the folded
-  weekly averages, the Activities search/sport/status filters, the Analysis
-  Training/Trends switch, and the Compare chart switcher (year EWMA charts
-  only, with the page-index sync; threshold and pace/HR stay below it);
+  weekly averages, the Activities search/sport/status filters, and the Compare
+  chart switcher (year EWMA charts only, with the page-index sync; threshold
+  and pace/HR stay below it);
 - NSA subT tables showing five rows before the toggle, behind a folded
   report;
 - the 10-row preview on race results, personal bests, gear, the weekly
-  comparison, builds, routes and Data Health coverage, and the frozen first
+  comparison, builds and Data Health coverage, and the frozen first
   table column;
 - the accessibility baseline (skip link, `aria-current`, focus rings, card
   labels) and the header “More” menu with its active state;

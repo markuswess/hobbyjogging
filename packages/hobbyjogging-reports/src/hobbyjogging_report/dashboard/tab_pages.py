@@ -47,33 +47,6 @@ COMPARE_VIEW_JS = """
 """
 
 
-ANALYSIS_VIEW_JS = """
-(function () {
-  "use strict";
-
-  var map = {
-    "#analysis-volume": "analysis-view-training",
-    "#analysis-time": "analysis-view-training",
-    "#analysis-load": "analysis-view-training",
-    "#analysis-pace-hr": "analysis-view-trends",
-    "#analysis-vo2max": "analysis-view-trends",
-    "#analysis-streaks": "analysis-view-trends",
-    "#analysis-elevation": "analysis-view-trends"
-  };
-
-  document.querySelectorAll(".page-toc a").forEach(function (link) {
-    link.addEventListener("click", function () {
-      var radio = document.getElementById(map[link.getAttribute("href")]);
-
-      if (radio) {
-        radio.checked = true;
-      }
-    });
-  });
-})();
-"""
-
-
 def _view_radio(
     name: str,
     value: str,
@@ -382,9 +355,17 @@ def analysis_page(
     start: date,
     end: date,
 ) -> str:
-    """Render the analysis tab: a Training view and a Trends view."""
-    training = (
-        card(
+    """Render the analysis tab: one list of charts and tables."""
+    body = (
+        section_index((
+            ("analysis-volume", "Volume"),
+            ("analysis-time", "Time by zone"),
+            ("analysis-load", "Load and RPE"),
+            ("analysis-pace-hr", "Pace vs HR"),
+            ("analysis-vo2max", "VO2max"),
+            ("analysis-streaks", "Streaks"),
+        ))
+        + card(
             "Weekly running volume",
             section.volume_html,
             anchor="analysis-volume",
@@ -399,9 +380,7 @@ def analysis_page(
             section.load_html,
             anchor="analysis-load",
         )
-    )
-    trends = (
-        card(
+        + card(
             "Pace vs heart rate",
             section.pace_hr_html,
             anchor="analysis-pace-hr",
@@ -416,39 +395,6 @@ def analysis_page(
             section.streaks_html,
             anchor="analysis-streaks",
         )
-        + card(
-            "Elevation and routes",
-            section.elevation_html,
-            anchor="analysis-elevation",
-        )
-    )
-    body = (
-        section_index((
-            ("analysis-volume", "Volume"),
-            ("analysis-time", "Time by zone"),
-            ("analysis-load", "Load and RPE"),
-            ("analysis-pace-hr", "Pace vs HR"),
-            ("analysis-vo2max", "VO2max"),
-            ("analysis-streaks", "Streaks"),
-            ("analysis-elevation", "Elevation"),
-        ))
-        + '<div class="analysis-switcher view-switcher">'
-        + _view_radio(
-            "analysis-view",
-            "training",
-            "Training",
-            checked=True,
-        )
-        + _view_radio("analysis-view", "trends", "Trends")
-        + '<div class="analysis-charts">'
-        + '<div class="analysis-panel analysis-training">'
-        + training
-        + "</div>"
-        + '<div class="analysis-panel analysis-trends">'
-        + trends
-        + "</div>"
-        + "</div></div>"
-        + f"<script>{ANALYSIS_VIEW_JS}</script>"
     )
 
     return page(

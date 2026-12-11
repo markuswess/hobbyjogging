@@ -677,8 +677,6 @@ class DemoGeneratorTests(unittest.TestCase):
                     "Pace vs heart rate",
                     "VO2max methods",
                     "Running streaks",
-                    "Elevation and routes",
-                    "Riverside loop",
                 ),
                 "nsa.html": ("NSA", "subT"),
                 "compare.html": (

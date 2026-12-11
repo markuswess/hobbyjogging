@@ -89,17 +89,18 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   Long tables collapse behind a native checkbox toggle: the first 20 rows of
   the activities log and the review queue stay visible, while race results,
   personal bests, the gear and coverage tables, the weekly comparison, the
-  builds comparison, the route-difficulty table and the Data Health coverage
+  builds comparison and the Data Health coverage
   table show 10. The label says "Show all N rows", and every row remains in
   the HTML, so the links and the browser's find keep working. It is CSS only,
   with no JavaScript and no build option; the Markdown reports are unchanged.
-- `analysis.html` — a CSS-only **Training / Trends** switch. Training (the
-  default) holds the weekly volume, weekly time-by-pace-zone, and load/RPE
-  charts; Trends holds the pace-vs-heart-rate scatter with its two regression
-  halves and two dashed efficiency lines, the VO2max methods chart from 2023,
-  the running streaks and the elevation/routes card. The page index stays
-  complete and a link switches to its view. The charts cover the last two years
-  (`--analysis-days`, default 731). Runs with stored ambient weather carry the
+- `analysis.html` — one long list: the weekly volume, weekly
+  time-by-pace-zone, and load/RPE charts, then the pace-vs-heart-rate scatter
+  with its two regression halves and two dashed efficiency lines, the VO2max
+  methods chart from 2023, and the running streaks. The charts cover the last
+  two years
+  (`--analysis-days`, default 731). The elevation/routes card is not on the
+  dashboard for now; `reports.sh elevation` still prints its blocks. Runs with
+  stored ambient weather carry the
   temperature and wind in their hover and the chart notes how many runs have
   it and the range those cover. A row without an ambient temperature is not
   drawn, so the watch reading never becomes a weather point. While today
@@ -126,11 +127,7 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   read over the bars. The tab ends with a running-streaks card: the current
   streak (always a bold table row with `?` as its open end, after an ellipsis
   when it is below the top five), the run-day and streak totals, and the five
-  longest, numbered from the best, across all history. An elevation card
-  closes the tab: stored climb coverage, trail suggestions for runs at
-  least 40 m/km that are not `trail_run`, and run routes ranked by climb
-  per km (at least three measured sessions), across all history; the route
-  table shows 10 rows before the toggle.
+  longest, numbered from the best, across all history.
 - `nsa.html` (NSA) — the subT EWMA report (7/42/182-day pace, heart-rate,
   and efficiency EWMAs per category), the subT/LT1 chart, and the
   `subT Report` over the last year. The report sits behind a “subT report”

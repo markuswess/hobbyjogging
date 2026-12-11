@@ -678,13 +678,12 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("RPE 182d", analysis)
             self.assertIn("Pace vs heart rate", analysis)
             self.assertIn("Running streaks", analysis)
-            self.assertIn("Elevation and routes", analysis)
-            self.assertIn("Trail suggestions", analysis)
-            self.assertIn("Route difficulty", analysis)
-            self.assertIn("Old run", analysis)
-            self.assertIn("Riverside loop", analysis)
-            self.assertIn("220 m", analysis)
-            self.assertIn("across all history", analysis)
+            self.assertNotIn("Elevation and routes", analysis)
+            self.assertNotIn("analysis-elevation", analysis)
+            self.assertNotIn("Trail suggestions", analysis)
+            self.assertNotIn("Route difficulty", analysis)
+            self.assertNotIn("Riverside loop", analysis)
+            self.assertNotIn("220 m", analysis)
             self.assertIn("weather on 1 of", analysis)
             # The next 14 days' plan appears on the volume, time and load
             # charts, beyond the actual window.
@@ -700,18 +699,8 @@ class DashboardBuildTests(unittest.TestCase):
                 '<a class="toc-top" href="#main-content">Top</a>',
                 analysis,
             )
-            self.assertIn('class="analysis-switcher view-switcher"', analysis)
-            self.assertIn('id="analysis-view-training" checked', analysis)
-            self.assertIn('id="analysis-view-trends"', analysis)
-            self.assertIn(
-                'class="analysis-panel analysis-training"',
-                analysis,
-            )
-            self.assertIn(
-                'class="analysis-panel analysis-trends"',
-                analysis,
-            )
-            self.assertIn("analysis-view-trends", analysis)
+            self.assertNotIn('class="analysis-switcher', analysis)
+            self.assertNotIn("analysis-view", analysis)
             self.assertNotIn("subT and LT1 intervals", analysis)
             self.assertEqual(5, analysis.count("Plotly.newPlot"))
 
