@@ -93,6 +93,8 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   table show 10. The label says "Show all N rows", and every row remains in
   the HTML, so the links and the browser's find keep working. It is CSS only,
   with no JavaScript and no build option; the Markdown reports are unchanged.
+  The current week, month and year rows, the current build week and today's
+  activity rows are shaded and bold.
 - `analysis.html` — one long list: the weekly volume, weekly
   time-by-pace-zone, and load/RPE charts, then the pace-vs-heart-rate scatter
   with its two regression halves and two dashed efficiency lines, the VO2max

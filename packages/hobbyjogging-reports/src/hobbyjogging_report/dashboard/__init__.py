@@ -26,7 +26,7 @@ from ..command_support import activity_start, resting_hr_lookup
 from ..compare import compare_report
 from ..defaults import ANALYSIS_DAYS, NSA_DAYS, RACE_DAYS, RECOVERY_DAYS
 from ..format import format_event
-from ..html import collapse_tables, markdown_to_html
+from ..html import collapse_tables, mark_current_rows, markdown_to_html
 from ..model import AverageWindows
 from ..overview import overview_report
 from ..planned import match_planned_events
@@ -304,19 +304,21 @@ def build_dashboard(
         ),
         demote=1,
     )
-    weekly_html = collapse_tables(
-        markdown_to_html(
-            compare_report(
-                "weeks",
-                *weekly_compare_range(today),
-                source,
-                today=today,
-                include_review=include_review,
+    weekly_html = mark_current_rows(
+        collapse_tables(
+            markdown_to_html(
+                compare_report(
+                    "weeks",
+                    *weekly_compare_range(today),
+                    source,
+                    today=today,
+                    include_review=include_review,
+                ),
+                demote=1,
             ),
-            demote=1,
-        ),
-        prefix="weekly",
-        rows_visible=10,
+            prefix="weekly",
+            rows_visible=10,
+        )
     )
     mark("reports", phase)
 

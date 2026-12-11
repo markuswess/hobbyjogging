@@ -3,6 +3,7 @@ import unittest
 from hobbyjogging_report.html import (
     TABLE_COLLAPSE_ROWS,
     collapse_tables,
+    mark_current_rows,
     markdown_to_html,
     page,
     section_index,
@@ -115,6 +116,24 @@ class TableTests(unittest.TestCase):
         self.assertNotIn("extra-row", html)
         self.assertIn("Showing the first 3 of 6 columns.", html)
         self.assertIn("Show all 6 columns", html)
+
+    def test_current_rows_are_marked(self):
+        html = table(
+            ["Period", "N"],
+            [["Jan", "1"], ["Feb (current)", "2"]],
+            current_rows={1},
+        )
+
+        self.assertIn('<tr class="current-row"><td>Feb (current)</td>', html)
+        self.assertNotIn('<tr class="current-row"><td>Jan</td>', html)
+
+    def test_markdown_current_rows_are_marked(self):
+        html = mark_current_rows(
+            "<table><tr><td>2025</td></tr><tr><td>2026 (current)</td></tr></table>"
+        )
+
+        self.assertIn('<tr class="current-row"><td>2026 (current)</td>', html)
+        self.assertIn("<tr><td>2025</td></tr>", html)
 
     def test_the_key_links_the_toggle_and_its_label(self):
         html = table(["Name"], rows(TABLE_COLLAPSE_ROWS + 1), collapse="races")

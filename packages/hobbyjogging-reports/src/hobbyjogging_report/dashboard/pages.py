@@ -292,6 +292,11 @@ def activities_page(
         ))
 
     rows.sort(key=lambda row: row[0], reverse=True)
+    current_rows = {
+        index
+        for index, (day, _row) in enumerate(rows)
+        if day == today
+    }
 
     table_html = table(
         ["Date", "Status", "Sport", "Name", "Methods", "Targets", "Time",
@@ -300,6 +305,7 @@ def activities_page(
         numeric=(6, 7, 8, 9, 10, 11),
         empty="No activities found.",
         collapse="activities",
+        current_rows=current_rows,
     )
     sports = sorted({
         sport_label(activity)

@@ -29,6 +29,7 @@ CSS = """
   --notice-bg: #fff3cd;
   --notice-text: #664d03;
   --notice-border: #e0a800;
+  --current-bg: #e8f1fb;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -53,6 +54,7 @@ CSS = """
   --notice-bg: #2a220a;
   --notice-text: #e3b341;
   --notice-border: #9e6a03;
+  --current-bg: #1b2a3a;
 }
 * { box-sizing: border-box; }
 body {
@@ -248,6 +250,11 @@ td:first-child {
 }
 th:first-child { background: var(--surface-header); }
 td:first-child { background: var(--surface); }
+tr.current-row td {
+  background: var(--current-bg);
+  font-weight: 650;
+}
+tr.current-row td:first-child { background: var(--current-bg); }
 th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .table-toggle {
   position: absolute;
@@ -435,6 +442,7 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
     --notice-bg: #fff3cd;
     --notice-text: #664d03;
     --notice-border: #e0a800;
+    --current-bg: #e8f1fb;
   }
   .table-toggle:not(:checked) ~ .table-wrap tbody tr.extra-row {
     display: table-row;

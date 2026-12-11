@@ -561,6 +561,7 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn("<summary>More</summary>", index)
             self.assertIn("Showing the first 10 of", index)
             self.assertIn("th:first-child", index)
+            self.assertIn('class="current-row"', index)
             self.assertIn(
                 'href="https://github.com/markuswess/hobbyjogging"',
                 index,
@@ -731,6 +732,7 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn('class="page-toc"', compare)
             self.assertIn('href="#compare-charts"', compare)
             self.assertIn("Comparison charts", compare)
+            self.assertIn('class="current-row"', compare)
             self.assertNotIn('href="#compare-fast"', compare)
             self.assertNotIn('href="#compare-volume"', compare)
             self.assertIn("Year comparison table", compare)
@@ -866,6 +868,7 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn('id="builds-comparison"', builds)
             self.assertIn('href="#builds-charts"', builds)
             self.assertIn("Build charts", builds)
+            self.assertIn('class="current-row"', builds)
             self.assertNotIn('href="#builds-mileage"', builds)
             self.assertIn('class="builds-switcher view-switcher"', builds)
             self.assertIn('id="builds-view-mileage" checked', builds)

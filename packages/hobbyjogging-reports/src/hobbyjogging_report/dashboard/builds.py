@@ -60,6 +60,7 @@ def _table(
     rows_visible: int = TABLE_COLLAPSE_ROWS,
     columns_visible: int | None = None,
     column_key: str | None = None,
+    current_rows: set[int] | None = None,
 ) -> str:
     return table(
         headers,
@@ -70,6 +71,7 @@ def _table(
         rows_visible=rows_visible,
         columns_visible=columns_visible,
         column_key=column_key,
+        current_rows=current_rows,
     )
 
 
@@ -100,6 +102,11 @@ def _build_card(build: MarathonBuild) -> BuildCard:
                 numeric=(1, 2),
                 collapse=f"build-{build.date.isoformat()}",
                 rows_visible=10,
+                current_rows={
+                    index
+                    for index, week in enumerate(build.weeks)
+                    if week.current
+                },
             )
             + f'<p class="muted">{esc(CELL_NOTE)}</p>'
             + '<h3>Key sessions</h3>'
@@ -126,6 +133,11 @@ def build_builds_section(
     headers, rows = marathon_builds_table(builds)
 
     if rows:
+        current_rows = {
+            index
+            for index, _week in enumerate(builds[0].weeks)
+            if any(build.weeks[index].current for build in builds)
+        }
         summary_html = _table(
             headers,
             rows,
@@ -136,6 +148,7 @@ def build_builds_section(
             },
             columns_visible=4,
             column_key="builds",
+            current_rows=current_rows,
         ) + f'<p class="muted">{esc(CELL_NOTE)}</p>'
     else:
         summary_html = f'<p class="muted">{esc(NO_BUILDS)}</p>'

@@ -25,7 +25,7 @@ from ..charts import (
 from ..command_support import activity_start, resting_hr_lookup
 from ..execution import race_pace_pair
 from ..compare import compare_report
-from ..html import markdown_to_html
+from ..html import mark_current_rows, markdown_to_html
 from ..review import exclude_review
 from .reports import _months_before
 
@@ -174,26 +174,30 @@ def build_compare_section(
             if pace_hr
             else NO_PACE_HR
         ),
-        years_report_html=markdown_to_html(
-            compare_report(
-                "years",
-                None,
-                today,
-                source,
-                today=today,
-                include_review=include_review,
-            ),
-            demote=1,
+        years_report_html=mark_current_rows(
+            markdown_to_html(
+                compare_report(
+                    "years",
+                    None,
+                    today,
+                    source,
+                    today=today,
+                    include_review=include_review,
+                ),
+                demote=1,
+            )
         ),
-        months_report_html=markdown_to_html(
-            compare_report(
-                "months",
-                _months_before(today, 11),
-                today,
-                source,
-                today=today,
-                include_review=include_review,
-            ),
-            demote=1,
+        months_report_html=mark_current_rows(
+            markdown_to_html(
+                compare_report(
+                    "months",
+                    _months_before(today, 11),
+                    today,
+                    source,
+                    today=today,
+                    include_review=include_review,
+                ),
+                demote=1,
+            )
         ),
     )

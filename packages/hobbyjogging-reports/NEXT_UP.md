@@ -11,6 +11,10 @@ platform-actions checklist moved to the lab queue (2026-12-11).
 
 ## Done
 
+- **Current-row highlight.** The current week, month and year comparison
+  rows, the current build week and today's activity rows are shaded and bold,
+  so the live period stands out in every table.
+
 - **Builds table columns.** The marathon-build comparison shows every week
   row and collapses the build columns instead: Week plus the three newest
   builds are visible, with a “Show all N columns” toggle.
@@ -1090,8 +1094,9 @@ Covered now:
   report;
 - the 10-row preview on race results, personal bests, gear, the weekly
   comparison and Data Health coverage, the frozen first
-  table column, and the builds comparison’s all-week rows with collapsed
-  columns;
+  table column, the builds comparison’s all-week rows with collapsed
+  columns, and the current-row highlight in the weekly, monthly, yearly,
+  build and activity tables;
 - the accessibility baseline (skip link, `aria-current`, focus rings, card
   labels) and the header “More” menu with its active state;
 - the Auto/light/dark theme cycle, the pre-paint script, the light/dark

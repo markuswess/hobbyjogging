@@ -67,6 +67,7 @@ def table(
     rows_visible: int = TABLE_COLLAPSE_ROWS,
     columns_visible: int | None = None,
     column_key: str | None = None,
+    current_rows: set[int] | None = None,
 ) -> str:
     """Render a table.
 
@@ -74,7 +75,9 @@ def table(
     rows the extras are hidden behind a CSS-only checkbox toggle, while every
     row stays in the HTML so the browser's find and the row links keep
     working. ``columns_visible`` does the same for columns; pass
-    ``column_key`` to keep the toggle id unique. Cell values are treated as
+    ``column_key`` to keep the toggle id unique. ``current_rows`` marks those
+    row indexes with the ``current-row`` class, so the current period stands
+    out. Cell values are treated as
     HTML; callers escape user data with :func:`esc`. ``header_links`` makes
     the header at an index a link to the given href.
     """
@@ -118,12 +121,19 @@ def table(
         _header(index, header)
         for index, header in enumerate(headers)
     )
+    def _row_class(index: int) -> str:
+        classes = []
+
+        if collapsed and index >= rows_visible:
+            classes.append("extra-row")
+
+        if current_rows and index in current_rows:
+            classes.append("current-row")
+
+        return f' class="{" ".join(classes)}"' if classes else ""
+
     body = "".join(
-        (
-            '<tr class="extra-row">'
-            if collapsed and index >= rows_visible
-            else "<tr>"
-        )
+        f"<tr{_row_class(index)}>"
         + "".join(
             f"<td{_classes(cell_index)}>{cell}</td>"
             for cell_index, cell in enumerate(row)
@@ -347,6 +357,25 @@ def section_index(items: tuple[tuple[str, str], ...]) -> str:
         f'<span>On this page</span>{links}'
         '<a class="toc-top" href="#main-content">Top</a></nav>'
     )
+
+
+def mark_current_rows(html: str) -> str:
+    """Mark Markdown table rows whose label contains ``(current)``."""
+    def replace(match: re.Match) -> str:
+        attrs = match.group(1)
+        body = match.group(2)
+
+        if "(current)" not in body:
+            return match.group(0)
+
+        if 'class="' in attrs:
+            attrs = attrs.replace('class="', 'class="current-row ', 1)
+        else:
+            attrs += ' class="current-row"'
+
+        return f"<tr{attrs}>{body}</tr>"
+
+    return re.sub(r"<tr([^>]*)>(.*?)</tr>", replace, html, flags=re.DOTALL)
 
 
 def view_radio(
