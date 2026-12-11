@@ -1,12 +1,13 @@
 # Next up: reports package
 
-Updated 2026-12-09.
+Updated 2026-12-11.
 
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 17 is the small follow-up; 25 builds every activity page
-with a cache, and 26 adds the zone-time and EWMA plots to the build pages.
+14 is an open idea; 25 builds every activity page with a cache, and 26 adds
+the zone-time and EWMA plots to the build pages. Route grouping and the
+platform-actions checklist moved to the lab queue (2026-12-11).
 
 ## Done
 
@@ -887,11 +888,10 @@ rows). Until then the hover id is the honest way to tell the rows apart.
 
 Schema v12-v21 moved the data under several items, so the picture changed:
 the threshold trend, the season/illness bands, the device timeline, max HR,
-elevation and routes (v20) and the wellness extras (v19) landed. Routes and
-wellness are reports-only; the per-activity zone config ids are exposed
-(item 4 done). Item 11 has its data
-(`event_activity_links`, schema v21); 12's series needs the lab gate in root
-item 31. Item 10 stays parked on its page-coverage cost, 9 is recurring
+elevation and routes (v20) and the wellness extras (v19) landed. Wellness is
+reports-only; the per-activity zone config ids are exposed (item 4 done).
+Item 11 has its data (`event_activity_links`, schema v21); 12's series needs
+the lab gate in root item 31. Item 10 stays parked on its page-coverage cost, 9 is recurring
 upkeep, and 14 is an open idea. Item 15 is retired by the effective-VO2max
 metric. Gear link roles are the one open gap from the gear pages:
 `DataSource` exposes the linked equipment rows but not the stored
@@ -901,15 +901,9 @@ primary/secondary role, so the item page names the other gear; exposing
 Numbers are stable identifiers and are not reused:
 `docs/ARCHITECTURE.md` and the import queue point at "reports item 15", so a
 finished item leaves its number empty instead of shifting every later
-pointer. Items 1, 4, 5, 6, 13, 15, 16, 18, 19, 21, 22, 23 and 24 are such
-gaps (6: the social-text policy is settled in `AGENTS.md` — social-only unless
-a source target promotes it).
-
-2. **Route grouping.** Group activities by route so pace, HR and efficiency
-   compare like-for-like, with a route page listing its best efforts. The
-   links are already on `Activity.routes` (`routes` + `activity_routes`,
-   schema v20; 36 routes, 384 links); expose `DatabaseSource.routes()` for the
-   full list, then build the grouping.
+pointer. Items 1, 2, 4, 5, 6, 13, 15, 16, 17, 18, 19, 21, 22, 23 and 24 are
+such gaps (6: the social-text policy is settled in `AGENTS.md` — social-only
+unless a source target promotes it).
 
 3. **Wellness extras.** The columns are exposed on `WellnessDay` (schema v19:
    weight, sleep score and quality, SpO2, steps, floors, CTL/ATL; readiness
@@ -1013,38 +1007,6 @@ a source target promotes it).
     category symbols, steady outlines and efficiency lines, so the extra
     layer must stay quiet. The time-axis charts are shaded by the landed
     season/illness bands.
-
-17. **Platform-actions checklist for the corrections report.** The corrections
-    export only lists open conflicts; the platform edits the athlete still has
-    to make (2019–2022 thresholds/zones in Intervals, illness periods, sheet
-    race blocks) live in a private list and are invisible to the report.
-    - **Input**: a private TOML next to the DB
-      (`<db-stem>.platform-actions.toml`, `HOBBYJOGGING_PLATFORM_ACTIONS`
-      override, `--platform-actions PATH`). No file → today's output; the demo
-      build must not read it. TOML, not JSONL: it is hand-edited.
-    - **Row**: `id` (required, unique), `platform`
-      (`intervals|runalyze|garmin|strava|sheet`), `action`
-      (`threshold|zone|illness_period|sport|gear|text|race|activity`), optional
-      `from`/`to`, `field`, `value`, `reason`, `activity_id`, `url`, `note`,
-      and `status` (`open|done|ignored`), `done_on`. Status is a human
-      decision; no auto-detection.
-    - **Render**: a `## Platform actions` section before the conflicts,
-      grouped by platform then date, with `[ ]`/`[x]`/`[-]`; `--all` shows the
-      done and ignored rows. No `--from/--to` filtering. CSV/JSON reuse the
-      flat `CorrectionRow` with `kind="platform_action"` (source=platform,
-      source_value=status, cause=action, action=reason).
-    - **Validation**: malformed TOML, a duplicate `id`, or an unknown
-      platform/action/status fails with the path and reason; a missing file is
-      not an error.
-    - **Code**: `corrections.py` (reader + section), `commands.py`/`cli.py`
-      (`--platform-actions`, `--all`); no dashboard change until item 65a, which
-      calls the same function.
-    - **Tests**: open row before conflicts; missing file unchanged; done and
-      ignored hidden then shown; CSV/JSON mapping; duplicate/unknown/malformed
-      errors; activity link; the range does not filter.
-    - **Docs**: `DATA_BRUSH.md` source loop and the `corrections.py` line in
-      `ARCHITECTURE.md`; the private TODO points at the file instead of keeping
-      a second list.
 
 25. **Every activity page, with a build cache.** The dashboard writes activity
     pages only for the recent list (`detail_ids`, ~50), while the charts and
