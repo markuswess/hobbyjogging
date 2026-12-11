@@ -10,6 +10,10 @@ with a cache, and 26 adds the zone-time and EWMA plots to the build pages.
 
 ## Done
 
+- **Compare panel resize.** Showing a different Compare chart now calls
+  `Plotly.Plots.resize` on the visible panel, so a chart rendered while hidden
+  matches the width of the first one. The page-index links use the same hook.
+
 - **Dashboard phone-width pass.** On narrow screens the header nav and sticky
   page index scroll horizontally, the index follows the active link into
   view, the glance drops to one column, filters stack, tables tighten and
@@ -1092,8 +1096,8 @@ Covered now:
   and shares, and the Recovery link landing on that card;
 - dashboard interaction: glance links, dates and progress bars, the folded
   weekly averages, the Activities search/sport/status filters, and the Compare
-  chart switcher (year EWMA charts only, with the page-index sync; threshold
-  and pace/HR stay below it);
+  chart switcher (year EWMA charts only, with the page-index sync and a
+  resize of the newly visible chart; threshold and pace/HR stay below it);
 - NSA subT tables showing five rows before the toggle, behind a folded
   report;
 - the 10-row preview on race results, personal bests, gear, the weekly

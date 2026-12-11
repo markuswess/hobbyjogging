@@ -139,7 +139,8 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   calendar year over a fixed Jan–Dec axis (`--compare-window`, default 182),
   with dashed projected volume/time/Z3+Z4 lines that follow actual values
   through today and then the plan, plus the Garmin running VO2max line plot
-  with one raw value per activity. The threshold chart (LTHR, max HR, the
+  with one raw value per activity. Switching panels resizes the newly shown
+  chart to the card width. The threshold chart (LTHR, max HR, the
   threshold-pace steps and actual plus execution-adjusted race paces and
   their 60 min equivalents) and the pace-vs-heart-rate scatter coloured by
   year with weather in its hover and one dashed steady-efficiency line per

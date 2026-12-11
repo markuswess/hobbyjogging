@@ -34,12 +34,46 @@ COMPARE_VIEW_JS = """
     "#compare-vo2max": "compare-view-vo2max"
   };
 
+  var frame = null;
+
+  function resizeVisible() {
+    if (!window.Plotly) {
+      return;
+    }
+
+    document.querySelectorAll(".compare-panel").forEach(function (panel) {
+      if (panel.offsetParent === null) {
+        return;
+      }
+
+      panel.querySelectorAll(".js-plotly-plot").forEach(function (plot) {
+        window.Plotly.Plots.resize(plot);
+      });
+    });
+  }
+
+  function scheduleResize() {
+    if (frame !== null) {
+      return;
+    }
+
+    frame = window.requestAnimationFrame(function () {
+      frame = null;
+      resizeVisible();
+    });
+  }
+
+  document.querySelectorAll(".compare-switcher input").forEach(function (input) {
+    input.addEventListener("change", scheduleResize);
+  });
+
   document.querySelectorAll(".page-toc a").forEach(function (link) {
     link.addEventListener("click", function () {
       var radio = document.getElementById(map[link.getAttribute("href")]);
 
       if (radio) {
         radio.checked = true;
+        scheduleResize();
       }
     });
   });

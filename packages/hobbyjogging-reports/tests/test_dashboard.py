@@ -740,6 +740,8 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn('id="compare-view-all"', compare)
             self.assertIn('id="compare-view-volume" checked', compare)
             self.assertIn('class="compare-panel compare-fast"', compare)
+            self.assertIn("Plotly.Plots.resize", compare)
+            self.assertIn("scheduleResize", compare)
             self.assertNotIn("compare-view-threshold", compare)
             self.assertNotIn("compare-view-pace-hr", compare)
             self.assertIn('id="compare-threshold"', compare)
