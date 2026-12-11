@@ -1,6 +1,6 @@
 # Status and next steps
 
-Updated 2026-12-07.
+Updated 2026-12-11.
 
 ## Done
 
@@ -9,6 +9,13 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md), metric cards in
 [METRICS.md](METRICS.md), and each package's own list in
 `packages/*/NEXT_UP.md`.
 
+- **Reports dashboard pass (2026-12-11).** Dark mode, the overview glance,
+  phone-width layout, table previews, the compare/build/analysis rework and
+  the build-page zone/EWMA charts. The manual overlay was re-exported (137
+  manual fields, 555 workout sets, 42 equipment links, 39 exclusions, 1,365
+  review answers) and `verify_canonical` reports 4,140 activities, 68,304
+  fields, 0 drift / dangling / unmapped. No schema or data-task change, so
+  the rebuild proof is unchanged. Tagged **0.4.1**.
 - **Localhost brush UI (65a) (2026-12-10).** `hobbyjogging-import brush`
   serves the queue-first review UI on 127.0.0.1 with the stdlib server:
   filters, per-item actions, batch manifests, the provenance dossier, health,

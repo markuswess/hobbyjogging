@@ -9,6 +9,45 @@ Compatibility is stated as "requires schema ≥ N, migrates to M". The database
 records its own `PRAGMA user_version`, migrations are forward-only, and
 `migrate()` refuses a database newer than the code.
 
+## 0.4.1 — 2026-12-11
+
+Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
+No new registered data tasks.
+
+### Dashboard
+
+- The Overview opens with an at-a-glance strip: done against plan for the
+  current week, the week's planned sessions, and HRV and sleep averages beside
+  resting HR and weight, each linked to its tab.
+- A persistent tab bar, a per-tab page index with a scrollspy and a “Top”
+  link, contextual links between tabs, and a header “More” menu.
+- The dashboard is usable at phone width (360–420 px): the sticky header and
+  index, the glance strip, the tables and the chart legends fit without
+  horizontal page scroll.
+- Long tables preview 10 rows behind a toggle and freeze their first column
+  while scrolling sideways; the NSA subT report folds behind a summary, and
+  the builds comparison shows every week row with its build columns collapsed.
+- Compare gains a panel switcher that resizes its charts, weekly and per-build
+  Z3+Z4 share views, pace/HR years grouped with their efficiency lines and
+  vertical season labels; threshold and pace/HR stay outside the switcher.
+- Analysis is split into training and trends views with one shared list, the
+  race predictions are extended and VO2max moves to the analysis page.
+- Each single build page adds weekly time-in-pace-zones and Z3+Z4 charts and
+  the 7/42/182-day distance EWMAs; the comparison legend wraps below the plot.
+- An auto/light/dark theme cycle follows `prefers-color-scheme` and is set
+  before the first paint, with a muted dark palette, muted bar fills and
+  themed Plotly layouts and line halos.
+- Standardised chart heights, quieter hovers, highlighted current rows and
+  streaks, expected totals bracketed in the week/month/year tables, a
+  condensed health banner and wellness coverage in Data Health.
+- The accessibility baseline: skip link, `aria-current`, focus rings and card
+  labels.
+
+### Tooling
+
+- `charts.sh builds --metric fast`, `charts.sh weight` with the usual
+  `--days/--from/--to` window, and `reports.sh compare weeks`.
+
 ## 0.4.0 — 2026-12-10
 
 Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
