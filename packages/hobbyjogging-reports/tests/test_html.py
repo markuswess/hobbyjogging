@@ -94,6 +94,28 @@ class TableTests(unittest.TestCase):
         self.assertNotIn("table-toggle", rendered)
         self.assertIn("<td>a</td>", rendered)
 
+    def test_a_wide_table_collapses_columns_and_keeps_every_row(self):
+        headers = [f"H{index}" for index in range(6)]
+        body = [
+            [f"r{row}c{col}" for col in range(6)]
+            for row in range(2)
+        ]
+
+        html = table(
+            headers,
+            body,
+            columns_visible=3,
+            column_key="wide",
+        )
+
+        self.assertIn('id="columns-wide"', html)
+        self.assertIn('class="column-toggle"', html)
+        self.assertIn('class="extra-column"', html)
+        self.assertEqual(9, html.count("extra-column"))
+        self.assertNotIn("extra-row", html)
+        self.assertIn("Showing the first 3 of 6 columns.", html)
+        self.assertIn("Show all 6 columns", html)
+
     def test_the_key_links_the_toggle_and_its_label(self):
         html = table(["Name"], rows(TABLE_COLLAPSE_ROWS + 1), collapse="races")
 

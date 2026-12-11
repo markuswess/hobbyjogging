@@ -58,6 +58,8 @@ def _table(
     header_links=None,
     collapse: str | None = None,
     rows_visible: int = TABLE_COLLAPSE_ROWS,
+    columns_visible: int | None = None,
+    column_key: str | None = None,
 ) -> str:
     return table(
         headers,
@@ -66,6 +68,8 @@ def _table(
         header_links=header_links,
         collapse=collapse,
         rows_visible=rows_visible,
+        columns_visible=columns_visible,
+        column_key=column_key,
     )
 
 
@@ -130,8 +134,8 @@ def build_builds_section(
                 index: build_card_href(build)
                 for index, build in enumerate(recent_first(builds), start=1)
             },
-            collapse="builds",
-            rows_visible=10,
+            columns_visible=4,
+            column_key="builds",
         ) + f'<p class="muted">{esc(CELL_NOTE)}</p>'
     else:
         summary_html = f'<p class="muted">{esc(NO_BUILDS)}</p>'

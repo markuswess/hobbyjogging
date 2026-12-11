@@ -65,15 +65,18 @@ def table(
     collapse: str | None = None,
     header_links: dict[int, str] | None = None,
     rows_visible: int = TABLE_COLLAPSE_ROWS,
+    columns_visible: int | None = None,
+    column_key: str | None = None,
 ) -> str:
     """Render a table.
 
     ``collapse`` is a unique key for a log-style table. Past ``rows_visible``
     rows the extras are hidden behind a CSS-only checkbox toggle, while every
     row stays in the HTML so the browser's find and the row links keep
-    working. Cell values are treated as HTML; callers escape user data with
-    :func:`esc`. ``header_links`` makes the header at an index a link to the
-    given href.
+    working. ``columns_visible`` does the same for columns; pass
+    ``column_key`` to keep the toggle id unique. Cell values are treated as
+    HTML; callers escape user data with :func:`esc`. ``header_links`` makes
+    the header at an index a link to the given href.
     """
     if not rows:
         return (
@@ -84,17 +87,32 @@ def table(
 
     numeric_set = set(numeric)
     collapsed = collapse is not None and len(rows) > rows_visible
+    column_collapsed = (
+        columns_visible is not None
+        and len(headers) > columns_visible
+    )
+
+    if collapsed and column_collapsed:
+        raise ValueError("a table cannot collapse rows and columns at once")
+
+    def _classes(index: int) -> str:
+        classes = []
+
+        if index in numeric_set:
+            classes.append("num")
+
+        if column_collapsed and index >= columns_visible:
+            classes.append("extra-column")
+
+        return f' class="{" ".join(classes)}"' if classes else ""
+
     def _header(index: int, header: str) -> str:
         label = esc(header)
 
         if header_links and index in header_links:
             label = f'<a href="{esc(header_links[index])}">{label}</a>'
 
-        return (
-            f'<th class="num">{label}</th>'
-            if index in numeric_set
-            else f"<th>{label}</th>"
-        )
+        return f"<th{_classes(index)}>{label}</th>"
 
     head = "".join(
         _header(index, header)
@@ -107,10 +125,8 @@ def table(
             else "<tr>"
         )
         + "".join(
-            f'<td class="num">{cell}</td>'
-            if index in numeric_set
-            else f"<td>{cell}</td>"
-            for index, cell in enumerate(row)
+            f"<td{_classes(cell_index)}>{cell}</td>"
+            for cell_index, cell in enumerate(row)
         )
         + "</tr>"
         for index, row in enumerate(rows)
@@ -122,6 +138,23 @@ def table(
         f"<tbody>{body}</tbody>"
         "</table></div>"
     )
+
+    if column_collapsed:
+        toggle_id = f"columns-{column_key or 'columns'}"
+
+        return (
+            f'<input type="checkbox" id="{esc(toggle_id)}" '
+            'class="column-toggle">'
+            + rendered
+            + '<p class="table-more">'
+            '<span class="muted more">'
+            f"Showing the first {columns_visible} of {len(headers)} columns. "
+            "</span>"
+            f'<label for="{esc(toggle_id)}">'
+            f'<span class="more">Show all {len(headers)} columns</span>'
+            '<span class="less">Show fewer</span>'
+            "</label></p>"
+        )
 
     if not collapsed:
         return rendered

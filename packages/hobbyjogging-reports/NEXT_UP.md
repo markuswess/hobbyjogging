@@ -10,6 +10,10 @@ with a cache, and 26 adds the zone-time and EWMA plots to the build pages.
 
 ## Done
 
+- **Builds table columns.** The marathon-build comparison shows every week
+  row and collapses the build columns instead: Week plus the three newest
+  builds are visible, with a “Show all N columns” toggle.
+
 - **Build legend wrap.** The build comparison charts put their legend in up
   to four columns below the plot and grow the bottom margin with the rows, so
   many builds no longer overlap the chart. The per-build chart keeps its
@@ -44,8 +48,8 @@ with a cache, and 26 adds the zone-time and EWMA plots to the build pages.
   streaks. The elevation/routes card is off the dashboard for now; the
   matching CLI report is unchanged.
 
-- **Dashboard readability pass 14.** The weekly comparison, marathon-builds,
-  gear-coverage and Data Health coverage tables preview 10
+- **Dashboard readability pass 14.** The weekly comparison, gear-coverage and
+  Data Health coverage tables preview 10
   rows before the same toggle. Wide tables freeze their first column while
   scrolling sideways. The sticky page index marks the section in view and
   adds a “Top” link. The NSA subT report folds behind a summary, and Data
@@ -1123,8 +1127,9 @@ Covered now:
 - NSA subT tables showing five rows before the toggle, behind a folded
   report;
 - the 10-row preview on race results, personal bests, gear, the weekly
-  comparison, builds and Data Health coverage, and the frozen first
-  table column;
+  comparison and Data Health coverage, the frozen first
+  table column, and the builds comparison’s all-week rows with collapsed
+  columns;
 - the accessibility baseline (skip link, `aria-current`, focus rings, card
   labels) and the header “More” menu with its active state;
 - the Auto/light/dark theme cycle, the pre-paint script, the light/dark

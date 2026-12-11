@@ -88,8 +88,8 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   event page.
   Long tables collapse behind a native checkbox toggle: the first 20 rows of
   the activities log and the review queue stay visible, while race results,
-  personal bests, the gear and coverage tables, the weekly comparison, the
-  builds comparison and the Data Health coverage
+  personal bests, the gear and coverage tables, the weekly comparison and the
+  Data Health coverage
   table show 10. The label says "Show all N rows", and every row remains in
   the HTML, so the links and the browser's find keep working. It is CSS only,
   with no JavaScript and no build option; the Markdown reports are unchanged.
@@ -192,8 +192,9 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   marathon results also link to their build page.
 - `builds.html` (Builds) — a sticky Comparison / Build charts index
   and a Mileage / Time / Fast / All switch. The comparison table (the 18 weeks
-  before each marathon side by side, newest and planned builds first, 10 rows
-  before the `Show all` toggle) sits above
+  before each marathon side by side, newest and planned builds first) shows
+  every week; only the first four columns (Week plus three builds) are
+  visible, with a `Show all N columns` toggle. It sits above
   cumulative mileage, time and Z3+Z4 plots with a line per build, one plot at
   a time by default; the visible plot resizes when shown. The build legend
   wraps into up to four columns below the plot, with the bottom margin sized

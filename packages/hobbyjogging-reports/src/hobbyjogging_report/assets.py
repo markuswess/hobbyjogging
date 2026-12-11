@@ -274,6 +274,26 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   outline: 2px solid var(--link);
   outline-offset: 2px;
 }
+.column-toggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.column-toggle:not(:checked) ~ .table-wrap th.extra-column,
+.column-toggle:not(:checked) ~ .table-wrap td.extra-column {
+  display: none;
+}
+.column-toggle:checked ~ .table-more .more { display: none; }
+.column-toggle:not(:checked) ~ .table-more .less { display: none; }
+.column-toggle:focus-visible ~ .table-more label {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
 .columns-toggle {
   position: absolute;
   width: 1px;
