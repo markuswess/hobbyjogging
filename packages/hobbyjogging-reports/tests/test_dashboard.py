@@ -1098,10 +1098,10 @@ class DashboardBuildTests(unittest.TestCase):
         self.assertIn(">#</th>", section.streaks_html)
         self.assertIn(">1</td>", section.streaks_html)
         self.assertIn("today run", section.streaks_html)
-        # The current streak is in the top rows, so it is bold with an open
-        # end and there is no ellipsis.
-        self.assertIn("<strong>3</strong>", section.streaks_html)
-        self.assertIn("<strong>?</strong>", section.streaks_html)
+        # The current streak is in the top rows, so it carries the current-row
+        # style with an open end and there is no ellipsis.
+        self.assertIn('class="current-row"', section.streaks_html)
+        self.assertIn(">?</td>", section.streaks_html)
         self.assertNotIn("⋮", section.streaks_html)
 
     def test_analysis_streaks_append_a_long_current_streak_below_the_top(self):
@@ -1142,11 +1142,12 @@ class DashboardBuildTests(unittest.TestCase):
         self.assertIn("⋮", html)
         self.assertIn(">#</th>", html)
         self.assertIn(">5</td>", html)
-        self.assertIn("<strong>7</strong>", html)
-        self.assertIn("<strong>3</strong>", html)
-        self.assertIn("<strong>?</strong>", html)
+        self.assertIn(">7</td>", html)
+        self.assertIn(">3</td>", html)
+        self.assertIn('class="current-row"', html)
+        self.assertIn(">?</td>", html)
         # The current row follows the ellipsis, after the five top streaks.
-        self.assertLess(html.index("⋮"), html.index("<strong>?</strong>"))
+        self.assertLess(html.index("⋮"), html.index('class="current-row"'))
 
     def test_health_tab_covers_all_history(self):
         old = TODAY - timedelta(days=100)

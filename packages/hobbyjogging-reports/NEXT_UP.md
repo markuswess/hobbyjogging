@@ -21,8 +21,8 @@ grouping and the platform-actions checklist moved to the lab queue
   older years start as `legendonly` across all three.
 
 - **Current-row highlight.** The current week, month and year comparison
-  rows, the current build week and today's activity rows are shaded and bold,
-  so the live period stands out in every table.
+  rows, the current build week, the current streak and today's activity rows
+  are shaded and bold, so the live period stands out in every table.
 
 - **Builds table columns.** The marathon-build comparison shows every week
   row and collapses the build columns instead: Week plus the three newest
@@ -1090,7 +1090,7 @@ Covered now:
   comparison and Data Health coverage, the frozen first
   table column, the builds comparison’s all-week rows with collapsed
   columns, and the current-row highlight in the weekly, monthly, yearly,
-  build and activity tables;
+  build, streak and activity tables;
 - the accessibility baseline (skip link, `aria-current`, focus rings, card
   labels) and the header “More” menu with its active state;
 - the compare pace/HR legend groups: a year toggles its points, efficiency

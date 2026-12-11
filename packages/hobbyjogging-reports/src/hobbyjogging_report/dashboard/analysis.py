@@ -426,9 +426,6 @@ def _streak_row(
         esc(fmt_time(streak.duration_s)),
     ]
 
-    if current:
-        cells = [f"<strong>{cell}</strong>" if cell else "" for cell in cells]
-
     return cells
 
 
@@ -458,6 +455,7 @@ def _streaks_card(streaks) -> str:
         f'{streaks.run_days} run days across all history.</p>'
     )
 
+    streak_rows = list(streak_table_rows(streaks))
     rows = [
         ["⋮", "", "", "", "", ""]
         if row.streak is None
@@ -466,8 +464,13 @@ def _streaks_card(streaks) -> str:
             current=row.current,
             rank=row.rank,
         )
-        for row in streak_table_rows(streaks)
+        for row in streak_rows
     ]
+    current_rows = {
+        index
+        for index, row in enumerate(streak_rows)
+        if row.current
+    }
 
     parts.append(
         table(
@@ -475,6 +478,7 @@ def _streaks_card(streaks) -> str:
             rows,
             numeric=(0, 3, 4, 5),
             empty="No streaks yet.",
+            current_rows=current_rows,
         )
     )
     minutes = MIN_STREAK_RUN_S // 60
@@ -482,7 +486,7 @@ def _streaks_card(streaks) -> str:
         f'<p class="muted">A streak day needs one run of at least '
         f"{minutes} minutes; a rest day ends the streak and a ride never "
         "extends it. The longest list uses all history, not the analysis "
-        "window; bold marks the current streak.</p>"
+        "window; the shaded row marks the current streak.</p>"
     )
 
     return "".join(parts)
