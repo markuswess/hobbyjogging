@@ -150,7 +150,9 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   their 60 min equivalents) and the pace-vs-heart-rate scatter coloured by
   year with weather in its hover and one dashed steady-efficiency line per
   year (`HR = RHR + v·60/E`, with the yearly `E` values in the chart note)
-  sit outside the switcher, followed by the year and month comparison reports
+  sit outside the switcher; toggling a year in the scatter legend hides its
+  points, dashed line and halo together. The year and month comparison
+  reports follow
   (which include the period average Garmin VO2max and a weighted efficiency
   column). The current
   month and year rows put their expected total (logged plus the remaining

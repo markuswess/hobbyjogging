@@ -580,6 +580,8 @@ def _outline(
     row: int | None = None,
     col: int | None = None,
     yaxis: str | None = None,
+    legendgroup: str | None = None,
+    visible: bool | str = True,
 ) -> None:
     """A pale halo under an EWMA line so it reads over the bars."""
     _add(
@@ -592,6 +594,8 @@ def _outline(
             hoverinfo="skip",
             showlegend=False,
             yaxis=yaxis,
+            legendgroup=legendgroup,
+            visible=visible,
             meta="halo",
         ),
         row=row,

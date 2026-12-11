@@ -286,6 +286,7 @@ def plot_compare_pace_hr(
                 y=[point.avg_hr for point in chunk],
                 mode="markers",
                 name=str(year),
+                legendgroup=str(year),
                 visible=visible,
                 marker={
                     "color": compare_color(year),
@@ -314,14 +315,21 @@ def plot_compare_pace_hr(
     efficiency_lines = pace_hr_year_efficiency(points)
 
     for line in efficiency_lines:
+        year = int(line.label)
+        visible = True if year >= visible_from else "legendonly"
+
         _outline(
             figure,
             list(PACE_HR_SPEED_RANGE),
             [line.at(speed) for speed in PACE_HR_SPEED_RANGE],
             1.8,
+            legendgroup=line.label,
+            visible=visible,
         )
 
     for line in efficiency_lines:
+        year = int(line.label)
+        visible = True if year >= visible_from else "legendonly"
         hover = (
             f"{line.label} efficiency: E = {line.efficiency:.2f} "
             f"{EFFICIENCY_UNIT}, RHR {line.resting_hr:.0f} bpm "
@@ -333,8 +341,10 @@ def plot_compare_pace_hr(
                 y=[line.at(speed) for speed in PACE_HR_SPEED_RANGE],
                 mode="lines",
                 name=f"{line.label} efficiency",
+                legendgroup=line.label,
+                visible=visible,
                 line={
-                    "color": _darker(compare_color(int(line.label))),
+                    "color": _darker(compare_color(year)),
                     "width": 1.8,
                     "dash": "longdash",
                 },
@@ -391,12 +401,14 @@ def plot_compare_pace_hr(
             font={"size": 10},
         )
 
+    legend = _legend_below()
+    legend["groupclick"] = "togglegroup"
     figure.update_layout(
         template="plotly_white",
         title=title,
         height=750,
         margin={"l": 60, "r": 30, "t": 70, "b": 110},
-        legend=_legend_below(),
+        legend=legend,
         hovermode="closest",
     )
     _crosshair(figure)

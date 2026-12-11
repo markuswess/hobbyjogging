@@ -2844,6 +2844,60 @@ class ComparePaceHrChartTests(unittest.TestCase):
         self.assertTrue(
             all(trace["x"] == list(PACE_HR_SPEED_RANGE) for trace in lines)
         )
+        self.assertEqual(
+            {"2025", "2026"},
+            {trace["legendgroup"] for trace in lines},
+        )
+        year_traces = [
+            trace
+            for trace in plotly_data(html)
+            if trace.get("name") in ("2025", "2026")
+        ]
+        self.assertEqual(
+            {"2025", "2026"},
+            {trace["legendgroup"] for trace in year_traces},
+        )
+        halos = [
+            trace
+            for trace in plotly_data(html)
+            if trace.get("meta") == "halo"
+            and trace.get("legendgroup") in ("2025", "2026")
+        ]
+        self.assertEqual(2, len(halos))
+        self.assertIn('"groupclick":"togglegroup"', html)
+
+    def test_old_year_efficiency_lines_start_legendonly(self):
+        points = [
+            PaceHrPoint(
+                date(year, month, 1),
+                300.0,
+                150.0,
+                resting_hr=50,
+                distance_m=10000,
+                excess_beats=5000,
+                steady=True,
+            )
+            for year in (2020, 2026)
+            for month in (3, 9)
+        ]
+
+        html = plot_compare_pace_hr(points, "", as_html=True)
+        lines = {
+            trace["legendgroup"]: trace.get("visible")
+            for trace in plotly_data(html)
+            if str(trace.get("name", "")).endswith(" efficiency")
+        }
+        halos = {
+            trace["legendgroup"]: trace.get("visible")
+            for trace in plotly_data(html)
+            if trace.get("meta") == "halo"
+            and trace.get("legendgroup") in ("2020", "2026")
+        }
+
+        self.assertEqual("legendonly", lines["2020"])
+        self.assertEqual("legendonly", halos["2020"])
+        self.assertEqual(True, lines["2026"])
+        self.assertEqual(True, halos["2026"])
 
     def test_no_efficiency_lines_without_steady_runs(self):
         points = [

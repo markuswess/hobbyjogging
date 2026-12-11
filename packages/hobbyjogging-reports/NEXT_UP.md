@@ -11,6 +11,10 @@ platform-actions checklist moved to the lab queue (2026-12-11).
 
 ## Done
 
+- **Compare pace/HR legend groups.** A year in the Compare pace-vs-heart-rate
+  legend now toggles its points, dashed efficiency line and halo together;
+  older years start as `legendonly` across all three.
+
 - **Current-row highlight.** The current week, month and year comparison
   rows, the current build week and today's activity rows are shaded and bold,
   so the live period stands out in every table.
@@ -1099,6 +1103,8 @@ Covered now:
   build and activity tables;
 - the accessibility baseline (skip link, `aria-current`, focus rings, card
   labels) and the header “More” menu with its active state;
+- the compare pace/HR legend groups: a year toggles its points, efficiency
+  line and halo together, and old years start `legendonly`;
 - the Auto/light/dark theme cycle, the pre-paint script, the light/dark
   variables, the Plotly relayout and halo restyle hooks, and the light print
   palette;
