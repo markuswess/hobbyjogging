@@ -460,10 +460,11 @@ conflicts. The pilot acceptance waits on the clone's missing FIT files
 Phase 3 was the last gated phase. Work is chunked by urgency:
 
 - **Immediate**: **25** LLM coaching, **27** performance budget, plus the
-  small reports/import items that can land anytime.
-- **Later**: **65b** table editor (with **77**), **13** homelab cutover, **14**
-  complete platform independence (the Intervals half; the tag input already
-  moved to Intervals).
+  small reports/import/maintenance items that can land anytime (92's audit
+  check is one).
+- **Later**: **65b** table editor (with **77** and **92**), **13** homelab
+  cutover, **14** complete platform independence (the Intervals half; the tag
+  input already moved to Intervals).
 - **When needed**: the Strava API, per-second streams and extra sources.
 
 Each chunk has its own acceptance; there is no umbrella exit test.
@@ -680,7 +681,8 @@ reports item; 28 is the recurring cleanup.
       fields, tags, workout sets, equipment links, race results, events,
       thresholds, periods, routes, social, review answers, exclusions);
       read-only = canonical projections, classification, zone times, metrics,
-      source payloads/FIT, intervals/laps, weather feed and `edit_log`.
+      source payloads/FIT, weather feed and `edit_log`; intervals and laps
+      become editable inputs through item 92.
     - **Create/delete**: no manual activity create at first; manual race,
       event, equipment, threshold, period and route rows are allowed; delete
       is exclusion, retire or remove, never a hard delete.
@@ -698,6 +700,35 @@ reports item; 28 is the recurring cleanup.
     - **Acceptance (65b)**: the same no-terminal check for the table editors;
       only inputs change, every write lands in `edit_log`, and the CLI and
       browser agree.
+
+92. **Manual interval and lap overrides** (core + import + maintenance +
+    reports; with 65b). A GPS glitch corrupts one rep without touching the
+    speed stream: on 2026-12-11 (`8x900m subT short`) the fifth work rep reads
+    1121 m instead of ~900 m, which puts ~3 % on the session's work-rep point
+    and ~185 s in the top pace zone. The session distance can already be
+    pinned with `activity edit <id> --distance …`, but the measured intervals
+    (Intervals-owned) and the laps (FIT-owned) cannot be corrected durably:
+    the Intervals refresh replaces the whole interval set, a FIT re-import
+    replaces the device laps, and a raw row edit is unaudited and absent from
+    the overlay. A FIT editor is a separate project, and editing the archive
+    alone leaves the Intervals-owned distance and interval set untouched.
+    - **Input**: a `manual` interval/lap set written through the writer with
+      `edit_log`, exported in the manual overlay and honoured by the imports:
+      guard `replace_activity_intervals` (it deletes every source) and make
+      the zone-time lap read prefer a manual set (`replace_activity_laps`
+      already deletes one provenance, so `source='manual'` survives).
+    - **Consumers**: `recompute_canonical`, the zone derivation and the
+      reports read the manual set; "revert to source" drops it.
+    - **Surface**: CLI first (`activity interval edit` / `lap edit`, distance
+      and duration per rep), then the 65b editor.
+    - **Audit companion (can land first)**: flag a lap whose distance
+      disagrees with the integrate-`enhanced_speed` estimate by more than the
+      session's own spread, as audit evidence; no edit and no review item.
+    - **Tests**: an Intervals refresh and a FIT re-import keep a manual set;
+      overlay round-trip; rebuild reproduces it; zone times follow;
+      `edit_log`; the audit flags the 2026-12-11 lap.
+    - **Not**: editing the FIT archive in place. It is the raw record, the
+      import keys on its checksum, and the platform copy would still differ.
 
 73. **Place tags become routes** (parked: lab; no active code).
     **Deferred 2026-11-27**: route identity is unresolved and the only
