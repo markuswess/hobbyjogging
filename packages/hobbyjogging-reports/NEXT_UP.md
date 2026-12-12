@@ -11,6 +11,12 @@ grouping and the platform-actions checklist moved to the lab queue
 
 ## Done
 
+- **Today's plan in the analysis projections.** With no run today, the
+  volume/time/load/zone EWMAs now start their projection at today's planned
+  session instead of tomorrow; if today has no plan either, they skip today
+  rather than adding a zero. The dashboard's current-week planned bars also
+  start at `end` instead of `end + 1`, so they match the CLI.
+
 - **Build page zones and EWMAs.** Every build page now has a weekly
   time-by-zone chart and 7/42/182-day distance EWMA lines on the volume
   chart. The zone stacks match the Analysis weekly totals, and a zone-less
@@ -878,31 +884,7 @@ this list keeps the recent decisions only.
 
 ## Bugs
 
-- **Today's planned run is missing from the analysis projections.** With
-  `end = today` and no run today, the volume/time/load EWMAs jump from
-  yesterday to tomorrow. `distance_averages`, `time_averages`, `load_metrics`
-  and `zone_time_averages` set `planned_start = cutoff + 1`; `_measured_end`
-  already ends the measured line at yesterday so today is not a zero, but the
-  projection then drops today's plan as well.
-  - **Reproduced 2026-12-12** with the planned `Long` (13.25 km, load 49) and
-    no run: the daily distance series goes `12-11 → 12-13` with no 12-12
-    point (same for time and load); the load chart's planned bar still shows
-    49 for 12-12 while its EWMA skips the day.
-  - **Weekly bars too**: the dashboard starts `planned_distance`,
-    `planned_time` and `planned_zone_weeks` at `end + 1`, so the current week
-    reads 9.32 km / 50 min instead of 22.57 km / 120 min; future weeks are
-    right. The CLI volume chart passes `chart_start`, so its bars include
-    today (and unmatched past planned events) — the surfaces disagree.
-  - **Expected**: the measured line ends yesterday, today's planned session is
-    the first projected point, and both surfaces use one rule for the
-    current-week bar.
-  - **Sketch**: start the planned extension at `cutoff` and pass `end` (not
-    `end + 1`) to the weekly planned helpers, guarding the zero-fill so an
-    unplanned today is still not a zero.
-  - **Tests**: today planned and unrun → a projected point today and the
-    measured last point yesterday; today unplanned → no today point and no
-    zero; the current week's planned km/time include today; CLI and dashboard
-    agree.
+_None._
 
 ## Handed off: device identity
 
@@ -1181,8 +1163,9 @@ Covered now:
 - social links: title plus link only, description-only fallback, a URL-only
   link, and an empty row skipped;
 - incomplete today: distance, time, zone and load series end yesterday, a
-  run today is included, an inner rest day still counts, and the
-  projection starts tomorrow;
+  run today is included, an inner rest day still counts, and a planned today
+  is the first projected point (an unplanned today is skipped without a
+  zero); the current-week planned bars include today;
 - race prediction: the synthetic exponent/anchor recovery, band ordering,
   sparse history, no long race, trail/ultra/relay/hill exclusion, unknown
   elevation, the 5k-PB shock, and the report's trial-vs-fallback switch;

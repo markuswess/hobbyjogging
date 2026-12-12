@@ -2055,7 +2055,7 @@ class IncompleteCurrentDayTests(unittest.TestCase):
         self.assertEqual(0.0, points[1].distance_km)
         self.assertNotIn(today, [point.date for point in points])
 
-    def test_projection_starts_after_an_empty_today(self):
+    def test_projection_starts_at_todays_planned_run(self):
         today = D + timedelta(days=2)
         events = [
             Event(date=today, type="run", distance_m=10000),
@@ -2077,7 +2077,10 @@ class IncompleteCurrentDayTests(unittest.TestCase):
         )
 
         dates = [point.date for point in points]
-        self.assertNotIn(today, dates)
+        self.assertIn(today, dates)
+        today_point = next(point for point in points if point.date == today)
+        self.assertTrue(today_point.projected)
+        self.assertEqual(10.0, today_point.distance_km)
         self.assertTrue(points[-1].projected)
         self.assertEqual(today + timedelta(days=1), points[-1].date)
 

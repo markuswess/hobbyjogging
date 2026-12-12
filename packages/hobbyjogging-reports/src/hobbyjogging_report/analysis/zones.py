@@ -181,7 +181,7 @@ def time_averages(
         today,
     )
     measured_end = _measured_end(activities, cutoff, today)
-    planned_start = cutoff + timedelta(days=1)
+    planned_start = measured_end + timedelta(days=1)
 
     warm_start = start - timedelta(days=warmup_days)
 
@@ -201,6 +201,7 @@ def time_averages(
         ]
 
     if projected:
+        projection_start = planned_start
         if zones is None:
             planned = daily_planned_time(
                 events,
@@ -223,6 +224,7 @@ def time_averages(
             planned,
             projected_end,
             start=planned_start,
+            today=today,
         )
     else:
         projection_start = None
@@ -355,7 +357,7 @@ def zone_time_averages(
         today,
     )
     measured_end = _measured_end(activities, cutoff, today)
-    planned_start = cutoff + timedelta(days=1)
+    planned_start = measured_end + timedelta(days=1)
 
     warm_start = start - timedelta(days=warmup_days)
     series = daily_zone_time(
@@ -367,13 +369,24 @@ def zone_time_averages(
     )
 
     if projected:
-        series = series + daily_planned_zone_time(
+        projection_start = planned_start
+        planned = daily_planned_zone_time(
             events,
             planned_start,
             projected_end,
             kind=kind,
             zone_count=zone_count,
         )
+
+        if planned_start == today and not any(
+            day == today and sum(values) > 0
+            for day, values in planned
+        ):
+            planned = planned[1:]
+            planned_start += timedelta(days=1)
+            projection_start = planned_start
+
+        series = series + planned
     else:
         projection_start = None
 
@@ -399,7 +412,7 @@ def zone_time_averages(
                 zones=[column[row_index] for column in columns],
                 projected=(
                     projection_start is not None
-                    and day > projection_start
+                    and day >= projection_start
                 ),
             )
         )

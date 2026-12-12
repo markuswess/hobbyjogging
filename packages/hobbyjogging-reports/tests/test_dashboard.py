@@ -1063,6 +1063,46 @@ class DashboardBuildTests(unittest.TestCase):
                 name,
             )
 
+    def test_analysis_current_week_plan_includes_today(self):
+        today = date(2026, 12, 12)
+        previous = today - timedelta(days=1)
+        events = [
+            Event(
+                id="today-plan",
+                date=today,
+                type="run",
+                distance_m=10000,
+                duration_s=3600,
+                training_load=40,
+            )
+        ]
+        section = build_analysis_section(
+            FakeSource(
+                [
+                    activity(
+                        id="yesterday",
+                        date=previous,
+                        distance_m=10000,
+                        duration_s=3600,
+                        pace_zone_times=[600, 600, 600, 600],
+                    )
+                ],
+                events=events,
+            ),
+            start=today - timedelta(days=30),
+            end=today,
+            future_days=1,
+        )
+        planned = next(
+            trace
+            for trace in _plotly_data(section.volume_html)
+            if trace.get("name") == "planned km"
+        )
+        week = today - timedelta(days=today.weekday())
+
+        self.assertEqual([week.isoformat()], planned["x"])
+        self.assertEqual([10.0], planned["y"])
+
     def test_analysis_streaks_use_all_history(self):
         old_start = TODAY - timedelta(days=100)
         activities = [

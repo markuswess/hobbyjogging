@@ -138,7 +138,7 @@ def load_metrics(
         today,
     )
     measured_end = _measured_end(activities, cutoff, today)
-    planned_start = cutoff + timedelta(days=1)
+    planned_start = measured_end + timedelta(days=1)
 
     warm_start = start - timedelta(days=warmup_days)
     series = daily_run_load(activities, warm_start, measured_end)
@@ -151,11 +151,21 @@ def load_metrics(
     ]
 
     if projected:
+        projection_start = planned_start
         planned_run, planned_cross = daily_planned_load_split(
             events,
             planned_start,
             projected_end,
         )
+
+        if planned_start == today and (
+            dict(planned_run).get(today, 0.0)
+            + dict(planned_cross).get(today, 0.0)
+            <= 0
+        ):
+            planned_start += timedelta(days=1)
+            projection_start = planned_start
+
         series = _extend_series(
             series,
             planned_run,
@@ -230,12 +240,13 @@ def distance_averages(
         today,
     )
     measured_end = _measured_end(activities, cutoff, today)
-    planned_start = cutoff + timedelta(days=1)
+    planned_start = measured_end + timedelta(days=1)
 
     warm_start = start - timedelta(days=warmup_days)
     series = daily_run_distance(activities, warm_start, measured_end)
 
     if projected:
+        projection_start = planned_start
         series = _extend_series(
             series,
             daily_planned_distance(
@@ -245,6 +256,7 @@ def distance_averages(
             ),
             projected_end,
             start=planned_start,
+            today=today,
         )
     else:
         projection_start = None

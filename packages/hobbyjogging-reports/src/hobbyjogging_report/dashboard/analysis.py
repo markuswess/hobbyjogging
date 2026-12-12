@@ -106,9 +106,9 @@ def build_analysis_section(
     runs = [
         activity for activity in display if activity.type in RUN_TYPES
     ]
-    # Weekly bars start with the next full week; the EWMA projections use the
-    # daily plan from tomorrow, so the rest of the current week is not lost.
-    plan_start = end + timedelta(days=1)
+    # Weekly bars count today's plan; the daily EWMA projection also starts at
+    # today when no run has been recorded yet.
+    plan_start = end
     plan_end = end + timedelta(days=future_days)
     events = (
         source.events(end, plan_end) if future_days > 0 else []
