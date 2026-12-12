@@ -460,9 +460,9 @@ conflicts. The pilot acceptance waits on the clone's missing FIT files
 Phase 3 was the last gated phase. Work is chunked by urgency:
 
 - **Immediate**: **25** LLM coaching, **27** performance budget, plus the
-  small reports/import/maintenance items that can land anytime (92's audit
+  small reports/import/maintenance items that can land anytime (92b's audit
   check is one).
-- **Later**: **65b** table editor (with **77** and **92**), **13** homelab
+- **Later**: **65b** table editor (with **77** and **92a**), **13** homelab
   cutover, **14** complete platform independence (the Intervals half; the tag
   input already moved to Intervals).
 - **When needed**: the Strava API, per-second streams and extra sources.
@@ -682,7 +682,7 @@ reports item; 28 is the recurring cleanup.
       thresholds, periods, routes, social, review answers, exclusions);
       read-only = canonical projections, classification, zone times, metrics,
       source payloads/FIT, weather feed and `edit_log`; intervals and laps
-      become editable inputs through item 92.
+      become editable inputs through item 92a.
     - **Create/delete**: no manual activity create at first; manual race,
       event, equipment, threshold, period and route rows are allowed; delete
       is exclusion, retire or remove, never a hard delete.
@@ -701,32 +701,48 @@ reports item; 28 is the recurring cleanup.
       only inputs change, every write lands in `edit_log`, and the CLI and
       browser agree.
 
-92. **Manual interval and lap overrides** (core + import + maintenance +
-    reports; with 65b). A GPS glitch corrupts one rep without touching the
-    speed stream: on 2026-12-11 (`8x900m subT short`) the fifth work rep reads
-    1121 m instead of ~900 m, which puts ~3 % on the session's work-rep point
-    and ~185 s in the top pace zone. The session distance can already be
-    pinned with `activity edit <id> --distance …`, but the measured intervals
-    (Intervals-owned) and the laps (FIT-owned) cannot be corrected durably:
-    the Intervals refresh replaces the whole interval set, a FIT re-import
-    replaces the device laps, and a raw row edit is unaudited and absent from
-    the overlay. A FIT editor is a separate project, and editing the archive
-    alone leaves the Intervals-owned distance and interval set untouched.
-    - **Input**: a `manual` interval/lap set written through the writer with
-      `edit_log`, exported in the manual overlay and honoured by the imports:
-      guard `replace_activity_intervals` (it deletes every source) and make
-      the zone-time lap read prefer a manual set (`replace_activity_laps`
-      already deletes one provenance, so `source='manual'` survives).
-    - **Consumers**: `recompute_canonical`, the zone derivation and the
-      reports read the manual set; "revert to source" drops it.
-    - **Surface**: CLI first (`activity interval edit` / `lap edit`, distance
-      and duration per rep), then the 65b editor.
-    - **Audit companion (can land first)**: flag a lap whose distance
-      disagrees with the integrate-`enhanced_speed` estimate by more than the
-      session's own spread, as audit evidence; no edit and no review item.
-    - **Tests**: an Intervals refresh and a FIT re-import keep a manual set;
-      overlay round-trip; rebuild reproduces it; zone times follow;
-      `edit_log`; the audit flags the 2026-12-11 lap.
+92. **Interval/lap overrides and GPS quality evidence** (core + import +
+    maintenance + reports; with 65b; split into 92a and 92b). The 2026-12-11
+    glitch showed that a measured rep can be wrong while the speed stream is
+    fine, and that no correction survives today: the Intervals refresh
+    replaces the whole interval set, a FIT re-import replaces the device laps,
+    and a raw row edit is unaudited and absent from the overlay. The session
+    distance can already be pinned with `activity edit <id> --distance …`; a
+    FIT editor is a separate project, and editing the archive alone leaves the
+    Intervals-owned distance and interval set untouched.
+    - **92a · Manual interval/lap override** (core + import + maintenance +
+      reports). A `source='manual'` set in the existing `activity_intervals`
+      and `activity_laps` tables, written through the writer with `edit_log`;
+      `repository.activity_intervals`/`activity_laps` prefer it, so the
+      subT/work-rep points and the zone derivation follow without per-consumer
+      changes. `replace_activity_intervals` must skip a manual set (laps are
+      already replaced per provenance, so `manual` survives on its own);
+      export and import it in the manual overlay (version bump; rebuild
+      already copies both child tables). CLI first: `activity interval edit
+      <id> --rep N --distance … --duration …` with `--clear`, `--history`,
+      `--dry-run`, and the same for a lap; the 65b editor consumes it. A
+      corrected rep does not pin the session distance; that stays the explicit
+      `activity edit --distance`. Tests: an Intervals refresh and a FIT
+      re-import keep the manual set; overlay round-trip; rebuild; zone times;
+      reports; revert; demo. Acceptance on a copy: the 2026 rep 5 (186 s,
+      ~900 m) replaces 1121 m, and the subT point and pace zone times move to
+      it while the raw FIT and provider payload stay unchanged.
+    - **92b · GPS quality evidence** (maintenance + reports; after 92a). The
+      `bad GPS` tag is the curated truth but only two activities carry it
+      (2026-12-11 and 2024-08-12), and they are different shapes: a localized
+      burst (~168 m phantom, 1.4 % of the session) and a session-wide 6.7 %
+      distance/speed bias. Position teleports are common in city runs (~15 %
+      of a 300-session sample), so they cannot open review items; the strict
+      sustained distance-vs-speed burst (≥1 % of the session) flagged 0.7 %
+      and caught 2026 but not 2024. Build it audit-only first: a
+      `gps_quality` summary (phantom metres, burst timestamps, session bias,
+      teleport count) cached by FIT checksum behind an `audit --gps` flag
+      (~10 min for 2,883 files uncached); promote to a non-hiding
+      `consistency` review item only after calibration. The sheet also marks
+      approximate distances: `Trainigstyp='u'` on 33 rows (2011–2017, no FIT,
+      “Strecke ungefähr”/“Weg ungenau”), readable only from the raw sheet
+      payload because the sheet codes were dropped from tags; add a backfill
+      that records `distance_estimated` for them.
     - **Not**: editing the FIT archive in place. It is the raw record, the
       import keys on its checksum, and the platform copy would still differ.
 
