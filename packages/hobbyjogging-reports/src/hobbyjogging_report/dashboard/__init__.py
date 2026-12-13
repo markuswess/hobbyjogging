@@ -34,7 +34,16 @@ from ..race_report import race_report
 from ..recovery_report import WINDOWS as RECOVERY_WINDOWS, recovery_report
 from ..sickness_report import sickness_report
 from ..review import exclude_review
-from ..sessions import SessionRenderContext, session_activity_lines
+from ..sessions import (
+    SessionRenderContext,
+    session_activity_inputs,
+    session_activity_lines_from_inputs,
+)
+from .cache import (
+    FragmentCache,
+    fragment_cache_path,
+    fragment_fingerprint,
+)
 from .charts import plotly_js
 from .analysis import build_analysis_section
 from .builds import build_builds_section
@@ -112,6 +121,11 @@ def build_dashboard(
     today: date | None = None,
     demo_label: str | None = None,
     timings: dict[str, float] | None = None,
+    cache_dir: str | Path | None = None,
+    no_cache: bool = False,
+    rebuild: bool = False,
+    cache_key: str | None = None,
+    cache_stats: dict[str, int] | None = None,
 ) -> Path:
     """Build the static dashboard and return its directory.
 
@@ -352,19 +366,16 @@ def build_dashboard(
     planned_matches = match_planned_events(listed_activities, plan_events)
 
     open_review = source.review_items(status="open")
-    detail_activities = {
-        activity.id: activity
-        for activity in activities
-    }
-    detail_activities.update(
-        {activity.id: activity for activity in listed_activities}
-    )
     coverage_start = activity_start(source, today)
     coverage_raw = source.activities(coverage_start, today)
     coverage_activities, _ = exclude_review(
         coverage_raw,
         include_review=include_review,
     )
+    detail_activities = {
+        activity.id: activity
+        for activity in coverage_activities
+    }
     review_targets = {
         item.activity_id for item in open_review if item.activity_id
     }
@@ -561,27 +572,47 @@ def build_dashboard(
         open_review=open_review,
         devices={device.id: device for device in source.devices()},
     )
+    context.preload(source, coverage_start, today)
 
-    for activity in detail_activities.values():
-        try:
-            intervals = source.activity_intervals(activity.id)
-        except Exception:
-            intervals = []
+    use_cache = not no_cache and demo_label is None
+    cache_path = (
+        fragment_cache_path(
+            source,
+            cache_dir=cache_dir,
+            cache_key=cache_key,
+        )
+        if use_cache
+        else None
+    )
+    cache = FragmentCache(cache_path) if cache_path else None
+    cache_hits = 0
+    cache_misses = 0
+    phase = perf_counter()
 
-        try:
-            laps = source.activity_laps(activity.id)
-        except Exception:
-            laps = []
+    try:
+        for activity in detail_activities.values():
+            try:
+                intervals = source.activity_intervals(activity.id)
+            except Exception:
+                intervals = []
 
-        try:
-            test_splits = source.activity_test_splits(activity.id)
-        except Exception:
-            test_splits = []
+            try:
+                laps = source.activity_laps(activity.id)
+            except Exception:
+                laps = []
 
-        planned_events = context.events_for(source, activity.date)
+            try:
+                test_splits = source.activity_test_splits(activity.id)
+            except Exception:
+                test_splits = []
 
-        report = "\n".join(
-            session_activity_lines(
+            planned_events = context.events_for(source, activity.date)
+            planned_hrefs = {
+                event.id: f"../event/{event_filename(event.id)}"
+                for event in planned_events
+                if event.id and event.type
+            }
+            inputs = session_activity_inputs(
                 source,
                 activity,
                 context,
@@ -589,30 +620,62 @@ def build_dashboard(
                 laps=laps,
                 test_splits=test_splits,
                 planned_events=planned_events,
-                planned_hrefs={
-                    event.id: f"../event/{event_filename(event.id)}"
-                    for event in planned_events
-                    if event.id and event.type
-                },
+                planned_hrefs=planned_hrefs,
                 review_hrefs={
                     item.id: "../../health.html"
                     for item in open_review
+                    if item.activity_id == activity.id
                 },
             )
-        )
-        detail_pages[
-            f"activity/{activity_filename(activity.id)}"
-        ] = activity_page(
-            generated_at=generated_at,
-            health=health,
-            demo_label=demo_label,
-            include_review=include_review,
-            activity=activity,
-            report_html=collapse_tables(
-                markdown_to_html(report, demote=1),
-                prefix=f"activity-{activity_filename(activity.id)}",
-            ),
-        )
+            fingerprint = fragment_fingerprint(inputs)
+            report_html = (
+                cache.get(activity.id, fingerprint)
+                if cache is not None and not rebuild
+                else None
+            )
+
+            if report_html is not None:
+                cache_hits += 1
+            else:
+                cache_misses += 1
+                report = "\n".join(
+                    session_activity_lines_from_inputs(inputs)
+                )
+                report_html = collapse_tables(
+                    markdown_to_html(report, demote=1),
+                    prefix=f"activity-{activity_filename(activity.id)}",
+                )
+
+                if cache is not None:
+                    cache.put(activity.id, fingerprint, report_html)
+
+            detail_pages[
+                f"activity/{activity_filename(activity.id)}"
+            ] = activity_page(
+                generated_at=generated_at,
+                health=health,
+                demo_label=demo_label,
+                include_review=include_review,
+                activity=activity,
+                report_html=report_html,
+            )
+
+        if cache is not None:
+            cache.prune(detail_activities.keys())
+    finally:
+        if cache is not None:
+            fragments = cache.count()
+            cache.close()
+
+            if cache_stats is not None:
+                cache_stats.update({
+                    "hits": cache_hits,
+                    "misses": cache_misses,
+                    "fragments": fragments,
+                    "size_bytes": cache.size_bytes(),
+                })
+
+    mark("activity pages", phase)
 
     page_events = {
         event.id: event
@@ -710,6 +773,7 @@ def build_dashboard(
 def format_build_timing(
     timings: dict[str, float],
     query_counts,
+    cache_stats: dict[str, int] | None = None,
 ) -> str:
     """Render the per-phase timing and cache-miss summary."""
     lines = ["", "Dashboard timing:"]
@@ -723,6 +787,16 @@ def format_build_timing(
         for name, count in sorted(query_counts.items())
     )
     lines.append(f"- query misses: {counts or 'none'}")
+
+    if cache_stats is not None:
+        size_kib = cache_stats.get("size_bytes", 0) / 1024
+        lines.append(
+            "- fragment cache: "
+            f"{cache_stats.get('hits', 0)} hits, "
+            f"{cache_stats.get('misses', 0)} misses, "
+            f"{cache_stats.get('fragments', 0)} fragments, "
+            f"{size_kib:.0f} KiB"
+        )
 
     return "\n".join(lines)
 

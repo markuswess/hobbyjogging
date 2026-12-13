@@ -632,7 +632,10 @@ class DemoGeneratorTests(unittest.TestCase):
                 cached.query_counts["activity_intervals"],
                 1600,
             )
-            self.assertLessEqual(cached.query_counts["activity_laps"], 40)
+            self.assertLessEqual(
+                cached.query_counts["activity_laps"],
+                1600,
+            )
             self.assertGreaterEqual(
                 set(timings),
                 {

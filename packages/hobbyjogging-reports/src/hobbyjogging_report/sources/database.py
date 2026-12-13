@@ -47,7 +47,11 @@ class DatabaseSource:
         if connection is not None:
             self.connection = connection
             self._owns_connection = False
+            self.path = None
         else:
+            self.path = (
+                Path(path).expanduser().resolve() if path else None
+            )
             self.connection = open_database(path)
             self._owns_connection = True
 

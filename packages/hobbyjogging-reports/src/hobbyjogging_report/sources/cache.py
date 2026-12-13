@@ -9,7 +9,9 @@ from hobbyjogging_core.datasource import DataSource
 from hobbyjogging_core.model import (
     Activity,
     ActivityMetrics,
+    ActivitySocial,
     ActivityWeather,
+    FieldProvenance,
     Interval,
     Lap,
 )
@@ -31,6 +33,8 @@ class CachedDataSource:
         self._test_splits: dict[str, list[Lap]] = {}
         self._weather: dict[str, ActivityWeather | None] = {}
         self._metrics: dict[str, ActivityMetrics | None] = {}
+        self._social: dict[str, list[ActivitySocial]] = {}
+        self._provenance: dict[str, list[FieldProvenance]] = {}
         self.query_counts: Counter[str] = Counter()
 
     def activities(self, start: date, end: date) -> list[Activity]:
@@ -87,6 +91,27 @@ class CachedDataSource:
             self.query_counts["activity_metrics"] += 1
 
         return self._metrics[activity_id]
+
+    def activity_social(self, activity_id: str) -> list[ActivitySocial]:
+        if activity_id not in self._social:
+            self._social[activity_id] = list(
+                self._source.activity_social(activity_id)
+            )
+            self.query_counts["activity_social"] += 1
+
+        return list(self._social[activity_id])
+
+    def activity_field_sources(
+        self,
+        activity_id: str,
+    ) -> list[FieldProvenance]:
+        if activity_id not in self._provenance:
+            self._provenance[activity_id] = list(
+                self._source.activity_field_sources(activity_id)
+            )
+            self.query_counts["activity_field_sources"] += 1
+
+        return list(self._provenance[activity_id])
 
     def __getattr__(self, name):
         return getattr(self._source, name)

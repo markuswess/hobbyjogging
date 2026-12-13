@@ -24,13 +24,28 @@ Markdown reports.
     ./dashboard.sh --days 30 --activities 100
     ./dashboard.sh --chart-days 90 --future-days 21
     ./dashboard.sh --output /tmp/dashboard
-    ./dashboard.sh --demo-label "Synthetic demo data"
     ./dashboard.sh --timing
+    ./dashboard.sh --cache-dir /tmp/dashboard-cache
+    ./dashboard.sh --no-cache
+    ./dashboard.sh --rebuild
+    ./dashboard.sh --demo-label "Synthetic demo data"
 
 The build wraps the source in a read-only per-build cache: activity ranges
 are memoized and narrower ranges are served from a covering block, while
-intervals and laps are cached by activity id. `--timing` prints per-phase
-seconds and the number of cache misses.
+intervals, laps, social text and provenance are cached by activity id.
+
+Every non-excluded activity from the first stored activity to today gets an
+activity page, not only the recent table rows. Each page's report fragment is
+kept in a persistent SQLite cache, so a routine build re-renders only changed
+activities while the page chrome is rebuilt around the cached fragment.
+The cache lives at `HOBBYJOGGING_DASHBOARD_CACHE`, or
+`$XDG_CACHE_HOME/hobbyjogging/dashboard/<database>/fragments.sqlite` by
+default; `--cache-dir DIR` overrides it, `--no-cache` reads and writes none,
+and `--rebuild` ignores hits and rewrites every fragment. Demo builds never
+use the private cache. On the real 4,142-activity log the cold build took
+14.2 s, a no-change build 5.6 s and a one-edit build 5.6 s with one miss;
+the cache held 4,142 fragments (17.8 MiB). `--timing` prints per-phase
+seconds, query misses and the cache hit/miss/size line.
 
 Pages:
 
@@ -77,7 +92,8 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   `compare weeks` report, and the chart uses the last 182 days plus the next
   14 by default.
 - `activities.html` — a training log: the recent activities (default 42),
-  linked to per-activity pages, plus a row for every planned event in the
+  linked to per-activity pages that exist for every non-excluded activity,
+  plus a row for every planned event in the
   shown range and the next 14 days that has no matching activity. The table
   opens with the core columns; “Show more columns” reveals methods, targets,
   climb and feel, with every row and link still in the HTML. A search box and

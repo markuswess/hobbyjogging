@@ -194,7 +194,8 @@ COMMANDS = {
         "dashboard",
         "Generate the static HTML dashboard",
         "dashboard [--output DIR] [--days N] [--activities N] "
-        "[--chart-days N] [--future-days N] [--timing]",
+        "[--chart-days N] [--future-days N] [--timing] [--cache-dir DIR] "
+        "[--no-cache] [--rebuild]",
         (
             "dashboard.sh",
             "dashboard.sh --days 30 --activities 100",

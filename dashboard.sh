@@ -20,7 +20,11 @@ All options other than --no-open are passed to the dashboard command:
   --recovery-days N  recovery plots and sickness history in days (default 730)
   --analysis-days N  analysis tab history in days (default 731)
   --compare-window N compare chart EWMA window in days (default 182)
-  --timing           print per-phase build time and query misses
+  --timing           print per-phase build time, query misses and cache stats
+  --cache-dir DIR    fragment cache directory (default: $HOBBYJOGGING_DASHBOARD_CACHE
+                     or $XDG_CACHE_HOME/hobbyjogging/dashboard)
+  --no-cache         read and write no fragment cache
+  --rebuild          ignore cache hits and rewrite every fragment
   --demo-label TEXT  banner on every page (for the synthetic demo)
   --source database|intervals
   --include-review

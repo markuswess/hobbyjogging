@@ -647,7 +647,10 @@ class MarathonBuildArgsTests(unittest.TestCase):
 class DashboardArgsTests(unittest.TestCase):
     def test_defaults(self):
         self.assertEqual(
-            (None, 14, 42, 182, 14, 730, 731, 182, False, (), None),
+            (
+                None, 14, 42, 182, 14, 730, 731, 182, False, (), None,
+                None, False, False,
+            ),
             parse_dashboard_args([]),
         )
 
@@ -656,6 +659,7 @@ class DashboardArgsTests(unittest.TestCase):
             (
                 "/tmp/site", 30, 100, 90, 21, 60, 120,
                 7, True, ("overview", "daily"), None,
+                "/tmp/cache", True, True,
             ),
             parse_dashboard_args(
                 [
@@ -669,6 +673,9 @@ class DashboardArgsTests(unittest.TestCase):
                     "--compare-window", "7",
                     "--timing",
                     "--reports", "overview,daily",
+                    "--cache-dir", "/tmp/cache",
+                    "--no-cache",
+                    "--rebuild",
                 ]
             ),
         )

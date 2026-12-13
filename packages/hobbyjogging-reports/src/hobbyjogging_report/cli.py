@@ -432,6 +432,9 @@ def parse_dashboard_args(
     parser.add_argument("--analysis-days", type=int, default=731)
     parser.add_argument("--compare-window", type=int, default=182)
     parser.add_argument("--timing", action="store_true")
+    parser.add_argument("--cache-dir")
+    parser.add_argument("--no-cache", action="store_true")
+    parser.add_argument("--rebuild", action="store_true")
     parser.add_argument("--reports")
     parser.add_argument("--demo-label")
     args = parser.parse_args(argv)
@@ -478,6 +481,9 @@ def parse_dashboard_args(
         args.timing,
         reports,
         args.demo_label,
+        args.cache_dir,
+        args.no_cache,
+        args.rebuild,
     )
 
 

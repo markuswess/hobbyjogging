@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Protocol
 
 from hobbyjogging_core.datasource import DataSource
 from hobbyjogging_core.model import (
     Activity,
+    ActivityMetrics,
+    ActivitySocial,
+    ActivityWeather,
     Device,
     Event,
+    FieldProvenance,
     Interval,
     Lap,
     ReviewItem,
@@ -21,7 +25,7 @@ from .analysis import activity_sort_key
 from .classify import classify
 from .command_support import resting_hr_lookup
 from .format import format_session_activity
-from .links import resolve_activity_links
+from .links import ActivityLinks, resolve_activity_links
 from .recent import search_recent
 from .review import exclude_review, review_note
 from .sources import create_source
@@ -68,6 +72,94 @@ class SessionRenderContext:
 
         return self.day_wellness[day]
 
+    def preload(
+        self,
+        source: DataSource,
+        start: date,
+        end: date,
+    ) -> None:
+        """Batch the per-day event and wellness lookups over ``start..end``."""
+        if start > end:
+            return
+
+        day = start
+
+        while day <= end:
+            self.day_events.setdefault(day, [])
+            self.day_wellness.setdefault(day, None)
+            day += timedelta(days=1)
+
+        for event in source.events(start, end):
+            if event.date in self.day_events:
+                self.day_events[event.date].append(event)
+
+        for row in source.wellness(start, end):
+            if row.date in self.day_wellness:
+                self.day_wellness[row.date] = row
+
+
+@dataclass(frozen=True)
+class SessionActivityInputs:
+    """The source rows one session report renders, loaded once."""
+
+    activity: Activity
+    intervals: list[Interval]
+    laps: list[Lap]
+    test_splits: list[Lap]
+    links: ActivityLinks
+    resting_hr: float | None
+    resting_hr_estimated: bool
+    planned_events: list[Event]
+    planned_hrefs: dict[str, str]
+    weather: ActivityWeather | None
+    metrics: ActivityMetrics | None
+    device: Device | None
+    wellness: WellnessDay | None
+    review_items: list[ReviewItem]
+    review_hrefs: dict[int, str]
+    social: list[ActivitySocial]
+    provenance: list[FieldProvenance]
+
+
+def session_activity_inputs(
+    source: DataSource,
+    activity: Activity,
+    context: SessionRenderContext,
+    *,
+    intervals: list[Interval],
+    laps: list[Lap],
+    planned_events: list[Event],
+    test_splits: list[Lap] | None = None,
+    planned_hrefs: dict[str, str] | None = None,
+    review_hrefs: dict[int, str] | None = None,
+) -> SessionActivityInputs:
+    """Load exactly the rows ``format_session_activity`` reads."""
+    review_items = [
+        item
+        for item in context.open_review
+        if item.activity_id == activity.id
+    ]
+
+    return SessionActivityInputs(
+        activity=activity,
+        intervals=list(intervals),
+        laps=list(laps),
+        test_splits=list(test_splits or []),
+        links=resolve_activity_links(source, activity.id),
+        resting_hr=context.baseline(activity.date),
+        resting_hr_estimated=context.baseline.estimated(activity.date),
+        planned_events=list(planned_events),
+        planned_hrefs=dict(planned_hrefs or {}),
+        weather=source.activity_weather(activity.id),
+        metrics=source.activity_metrics(activity.id),
+        device=context.devices.get(activity.device_id),
+        wellness=context.wellness_for(source, activity.date),
+        review_items=review_items,
+        review_hrefs=dict(review_hrefs or {}),
+        social=source.activity_social(activity.id),
+        provenance=source.activity_field_sources(activity.id),
+    )
+
 
 def build_session_context(
     source: DataSource,
@@ -76,10 +168,38 @@ def build_session_context(
     end: date,
 ) -> SessionRenderContext:
     """Preload the lookups one session render needs."""
-    return SessionRenderContext(
+    context = SessionRenderContext(
         baseline=resting_hr_lookup(source, start, end, backfill=True),
         open_review=source.review_items(status="open"),
         devices={device.id: device for device in source.devices()},
+    )
+    context.preload(source, start, end)
+    return context
+
+
+def session_activity_lines_from_inputs(
+    inputs: SessionActivityInputs,
+) -> list[str]:
+    """Render one activity from already loaded rows."""
+    return format_session_activity(
+        inputs.activity,
+        inputs.intervals,
+        category=classify(inputs.activity, inputs.intervals).path,
+        links=inputs.links,
+        resting_hr=inputs.resting_hr,
+        resting_hr_estimated=inputs.resting_hr_estimated,
+        planned_events=inputs.planned_events,
+        planned_hrefs=inputs.planned_hrefs,
+        weather=inputs.weather,
+        metrics=inputs.metrics,
+        device=inputs.device,
+        wellness=inputs.wellness,
+        review_items=inputs.review_items,
+        laps=inputs.laps,
+        test_splits=inputs.test_splits,
+        social=inputs.social,
+        provenance=inputs.provenance,
+        review_hrefs=inputs.review_hrefs,
     )
 
 
@@ -100,29 +220,18 @@ def session_activity_lines(
     The CLI session report, the dashboard activity page and the race page use
     this one path, so source lookups and fields cannot drift between them.
     """
-    return format_session_activity(
-        activity,
-        intervals,
-        category=classify(activity, intervals).path,
-        links=resolve_activity_links(source, activity.id),
-        resting_hr=context.baseline(activity.date),
-        resting_hr_estimated=context.baseline.estimated(activity.date),
-        planned_events=planned_events,
-        planned_hrefs=planned_hrefs,
-        weather=source.activity_weather(activity.id),
-        metrics=source.activity_metrics(activity.id),
-        device=context.devices.get(activity.device_id),
-        wellness=context.wellness_for(source, activity.date),
-        review_items=[
-            item
-            for item in context.open_review
-            if item.activity_id == activity.id
-        ],
-        laps=laps,
-        test_splits=test_splits,
-        social=source.activity_social(activity.id),
-        provenance=source.activity_field_sources(activity.id),
-        review_hrefs=review_hrefs,
+    return session_activity_lines_from_inputs(
+        session_activity_inputs(
+            source,
+            activity,
+            context,
+            intervals=intervals,
+            laps=laps,
+            test_splits=test_splits,
+            planned_events=planned_events,
+            planned_hrefs=planned_hrefs,
+            review_hrefs=review_hrefs,
+        )
     )
 
 

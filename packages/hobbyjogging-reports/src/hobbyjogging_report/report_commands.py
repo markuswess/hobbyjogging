@@ -150,11 +150,15 @@ def run_dashboard_command(parsed, source, include_review):
         timing,
         reports,
         demo_label,
+        cache_dir,
+        no_cache,
+        rebuild,
     ) = parsed
     from .sources.cache import CachedDataSource
 
     cached = CachedDataSource(source)
     phases: dict[str, float] = {}
+    cache_stats: dict[str, int] = {}
     path = build_dashboard(
         cached,
         output,
@@ -169,6 +173,10 @@ def run_dashboard_command(parsed, source, include_review):
         include_review=include_review,
         demo_label=demo_label,
         timings=phases if timing else None,
+        cache_dir=cache_dir,
+        no_cache=no_cache,
+        rebuild=rebuild,
+        cache_stats=cache_stats,
     )
     print(path)
 
@@ -176,7 +184,7 @@ def run_dashboard_command(parsed, source, include_review):
         from .dashboard import format_build_timing
 
         print(
-            format_build_timing(phases, cached.query_counts),
+            format_build_timing(phases, cached.query_counts, cache_stats),
             file=sys.stderr,
         )
 

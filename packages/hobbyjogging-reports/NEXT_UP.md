@@ -4,12 +4,21 @@ Updated 2026-12-13.
 
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line budget), and root
-item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 25 builds every activity page with a fragment cache.
-Route grouping and the platform-actions checklist moved to the lab queue
-(2026-12-11).
+item 55's athlete-2 bugs are fixed; 10 is parked on the click handler only,
+12 is behind the lab gate, 14 is an open idea. Route grouping and the
+platform-actions checklist moved to the lab queue (2026-12-11).
 
 ## Done
+
+- **Every activity page, with a fragment cache.** The dashboard now writes
+  a page for every non-excluded activity, not only the recent table rows.
+  Each page's rendered report fragment is cached in a SQLite file keyed by
+  the canonical database path and invalidated by a version plus a
+  fingerprint of exactly the rows the report reads. The chrome is rebuilt
+  every time. Wellness and events are preloaded by range.
+  Real DB: cold 14.2 s, no-change 5.6 s, one-edit 5.6 s with 1 miss; 4,142
+  fragments, 17.8 MiB, 4,142 activity pages. `--cache-dir`, `--no-cache` and
+  `--rebuild` control it; the demo never touches the private cache.
 
 - **Today's plan in the analysis projections.** With no run today, the
   volume/time/load/zone EWMAs now start their projection at today's planned
@@ -920,8 +929,8 @@ primary/secondary role, so the item page names the other gear; exposing
 Numbers are stable identifiers and are not reused:
 `docs/ARCHITECTURE.md` and the import queue point at "reports item 15", so a
 finished item leaves its number empty instead of shifting every later
-pointer. Items 1, 2, 4, 5, 6, 13, 15, 16, 17, 18, 19, 21, 22, 23, 24 and
-26 are such gaps (6: the social-text policy is settled in `AGENTS.md` —
+pointer. Items 1, 2, 4, 5, 6, 13, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25
+and 26 are such gaps (6: the social-text policy is settled in `AGENTS.md` —
 social-only unless a source target promotes it).
 
 3. **Wellness extras.** The columns are exposed on `WellnessDay` (schema v19:
@@ -970,22 +979,17 @@ social-only unless a source target promotes it).
       handler; a chart without ids still renders; the URL is
       `activity/<id>.html` (`race/<id>.html` for race points) relative to the
       page.
-    - **Cost, measured (parked 2026-11-15).** The handler is cheap; coverage
-      is not. The dashboard writes activity pages only for the recent list
-      (50), while the charts reach back years, so a clickable point needs its
-      page written: ~1,300 pages in the demo (~+9 MB, ~+2 s of build) and
-      ~2,800 on the real log (~+20 MB, ~+4-6 s), one lap query each. The
-      detail loop must also batch its per-day wellness and events lookups
-      into two range queries, because it would go from ~50 distinct days to
-      ~2,800.
+    - **Cost, resolved (2026-12-13).** The page-coverage blocker is gone:
+      every non-excluded activity now has a page, its report fragment is
+      cached, and the per-day wellness/events lookups are batched by range.
+      The click handler is the remaining work.
     - **Plan when it resumes.** Build the href in Python (`activity_href`
       moves to `links.py`) and emit one `CHART_LINKS_JS` from `page()` when
       `plotly=True`, attaching to every `.js-plotly-plot`; take the nearest
       point that carries `customdata`, because the race and subT charts
       hover `x unified` and return every trace at that x. Ctrl/cmd-click
-      opens a new tab. Every plotted activity gets a page (the pace/HR
-      scatter and subT panels link to it); races and PB steps open the
-      existing `race/<id>.html` instead, which adds no pages.
+      opens a new tab. Races and PB steps open the existing
+      `race/<id>.html` instead.
 
 11. **Calendar view** (idea). A month grid where each day carries that day's
     sessions — completed, planned, missed — plus races, illness and season
@@ -1027,66 +1031,6 @@ social-only unless a source target promotes it).
     layer must stay quiet. The time-axis charts are shaded by the landed
     season/illness bands.
 
-25. **Every activity page, with a fragment cache.** The dashboard writes
-    activity pages only for the recent list (`detail_ids`, ~50), while the
-    charts and tables reach back years; item 10's clickable points need a page
-    for every plotted activity. Build a page for every non-excluded activity
-    in the loaded range and cache its report fragment, so a routine build does
-    not re-render thousands of unchanged reports. The real DB has 4,142
-    non-excluded activities (3,395 runs); the earlier ~2,800 was the plotted
-    subset.
-    - **Cache unit**: the report fragment (`format_session_activity` markdown
-      → HTML, including `collapse_tables`), not the whole page. `generated_at`,
-      the health banner and the nav change on every build; the chrome is cheap
-      to re-render and wraps the cached fragment.
-    - **Fingerprint**: exactly what the fragment reads — the activity
-      (including routes and workout sets), intervals, laps, test splits,
-      source links, resting HR + `estimated`, weather, metrics, device, the
-      wellness day, planned events, that activity's review items, social and
-      provenance — plus a `FRAGMENT_VERSION`. Do not include `edit_log`,
-      thresholds or zone configs: they are not rendered, and including them
-      would re-render every page after any brush edit. Keep the fingerprint
-      and the renderer arguments in one place.
-    - **Store**: one SQLite file per canonical DB, at
-      `HOBBYJOGGING_DASHBOARD_CACHE` or
-      `$XDG_CACHE_HOME/hobbyjogging/dashboard/<db>/fragments.sqlite`, where
-      `<db>` is the hash of the canonical DB path so two databases never
-      share entries; rows `(activity_id, fingerprint, html, updated_at)`,
-      with get/put/prune and a `busy_timeout` for concurrent builds;
-      `--cache-dir` optional. It lives outside the repo, so no gitignore
-      entry is needed.
-    - **Set**: every non-excluded activity from `activity_start` to today;
-      `activity_limit` still governs the activities table and `detail_ids`
-      becomes all ids for the gear links. Race pages are unchanged.
-    - **Invalidation**: reuse an unchanged fragment, re-render a changed one,
-      prune ids absent from the build, ignore everything on a
-      `FRAGMENT_VERSION` bump, read/write nothing with `--no-cache`, ignore
-      hits and rewrite with `--rebuild`; the demo (`--demo-label`) and tests
-      use none; `--timing` reports hits, misses and cache size.
-    - **Batching**: preload wellness and events over the whole range into the
-      render context (two range queries, not one per day; item 10 measured
-      ~2,800 distinct days). Other child tables stay per-activity through the
-      in-build cache for v1; measure, and add batched repository reads only if
-      the fingerprint load dominates (that would be a core change).
-    - **Tests**: a first build writes every fragment; a no-change second build
-      reuses all and the pages differ only in the chrome; one changed input
-      re-renders one fragment; a removed activity prunes its fragment; a
-      version bump invalidates all; `--no-cache` and `--rebuild` behave as
-      above; the demo has no private cache; two DBs never share entries; a
-      health/generated-at change does not invalidate fragments; batched
-      wellness/events equal the per-day lookups; and one test mutates each
-      fingerprint input and expects a new hash.
-    - **Measure**: record the cold, no-change and one-edit build times and the
-      cache size on the real DB here and in the README.
-    - **Revisit (interactive)**: with the fragment cache the prebuild is
-      O(changes), so an on-the-fly server is not cheaper today. Revisit when a
-      typical incremental build stays above ~10 s, when a view cannot be
-      enumerated (arbitrary range, filter or comparison), or when the homelab
-      cutover (root item 13) or a second viewer forces a server; then a thin
-      localhost server on the same pure page builders with this cache in
-      front. The demo stays static and the page builders stay free of direct
-      SQL.
-
 ## Tests and docs
 
 Covered now:
@@ -1110,6 +1054,10 @@ Covered now:
   health banner linked to the full Data Health tab;
 - cross-tab links: marathon result to its build page, activity page to
   Analysis/Compare, and a recovery wellness gap to Data Health;
+- activity pages and the fragment cache: a page for every non-excluded
+  activity, cold/no-change/rebuild/no-cache/one-edit behaviour, pruning, a
+  version bump, separate cache paths per database, batched wellness/events,
+  and every fingerprint input changing the hash;
 - overview glance: this-week done/planned km/time/Z3+Z4/load, next-week
   planned km/time/Z3+Z4/load, the four-column alignment of the two weeks, and
   the 7-day resting HR, HRV, sleep and weight, with empty states;
