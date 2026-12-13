@@ -240,6 +240,21 @@ class PageThemeTests(unittest.TestCase):
         self.assertIn('setAttribute("aria-current", "location")', html)
         self.assertIn("toc.scrollLeft", html)
 
+    def test_plotly_pages_carry_the_chart_link_handler(self):
+        html = self.render(plotly=True)
+
+        self.assertIn('data-root=""', html)
+        self.assertIn("plotly_click", html)
+        self.assertIn("__chartLinks", html)
+        self.assertIn("activity/", html)
+        self.assertIn("race/", html)
+
+    def test_non_plotly_pages_carry_no_chart_link_handler(self):
+        html = self.render()
+
+        self.assertNotIn("plotly_click", html)
+        self.assertNotIn("__chartLinks", html)
+
     def test_phone_layout_keeps_controls_usable(self):
         html = self.render()
 

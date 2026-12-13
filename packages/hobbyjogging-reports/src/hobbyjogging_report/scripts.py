@@ -486,6 +486,74 @@ RESPONSIVE_JS = """
 })();
 """
 
+# One click handler for every chart whose points carry a customdata href.
+CHART_LINKS_JS = """
+(function () {
+  "use strict";
+
+  var root = document.body.getAttribute("data-root") || "";
+
+  function target(points) {
+    for (var i = 0; i < points.length; i += 1) {
+      var data = points[i].customdata;
+
+      if (Array.isArray(data)) {
+        data = data[0];
+      }
+
+      if (typeof data === "string" && data) {
+        if (
+          data.indexOf("activity/") === 0
+          || data.indexOf("race/") === 0
+        ) {
+          return data;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  function attach(plot) {
+    if (plot.__chartLinks) {
+      return;
+    }
+
+    plot.__chartLinks = true;
+    plot.on("plotly_click", function (event) {
+      var href = target(event.points || []);
+
+      if (!href) {
+        return;
+      }
+
+      var native = event.event || {};
+      var url = root + href;
+
+      if (native.ctrlKey || native.metaKey || native.button === 1) {
+        window.open(url, "_blank", "noopener");
+      } else {
+        window.location.href = url;
+      }
+    });
+  }
+
+  function init() {
+    var plots = document.querySelectorAll(".js-plotly-plot");
+
+    for (var i = 0; i < plots.length; i += 1) {
+      attach(plots[i]);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+"""
+
 # Stacked figures have one x axis per panel, so a Plotly spike stops at the
 # panel edge. Follow the hover with a paper-height line instead, and switch
 # the per-axis x spikes off so the guide crosses every panel.

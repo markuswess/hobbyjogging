@@ -94,6 +94,7 @@ def _subt_point(
         date=activity.date,
         category=category or classify_interval(total_time / len(intervals)),
         pace_s_per_km=pace,
+        activity_id=activity.id,
         count=len(intervals),
         avg_hr=avg_hr,
         max_hr=max_hr,

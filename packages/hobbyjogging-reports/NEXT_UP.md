@@ -4,12 +4,24 @@ Updated 2026-12-13.
 
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line budget), and root
-item 55's athlete-2 bugs are fixed; 10 is parked on the click handler only,
-12 is behind the lab gate, 14 is an open idea; 27 is the small cache
-follow-up before 10. Route grouping and the platform-actions checklist moved
-to the lab queue (2026-12-11).
+item 55's athlete-2 bugs are fixed; 12 is behind the lab gate, 14 is an open
+idea. Route grouping and the platform-actions checklist moved to the lab
+queue (2026-12-11).
 
 ## Done
+
+- **Chart point links.** Clicking a single-activity point on the Analysis or
+  Compare pace/HR scatters, the subT markers, the race log-log chart or the
+  PB progression opens that activity or race page. Ctrl/cmd/middle-click
+  opens a new tab; stacked daily/weekly bars stay unlinked. One shared
+  `CHART_LINKS_JS` handler, a relative `customdata` href and a plain chart
+  when ids are missing.
+
+- **Fragment-cache robustness.** A corrupt cache file is removed and
+  recreated instead of failing the build; `--no-cache --timing` says
+  “fragment cache: disabled”; `FRAGMENT_VERSION` covers classifier and
+  formatting changes as well as the session report. The closed question and
+  live-server trigger are recorded below.
 
 - **Every activity page, with a fragment cache.** The dashboard now writes
   a page for every non-excluded activity, not only the recent table rows.
@@ -940,8 +952,8 @@ exposing `activity_equipment` is a core follow-up.
 Numbers are stable identifiers and are not reused:
 `docs/ARCHITECTURE.md` and the import queue point at "reports item 15", so a
 finished item leaves its number empty instead of shifting every later
-pointer. Items 1, 2, 4, 5, 6, 13, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25
-and 26 are such gaps (6: the social-text policy is settled in `AGENTS.md` —
+pointer. Items 1, 2, 4, 5, 6, 10, 13, 15, 16, 17, 18, 19, 21, 22, 23, 24,
+25 and 26 are such gaps (6: the social-text policy is settled in `AGENTS.md` —
 social-only unless a source target promotes it).
 
 3. **Wellness extras.** The columns are exposed on `WellnessDay` (schema v19:
@@ -968,39 +980,6 @@ social-only unless a source target promotes it).
     fields have demo data, and do the race times, workout paces and VO2max
     still agree? Keep the seed fixed so the output stays diffable. See root
     item 26.
-
-10. **Click a point to open its activity.** The charts are the place an outlier
-    is noticed, but the activity page is only reachable from the activities
-    table, so inspecting a strange pace/HR point means searching for the date
-    by hand. Make single-activity points clickable.
-    - **Mechanism**: carry the activity id in `customdata` and attach a
-      `plotly_click` handler that navigates to `activity/<id>.html` — through
-      `to_html(post_script=...)` or one small bundled script, so it stays a
-      single implementation. Ctrl/cmd/middle click opens a new tab; the hover
-      text says "click to open".
-    - **Scope**: charts where one point is one activity — the pace/HR scatter
-      (analysis and compare), the race log-log chart, the PB progression steps,
-      and the subT panels (a work rep links to its session). The stacked bars
-      (volume, time, load, overview) are daily or weekly aggregates and are
-      left alone; linking one arbitrary activity of the day would be a lie.
-    - **Static constraint**: the site still does no data fetching — this is
-      navigation only, and it must degrade to a plain chart when the id is
-      missing.
-    - **Tests**: the trace carries `customdata`; the rendered HTML contains the
-      handler; a chart without ids still renders; the URL is
-      `activity/<id>.html` (`race/<id>.html` for race points) relative to the
-      page.
-    - **Cost, resolved (2026-12-13).** The page-coverage blocker is gone:
-      every non-excluded activity now has a page, its report fragment is
-      cached, and the per-day wellness/events lookups are batched by range.
-      The click handler is the remaining work.
-    - **Plan when it resumes.** Build the href in Python (`activity_href`
-      moves to `links.py`) and emit one `CHART_LINKS_JS` from `page()` when
-      `plotly=True`, attaching to every `.js-plotly-plot`; take the nearest
-      point that carries `customdata`, because the race and subT charts
-      hover `x unified` and return every trace at that x. Ctrl/cmd-click
-      opens a new tab. Races and PB steps open the existing
-      `race/<id>.html` instead.
 
 11. **Calendar view** (idea). A month grid where each day carries that day's
     sessions — completed, planned, missed — plus races, illness and season
@@ -1090,8 +1069,12 @@ Covered now:
   Analysis/Compare, and a recovery wellness gap to Data Health;
 - activity pages and the fragment cache: a page for every non-excluded
   activity, cold/no-change/rebuild/no-cache/one-edit behaviour, pruning, a
-  version bump, separate cache paths per database, batched wellness/events,
+  version bump, a corrupt cache file recreated, `--no-cache` timing showing
+  disabled, separate cache paths per database, batched wellness/events,
   and every fingerprint input changing the hash;
+- chart point links: activity and race hrefs in `customdata`, the shared
+  click handler on Plotly pages, a plain chart without ids, and relative
+  activity/race URLs;
 - overview glance: this-week done/planned km/time/Z3+Z4/load, next-week
   planned km/time/Z3+Z4/load, the four-column alignment of the two weeks, and
   the 7-day resting HR, HRV, sleep and weight, with empty states;

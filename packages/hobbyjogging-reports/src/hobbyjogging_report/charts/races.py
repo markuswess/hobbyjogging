@@ -19,6 +19,7 @@ from ..analysis import (
     riegel_time,
 )
 from ..format import fmt_clock, format_pace
+from ..links import race_href
 
 from .common import (
     PB_COLORS,
@@ -203,8 +204,12 @@ def plot_pb_progressions(
                     f"<br>adjusted {format_pace(pace)}/km"
                     f" (actual "
                     f"{format_pace(pace_s_per_km(step.time_s, step.distance_m))}"
-                    f"/km)"
+                    f"/km)<br>click to open"
                     for step, pace, _bucket in adjusted
+                ],
+                customdata=[
+                    race_href(step.activity.id)
+                    for step, _pace, _bucket in adjusted
                 ],
                 hoverinfo="text",
             )
@@ -256,7 +261,12 @@ def plot_pb_progressions(
                     f"<br>{step.distance_m / 1000:.2f} km, "
                     f"{fmt_clock(step.time_s)}"
                     f" · {format_pace(pace)}/km"
+                    f"<br>click to open"
                     for step, pace, bucket in visible
+                ],
+                customdata=[
+                    race_href(step.activity.id)
+                    for step, _pace, _bucket in visible
                 ],
                 hoverinfo="text",
             )
@@ -280,7 +290,12 @@ def plot_pb_progressions(
                 hovertext=[
                     f"{step.activity.date} {_race_title(step)}"
                     f"<br>{format_pace(pace)}/km, above the axis"
+                    f"<br>click to open"
                     for step, pace, bucket in above
+                ],
+                customdata=[
+                    race_href(step.activity.id)
+                    for step, _pace, _bucket in above
                 ],
                 hoverinfo="text",
             )
@@ -311,8 +326,12 @@ def plot_pb_progressions(
                         f"<br>{step.distance_m / 1000:.2f} km, "
                         f"{fmt_clock(step.time_s)}"
                         f" · {format_pace(pace)}/km"
+                        f"<br>click to open"
                     )
                     for step, pace in zip(steps, step_paces)
+                ],
+                customdata=[
+                    race_href(step.activity.id) for step in steps
                 ],
                 hoverinfo="text",
             )
@@ -435,6 +454,11 @@ def plot_races(
                         f"<br>actual {fmt_clock(result.time_s)} → "
                         f"corrected "
                         f"{fmt_clock(adjusted_times[result.activity.id])}"
+                        f"<br>click to open"
+                        for result in corrected
+                    ],
+                    customdata=[
+                        race_href(result.activity.id)
                         for result in corrected
                     ],
                     hoverinfo="text",
@@ -569,7 +593,9 @@ def plot_races(
                         f"{race.date} {_race_title(reference)}"
                         f"<br>{reference.distance_m / 1000:.2f} km, "
                         f"{fmt_clock(reference.time_s)}"
+                        f"<br>click to open"
                     ],
+                    customdata=[race_href(reference.activity.id)],
                     hoverinfo="text",
                 )
             )
@@ -610,7 +636,11 @@ def plot_races(
                 f"{_race_title(point)}"
                 f"<br>{point.distance_m / 1000:.2f} km, "
                 f"{fmt_clock(point.time_s)}"
+                f"<br>click to open"
                 for point in points
+            ],
+            customdata=[
+                race_href(point.activity.id) for point in points
             ],
             hoverinfo="text",
         )

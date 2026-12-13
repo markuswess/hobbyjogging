@@ -371,6 +371,29 @@ class SubtChartTests(unittest.TestCase):
             self.assertEqual(str(output), result)
             self.assertTrue(output.exists())
 
+    def test_subt_markers_link_to_the_activity(self):
+        points = [
+            SubtPoint(
+                D,
+                "short",
+                220,
+                activity_id="a1",
+                avg_hr=150.0,
+                efficiency=2.0,
+            )
+        ]
+
+        html = plot_subt(points, "", as_html=True)
+
+        data = plotly_data(html)
+        self.assertTrue(
+            any(
+                trace.get("customdata") == ["activity/a1.html"]
+                for trace in data
+            )
+        )
+        self.assertIn("click to open", html)
+
     def test_efficiency_panel_shows_the_rep_range(self):
         points = [
             SubtPoint(
@@ -1919,6 +1942,50 @@ class PaceHrChartTests(unittest.TestCase):
             self.assertEqual(str(output), result)
             self.assertTrue(output.exists())
 
+    def test_pace_hr_chart_links_points_to_their_activity(self):
+        points = [
+            PaceHrPoint(
+                D,
+                300.0,
+                150.0,
+                "Easy",
+                activity_id="a1",
+            ),
+        ]
+
+        html = plot_pace_hr(points, "", as_html=True)
+
+        trace = plotly_data(html)[0]
+        self.assertEqual(["activity/a1.html"], trace["customdata"])
+        self.assertIn("click to open", html)
+
+    def test_compare_pace_hr_chart_links_points_to_their_activity(self):
+        points = [
+            PaceHrPoint(
+                D,
+                300.0,
+                150.0,
+                "Easy",
+                activity_id="a1",
+            ),
+        ]
+
+        html = plot_compare_pace_hr(points, "", as_html=True)
+
+        trace = plotly_data(html)[0]
+        self.assertEqual(["activity/a1.html"], trace["customdata"])
+        self.assertIn("click to open", html)
+
+    def test_pace_hr_chart_without_ids_still_renders(self):
+        html = plot_pace_hr(
+            [PaceHrPoint(D, 300.0, 150.0, "Easy")],
+            "",
+            as_html=True,
+        )
+
+        self.assertIn("Plotly.newPlot", html)
+        self.assertNotIn("activity/", html)
+
     def test_pace_hr_chart_carries_weather_in_the_hover_and_a_note(self):
         points = [
             PaceHrPoint(
@@ -2158,6 +2225,14 @@ class PbProgressionChartTests(unittest.TestCase):
         self.assertIn('"name":"5k"', html)
         self.assertIn('"name":"10k"', html)
         self.assertNotIn('"name":"Trail"', html)
+        data = plotly_data(html)
+        self.assertTrue(
+            any(
+                "race/a.html" in (trace.get("customdata") or [])
+                for trace in data
+            )
+        )
+        self.assertIn("click to open", html)
         # The axis, the end labels and the hover all read in min/km.
         slash = chr(92) + "u002f"
         self.assertIn("5k 4:00" + slash + "km", html)
@@ -2267,6 +2342,14 @@ class RaceChartTests(unittest.TestCase):
 
         self.assertIn("Morning Run", html)
         self.assertIn("City 5k", html)
+        data = plotly_data(html)
+        self.assertTrue(
+            any(
+                "race/a.html" in (trace.get("customdata") or [])
+                for trace in data
+            )
+        )
+        self.assertIn("click to open", html)
 
     def test_pb_chart_hover_shows_the_official_title(self):
         results = self._official_results()

@@ -10,6 +10,7 @@ import markdown
 
 from .assets import CSS, MORE_NAV, NAV, REPO_URL
 from .scripts import (
+    CHART_LINKS_JS,
     CROSSHAIR_JS,
     NAV_JS,
     RESPONSIVE_JS,
@@ -447,6 +448,9 @@ def page(
     crosshair_script = (
         f"<script>{CROSSHAIR_JS}</script>" if plotly else ""
     )
+    chart_links_script = (
+        f"<script>{CHART_LINKS_JS}</script>" if plotly else ""
+    )
     sticky_script = f"<script>{STICKY_JS}</script>"
     nav_script = f"<script>{NAV_JS}</script>"
     toc_script = f"<script>{TOC_JS}</script>"
@@ -468,7 +472,7 @@ def page(
 <style>{CSS}</style>
 {plotly_script}
 </head>
-<body>
+<body data-root="{esc(root)}">
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header>
   <nav><span class="brand">hobbyjogging</span>{nav}</nav>
@@ -485,6 +489,7 @@ def page(
 <h1>{esc(title)}</h1>
 {body}
 {crosshair_script}
+{chart_links_script}
 {sticky_script}
 {nav_script}
 {toc_script}

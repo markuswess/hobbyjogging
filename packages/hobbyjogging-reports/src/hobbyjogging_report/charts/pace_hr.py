@@ -15,6 +15,7 @@ from ..analysis import (
 )
 from ..defaults import COMPARE_VISIBLE_YEARS, PACE_HR_SPEED_RANGE
 from ..format import format_pace, format_weather
+from ..links import activity_href
 from ..model import PaceHrPoint
 
 from .common import (
@@ -150,7 +151,14 @@ def plot_pace_hr(
                         + f"<br>{format_pace(point.pace_s_per_km)}/km"
                         + f", {point.avg_hr:.0f} bpm"
                         + _weather_hint(point.weather)
+                        + ("<br>click to open" if point.activity_id else "")
                     )
+                    for point in chunk
+                ],
+                customdata=[
+                    activity_href(point.activity_id)
+                    if point.activity_id
+                    else None
                     for point in chunk
                 ],
                 hoverinfo="text",
@@ -305,7 +313,14 @@ def plot_compare_pace_hr(
                         + f"<br>{format_pace(point.pace_s_per_km)}/km"
                         + f", {point.avg_hr:.0f} bpm"
                         + _weather_hint(point.weather)
+                        + ("<br>click to open" if point.activity_id else "")
                     )
+                    for point in chunk
+                ],
+                customdata=[
+                    activity_href(point.activity_id)
+                    if point.activity_id
+                    else None
                     for point in chunk
                 ],
                 hoverinfo="text",

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from ..links import activity_filename, activity_href
+
 _UNSAFE = re.compile(r"[^A-Za-z0-9._-]")
 
 
@@ -12,14 +14,6 @@ def _filename(value: str) -> str:
     # percent escape in a file name would not survive a browser's URL
     # decoding, so the name is sanitised rather than percent-quoted.
     return f"{_UNSAFE.sub('-', str(value))}.html"
-
-
-def activity_filename(activity_id: str) -> str:
-    return _filename(activity_id)
-
-
-def activity_href(activity_id: str) -> str:
-    return f"activity/{activity_filename(activity_id)}"
 
 
 def event_filename(event_id: str) -> str:

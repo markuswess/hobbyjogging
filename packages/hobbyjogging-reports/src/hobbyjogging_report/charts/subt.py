@@ -10,6 +10,7 @@ from plotly.subplots import make_subplots
 
 from ..analysis import EFFICIENCY_UNIT
 from ..format import format_pace
+from ..links import activity_href
 from ..model import SubtPoint
 from ..style import SUBT_HR_RANGE, SUBT_PACE_RANGE
 
@@ -165,9 +166,18 @@ def plot_subt(
                     marker={"color": color, "size": 7},
                     name=f"{category} ({len(pace)})",
                     customdata=[
-                        f"{format_pace(value)}/km" for value in values
+                        activity_href(point.activity_id)
+                        for point in pace
                     ],
-                    hovertemplate="%{customdata}<extra></extra>",
+                    text=[
+                        (
+                            f"{point.date} {category}"
+                            f"<br>{format_pace(point.pace_s_per_km)}/km"
+                            "<br>click to open"
+                        )
+                        for point in pace
+                    ],
+                    hoverinfo="text",
                 ),
                 row=1,
                 col=1,
@@ -244,6 +254,19 @@ def plot_subt(
                 marker={"color": color, "size": 7},
                 name=f"{category} HR",
                 showlegend=False,
+                customdata=[
+                    activity_href(point.activity_id)
+                    for point in hr
+                ],
+                text=[
+                    (
+                        f"{point.date} {category}"
+                        f"<br>{point.avg_hr:.0f} bpm"
+                        "<br>click to open"
+                    )
+                    for point in hr
+                ],
+                hoverinfo="text",
             ),
             row=2,
             col=1,
@@ -306,7 +329,12 @@ def plot_subt(
                             else ""
                         )
                         + f", n={point.count}"
+                        + "<br>click to open"
                     )
+                    for point in efficiency
+                ],
+                customdata=[
+                    activity_href(point.activity_id)
                     for point in efficiency
                 ],
                 hoverinfo="text",

@@ -18,6 +18,7 @@ class SubtPoint:
     date: date
     category: str  # "short" | "medium" | "long" | "lt1"
     pace_s_per_km: float
+    activity_id: str = ""
     count: int = 1
     avg_hr: float | None = None
     max_hr: float | None = None
@@ -249,6 +250,7 @@ class PaceHrPoint:
     pace_s_per_km: float
     avg_hr: float
     name: str = ""
+    activity_id: str = ""
     resting_hr: float | None = None
     distance_m: float = 0
     excess_beats: float = 0

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, timedelta
-from urllib.parse import quote
 
 from hobbyjogging_core.datasource import DataSource
 
@@ -33,6 +32,7 @@ from ..format import (
 )
 from ..execution import execution_adjusted_times
 from ..html import details, esc, link, table
+from ..links import race_href
 from ..prediction_table import prediction_rows, upcoming_prediction
 from ..review import exclude_review
 from .paths import build_href
@@ -50,10 +50,6 @@ class PerformanceSection:
     chart_html: str
     equivalent_html: str
     race_ids: tuple[str, ...] = ()
-
-
-def race_href(activity_id: str) -> str:
-    return f"race/{quote(str(activity_id), safe='')}.html"
 
 
 def _pace(value: float | None) -> str:

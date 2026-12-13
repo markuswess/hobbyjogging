@@ -64,6 +64,7 @@ def pace_hr_points(
                 pace_s_per_km=pace,
                 avg_hr=activity.avg_hr,
                 name=activity.name or "",
+                activity_id=activity.id,
                 resting_hr=resting_hr,
                 distance_m=activity.distance_m or 0,
                 excess_beats=beats or 0,

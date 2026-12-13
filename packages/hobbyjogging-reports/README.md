@@ -71,7 +71,11 @@ the adjusted prediction table, the gear item tables and the NSA subT report —
 fold behind a summary, so the headline stays visible. Every page starts with
 a “Skip to content” link, marks the active tab with `aria-current`, shows a
 visible focus ring on links, summaries and the table toggles, and labels the
-chart and table cards for screen readers.
+chart and table cards for screen readers. A point that represents one
+activity opens that activity page from the Analysis and Compare pace/HR
+scatters, the subT markers and the race/PB charts; races and PB steps open
+their existing race page. Ctrl/cmd/middle-click opens a new tab, and a chart
+without ids stays a plain chart.
 
 Pages follow the operating system's light or dark preference by default. The
 header button shows the current choice — **Auto**, **Light** or **Dark** — and
