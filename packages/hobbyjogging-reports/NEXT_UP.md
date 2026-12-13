@@ -19,7 +19,17 @@ to the lab queue (2026-12-11).
   every time. Wellness and events are preloaded by range.
   Real DB: cold 14.2 s, no-change 5.6 s, one-edit 5.6 s with 1 miss; 4,142
   fragments, 17.8 MiB, 4,142 activity pages. `--cache-dir`, `--no-cache` and
-  `--rebuild` control it; the demo never touches the private cache.
+  `--rebuild` control it; the demo never touches the private cache. A corrupt
+  cache file is removed and recreated, and `--no-cache --timing` reports the
+  cache as disabled. `FRAGMENT_VERSION` covers classifier and report-formatting
+  changes too, not only the session report and `collapse_tables`.
+  Input load plus fingerprint is 1.3 s for 4,144 activities (29k rows), so
+  batched child-table reads are not needed. Revisit a live on-the-fly server
+  only when a typical incremental build stays above ~10 s, a view cannot be
+  enumerated (arbitrary range, filter or comparison), or the homelab cutover
+  (root item 13) or a second viewer forces one; then use a thin localhost
+  server on the same pure page builders with this cache in front. The demo
+  stays static.
 
 - **Today's plan in the analysis projections.** With no run today, the
   volume/time/load/zone EWMAs now start their projection at today's planned

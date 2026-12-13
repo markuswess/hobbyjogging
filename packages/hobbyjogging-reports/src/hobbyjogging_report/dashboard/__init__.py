@@ -589,6 +589,9 @@ def build_dashboard(
     cache_misses = 0
     phase = perf_counter()
 
+    if cache is None and cache_stats is not None:
+        cache_stats["disabled"] = 1
+
     try:
         for activity in detail_activities.values():
             try:
@@ -789,14 +792,17 @@ def format_build_timing(
     lines.append(f"- query misses: {counts or 'none'}")
 
     if cache_stats is not None:
-        size_kib = cache_stats.get("size_bytes", 0) / 1024
-        lines.append(
-            "- fragment cache: "
-            f"{cache_stats.get('hits', 0)} hits, "
-            f"{cache_stats.get('misses', 0)} misses, "
-            f"{cache_stats.get('fragments', 0)} fragments, "
-            f"{size_kib:.0f} KiB"
-        )
+        if cache_stats.get("disabled"):
+            lines.append("- fragment cache: disabled")
+        else:
+            size_kib = cache_stats.get("size_bytes", 0) / 1024
+            lines.append(
+                "- fragment cache: "
+                f"{cache_stats.get('hits', 0)} hits, "
+                f"{cache_stats.get('misses', 0)} misses, "
+                f"{cache_stats.get('fragments', 0)} fragments, "
+                f"{size_kib:.0f} KiB"
+            )
 
     return "\n".join(lines)
 

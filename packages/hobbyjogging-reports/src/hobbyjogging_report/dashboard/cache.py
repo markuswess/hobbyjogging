@@ -13,7 +13,8 @@ from pathlib import Path
 from ..sessions import SessionActivityInputs
 
 FRAGMENT_VERSION = 1
-# Bump when the session report or collapse_tables output changes.
+# Bump for any change to the session report, its classifier, report formatting
+# or collapse_tables output; the fingerprint covers data, not renderer code.
 CACHE_ENV = "HOBBYJOGGING_DASHBOARD_CACHE"
 CACHE_FILENAME = "fragments.sqlite"
 
@@ -131,10 +132,31 @@ class FragmentCache:
     def __init__(self, path: str | Path):
         self.path = Path(path).expanduser()
         self.path.parent.mkdir(parents=True, exist_ok=True)
+
+        try:
+            self._open()
+        except sqlite3.DatabaseError:
+            self._discard()
+            self._open()
+
+    def _open(self) -> None:
         self.connection = sqlite3.connect(self.path)
         self.connection.execute("PRAGMA busy_timeout=5000")
         self.connection.execute("PRAGMA journal_mode=WAL")
         self._ensure_schema()
+
+    def _discard(self) -> None:
+        """Remove a corrupt cache and its WAL/SHM siblings."""
+        try:
+            self.connection.close()
+        except (AttributeError, sqlite3.Error):
+            pass
+
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                self.path.with_name(self.path.name + suffix).unlink()
+            except FileNotFoundError:
+                pass
 
     def _ensure_schema(self) -> None:
         self.connection.execute(

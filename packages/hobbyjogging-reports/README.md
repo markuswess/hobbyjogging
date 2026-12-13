@@ -45,7 +45,19 @@ and `--rebuild` ignores hits and rewrites every fragment. Demo builds never
 use the private cache. On the real 4,142-activity log the cold build took
 14.2 s, a no-change build 5.6 s and a one-edit build 5.6 s with one miss;
 the cache held 4,142 fragments (17.8 MiB). `--timing` prints per-phase
-seconds, query misses and the cache hit/miss/size line.
+seconds, query misses and the cache hit/miss/size line (or “fragment cache:
+disabled” with `--no-cache`). A corrupt cache file is disposable: the build
+removes and recreates it. Bump `FRAGMENT_VERSION` for any change to the
+session report, its classifier, report formatting or `collapse_tables`, not
+only the report text.
+
+The input load plus fingerprint measured 1.3 s for 4,144 activities (29k
+rows), so batched child-table reads are not needed. Revisit a live on-the-fly
+server only when a typical incremental build stays above ~10 s, a view cannot
+be enumerated (arbitrary range, filter or comparison), or the homelab cutover
+(root item 13) or a second viewer forces one; then use a thin localhost
+server on the same pure page builders with this cache in front. The demo
+stays static.
 
 Pages:
 

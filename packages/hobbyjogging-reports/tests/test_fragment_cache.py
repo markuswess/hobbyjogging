@@ -95,6 +95,15 @@ class FragmentCacheTests(unittest.TestCase):
 
         self.assertIn("3 hits, 2 misses, 5 fragments, 2 KiB", text)
 
+    def test_timing_reports_a_disabled_cache(self):
+        text = format_build_timing(
+            {"pages": 1.0},
+            {},
+            {"disabled": 1},
+        )
+
+        self.assertIn("fragment cache: disabled", text)
+
 
 class FragmentBuildTests(unittest.TestCase):
 
@@ -186,8 +195,34 @@ class FragmentBuildTests(unittest.TestCase):
                 cache_stats=stats,
             )
 
-            self.assertEqual({}, stats)
+            self.assertEqual({"disabled": 1}, stats)
             self.assertFalse(cache.exists())
+
+    def test_a_corrupt_cache_file_is_recreated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "site"
+            cache_dir = Path(tmp) / "cache"
+            path = fragment_cache_path(
+                None,
+                cache_dir=cache_dir,
+                cache_key="test-db",
+            )
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"not a sqlite database")
+            stats = {}
+            build_dashboard(
+                self._source(),
+                out,
+                today=TODAY,
+                cache_dir=cache_dir,
+                cache_key="test-db",
+                cache_stats=stats,
+            )
+
+            self.assertEqual(0, stats["hits"])
+            self.assertEqual(2, stats["misses"])
+            with FragmentCache(path) as cache:
+                self.assertEqual(2, cache.count())
 
     def test_rebuild_ignores_hits_but_rewrites_every_fragment(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -229,7 +264,7 @@ class FragmentBuildTests(unittest.TestCase):
                 cache_stats=stats,
             )
 
-            self.assertEqual({}, stats)
+            self.assertEqual({"disabled": 1}, stats)
             self.assertFalse(cache.exists())
 
 
