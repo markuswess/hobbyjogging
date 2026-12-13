@@ -5,8 +5,9 @@ Updated 2026-12-13.
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked on the click handler only,
-12 is behind the lab gate, 14 is an open idea. Route grouping and the
-platform-actions checklist moved to the lab queue (2026-12-11).
+12 is behind the lab gate, 14 is an open idea; 27 is the small cache
+follow-up before 10. Route grouping and the platform-actions checklist moved
+to the lab queue (2026-12-11).
 
 ## Done
 
@@ -919,12 +920,12 @@ the threshold trend, the season/illness bands, the device timeline, max HR,
 elevation and routes (v20) and the wellness extras (v19) landed. Wellness is
 reports-only; the per-activity zone config ids are exposed (item 4 done).
 Item 11 has its data (`event_activity_links`, schema v21); 12's series needs
-the lab gate in root item 31. Item 10 stays parked on its page-coverage cost, 9 is recurring
-upkeep, and 14 is an open idea. Item 15 is retired by the effective-VO2max
-metric. Gear link roles are the one open gap from the gear pages:
-`DataSource` exposes the linked equipment rows but not the stored
-primary/secondary role, so the item page names the other gear; exposing
-`activity_equipment` is a core follow-up.
+the lab gate in root item 31. Item 10 is now parked on the click handler only
+(the pages exist), 9 is recurring upkeep, and 14 is an open idea. Item 15 is
+retired by the effective-VO2max metric. Gear link roles are the one open gap
+from the gear pages: `DataSource` exposes the linked equipment rows but not
+the stored primary/secondary role, so the item page names the other gear;
+exposing `activity_equipment` is a core follow-up.
 
 Numbers are stable identifiers and are not reused:
 `docs/ARCHITECTURE.md` and the import queue point at "reports item 15", so a
@@ -1030,6 +1031,29 @@ social-only unless a source target promotes it).
     category symbols, steady outlines and efficiency lines, so the extra
     layer must stay quiet. The time-axis charts are shaded by the landed
     season/illness bands.
+
+27. **Fragment-cache robustness** (follow-up to 25; small). The cache is a
+    single point of failure and its invalidation notes are incomplete.
+    - **Corrupt cache**: `FragmentCache(...)` is constructed before the build
+      `try`, so a non-SQLite file at the cache path fails the whole dashboard.
+      Catch `sqlite3.DatabaseError` on open/schema, delete the file plus its
+      `-wal`/`-shm`, recreate it and continue with a full build.
+    - **Version note**: `FRAGMENT_VERSION` must also be bumped for classifier
+      or report-formatting changes, not only the session report and
+      `collapse_tables`; update the comment and the README.
+    - **`--timing` with `--no-cache`** prints zero stats; show
+      `fragment cache: disabled` instead.
+    - **Record the closed question** next to the item-25 Done entry: the input
+      load + fingerprint is 1.3 s for 4,144 activities (29k rows), so the warm
+      5.6 s is chrome/site/report work and batched child-table reads are not
+      needed. Record the live-dashboard trigger there too: revisit a server
+      when a typical incremental build stays above ~10 s, a view cannot be
+      enumerated, or the homelab cutover (root item 13)/a second viewer forces
+      one — a thin localhost server on the same builders with this cache in
+      front; the demo stays static.
+    - **Tests**: a garbage cache file yields a full build and a recreated
+      cache; `--no-cache --timing` says disabled; the invalidation rule and
+      the server trigger are in the docs.
 
 ## Tests and docs
 
