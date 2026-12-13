@@ -1,12 +1,12 @@
 # Next up: reports package
 
-Updated 2026-12-12.
+Updated 2026-12-13.
 
 Current focus: root item 45's readability baseline is in (charts split by
 family, 34 dead analysis exports removed, a 1,000-line budget), and root
 item 55's athlete-2 bugs are fixed; 10 is parked, 12 is behind the lab gate,
-14 is an open idea; 25 builds every activity page with a cache. Route
-grouping and the platform-actions checklist moved to the lab queue
+14 is an open idea; 25 builds every activity page with a fragment cache.
+Route grouping and the platform-actions checklist moved to the lab queue
 (2026-12-11).
 
 ## Done
@@ -1027,32 +1027,65 @@ social-only unless a source target promotes it).
     layer must stay quiet. The time-axis charts are shaded by the landed
     season/illness bands.
 
-25. **Every activity page, with a build cache.** The dashboard writes activity
-    pages only for the recent list (`detail_ids`, ~50), while the charts and
-    tables reach back years; item 10's clickable points need a page for every
-    plotted activity. Build a page for every activity in the loaded range and
-    cache it, so a routine dashboard build does not re-render thousands of
-    unchanged pages.
-    - **Cache**: a persistent per-database cache
-      (`HOBBYJOGGING_DASHBOARD_CACHE` or
-      `$XDG_CACHE_HOME/hobbyjogging/dashboard`), keyed by a cache version
-      constant plus a per-activity fingerprint of everything the page reads:
-      the activity row, source links, tags, gear, race result, social,
-      metrics, laps/intervals, review items, `edit_log` and the
-      thresholds/zone configs. Unchanged pages are reused (copy or hardlink
-      into the atomic site write); changed ones re-render; removed activities
-      prune their page. `--no-cache`/`--rebuild` forces a full build; the demo
-      and CI use a temporary cache or none.
-    - **Batching**: with every activity, the per-day wellness and event
-      lookups must be two range queries, not one per page (item 10 measured
-      ~2,800 distinct days).
-    - **Tests**: a first build writes every page; a no-change second build
-      renders none and keeps the same bytes; one edited activity re-renders
-      only its page; a removed activity prunes its page; a cache-version bump
-      invalidates all; `--no-cache` rebuilds all; the demo has no stale
-      private cache.
-    - **Measure**: record the full and incremental build times and the cache
-      size on the real DB; the cache is gitignored/private.
+25. **Every activity page, with a fragment cache.** The dashboard writes
+    activity pages only for the recent list (`detail_ids`, ~50), while the
+    charts and tables reach back years; item 10's clickable points need a page
+    for every plotted activity. Build a page for every non-excluded activity
+    in the loaded range and cache its report fragment, so a routine build does
+    not re-render thousands of unchanged reports. The real DB has 4,142
+    non-excluded activities (3,395 runs); the earlier ~2,800 was the plotted
+    subset.
+    - **Cache unit**: the report fragment (`format_session_activity` markdown
+      → HTML, including `collapse_tables`), not the whole page. `generated_at`,
+      the health banner and the nav change on every build; the chrome is cheap
+      to re-render and wraps the cached fragment.
+    - **Fingerprint**: exactly what the fragment reads — the activity
+      (including routes and workout sets), intervals, laps, test splits,
+      source links, resting HR + `estimated`, weather, metrics, device, the
+      wellness day, planned events, that activity's review items, social and
+      provenance — plus a `FRAGMENT_VERSION`. Do not include `edit_log`,
+      thresholds or zone configs: they are not rendered, and including them
+      would re-render every page after any brush edit. Keep the fingerprint
+      and the renderer arguments in one place.
+    - **Store**: one SQLite file per canonical DB, at
+      `HOBBYJOGGING_DASHBOARD_CACHE` or
+      `$XDG_CACHE_HOME/hobbyjogging/dashboard/<db>/fragments.sqlite`, where
+      `<db>` is the hash of the canonical DB path so two databases never
+      share entries; rows `(activity_id, fingerprint, html, updated_at)`,
+      with get/put/prune and a `busy_timeout` for concurrent builds;
+      `--cache-dir` optional. It lives outside the repo, so no gitignore
+      entry is needed.
+    - **Set**: every non-excluded activity from `activity_start` to today;
+      `activity_limit` still governs the activities table and `detail_ids`
+      becomes all ids for the gear links. Race pages are unchanged.
+    - **Invalidation**: reuse an unchanged fragment, re-render a changed one,
+      prune ids absent from the build, ignore everything on a
+      `FRAGMENT_VERSION` bump, read/write nothing with `--no-cache`, ignore
+      hits and rewrite with `--rebuild`; the demo (`--demo-label`) and tests
+      use none; `--timing` reports hits, misses and cache size.
+    - **Batching**: preload wellness and events over the whole range into the
+      render context (two range queries, not one per day; item 10 measured
+      ~2,800 distinct days). Other child tables stay per-activity through the
+      in-build cache for v1; measure, and add batched repository reads only if
+      the fingerprint load dominates (that would be a core change).
+    - **Tests**: a first build writes every fragment; a no-change second build
+      reuses all and the pages differ only in the chrome; one changed input
+      re-renders one fragment; a removed activity prunes its fragment; a
+      version bump invalidates all; `--no-cache` and `--rebuild` behave as
+      above; the demo has no private cache; two DBs never share entries; a
+      health/generated-at change does not invalidate fragments; batched
+      wellness/events equal the per-day lookups; and one test mutates each
+      fingerprint input and expects a new hash.
+    - **Measure**: record the cold, no-change and one-edit build times and the
+      cache size on the real DB here and in the README.
+    - **Revisit (interactive)**: with the fragment cache the prebuild is
+      O(changes), so an on-the-fly server is not cheaper today. Revisit when a
+      typical incremental build stays above ~10 s, when a view cannot be
+      enumerated (arbitrary range, filter or comparison), or when the homelab
+      cutover (root item 13) or a second viewer forces a server; then a thin
+      localhost server on the same pure page builders with this cache in
+      front. The demo stays static and the page builders stay free of direct
+      SQL.
 
 ## Tests and docs
 
