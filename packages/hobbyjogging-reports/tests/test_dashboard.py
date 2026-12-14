@@ -626,6 +626,16 @@ class DashboardBuildTests(unittest.TestCase):
             self.assertIn('id="activities-status"', activities)
             self.assertIn('id="activities-shown"', activities)
             self.assertIn("row.hidden", activities)
+            self.assertIn(
+                'href="activities/archive.html"',
+                activities,
+            )
+            archive = (target / "activities" / "archive.html").read_text()
+            year_page = (target / "activities" / "2026.html").read_text()
+            self.assertIn("All activities", archive)
+            self.assertIn('href="2026.html"', archive)
+            self.assertIn("Activities 2026", year_page)
+            self.assertIn('href="../activity/run1.html"', year_page)
             self.assertIn("planned", activities)
             self.assertIn("missed", activities)
             self.assertIn("Missed tempo", activities)

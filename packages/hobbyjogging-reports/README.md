@@ -115,7 +115,10 @@ and the legends reflow to two columns; the layout is checked at 390 px width.
   climb and feel, with every row and link still in the HTML. A search box and
   sport/status filters narrow the visible rows without removing any row from
   the page. The Status column reads `done`, `planned` or `missed` (past date,
-  no activity);
+  no activity); “Browse all activities” opens an archive grouped by year,
+  with a year index (counts and totals) and a compact linked list for every
+  activity. The archive covers the same rows as `reports.sh activities
+  --limit N`.
   planned rows show the target time, distance and load, and link to their
   event page.
   Long tables collapse behind a native checkbox toggle: the first 20 rows of

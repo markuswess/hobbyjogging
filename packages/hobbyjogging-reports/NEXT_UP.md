@@ -10,6 +10,12 @@ queue (2026-12-11).
 
 ## Done
 
+- **All-activities archive.** The Activities tab keeps its recent log and
+  adds “Browse all activities”: `activities/archive.html` lists every year
+  with counts and totals, and `activities/<year>.html` links every activity
+  in that year. Every row opens the existing activity page; `--activities`
+  still governs only the recent tab table.
+
 - **Chart point links.** Clicking a single-activity point on the Analysis or
   Compare pace/HR scatters, the subT markers, the race log-log chart or the
   PB progression opens that activity or race page. Ctrl/cmd/middle-click
@@ -1075,6 +1081,8 @@ Covered now:
 - chart point links: activity and race hrefs in `customdata`, the shared
   click handler on Plotly pages, a plain chart without ids, and relative
   activity/race URLs;
+- the all-activities archive: the year index, one linked row per activity,
+  and the recent Activities table unchanged;
 - overview glance: this-week done/planned km/time/Z3+Z4/load, next-week
   planned km/time/Z3+Z4/load, the four-column alignment of the two weeks, and
   the 7-day resting HR, HRV, sleep and weight, with empty states;

@@ -46,6 +46,7 @@ from .cache import (
 )
 from .charts import plotly_js
 from .analysis import build_analysis_section
+from .archive import activity_archive_pages
 from .builds import build_builds_section
 from .compare import build_compare_section
 from .glance import overview_glance
@@ -469,6 +470,13 @@ def build_dashboard(
             excluded=listed_excluded,
             events=plan_events,
             today=today,
+        ),
+        **activity_archive_pages(
+            coverage_activities,
+            generated_at=generated_at,
+            health=health,
+            include_review=include_review,
+            demo_label=demo_label,
         ),
         "analysis.html": analysis_page(
             generated_at=generated_at,

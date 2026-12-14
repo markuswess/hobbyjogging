@@ -336,8 +336,13 @@ def activities_page(
         '<span class="shown" id="activities-shown"></span>'
         "</div>"
     )
+    archive_link = link(
+        "activities/archive.html",
+        "Browse all activities →",
+    )
     body = (
         controls
+        + f'<p class="muted">{archive_link}</p>'
         + '<input type="checkbox" id="activities-columns" '
         'class="columns-toggle">'
         '<label for="activities-columns" class="columns-toggle-label">'
