@@ -9,6 +9,37 @@ Compatibility is stated as "requires schema ≥ N, migrates to M". The database
 records its own `PRAGMA user_version`, migrations are forward-only, and
 `migrate()` refuses a database newer than the code.
 
+## 0.5.0 — 2026-12-14
+
+Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.
+No new registered data tasks.
+
+### Dashboard
+
+- Every non-excluded activity gets a page, not only the recent table rows;
+  the Activities tab adds “Browse all activities” with a year archive
+  (`activities/archive.html`, `activities/<year>.html`) and every row opens
+  its page.
+- Clicking a single-activity point on the Analysis/Compare pace and
+  heart-rate scatters, the subT markers, the race log-log chart or the PB
+  progression opens that activity or race page; ctrl/cmd/middle click opens a
+  new tab and stacked daily/weekly bars stay unlinked.
+- A persistent per-database fragment cache (`HOBBYJOGGING_DASHBOARD_CACHE`,
+  `$XDG_CACHE_HOME/hobbyjogging/dashboard`, or `--cache-dir`) keys each
+  activity report on exactly the rows it reads, so a routine build re-renders
+  only changed reports. `--no-cache`, `--rebuild` and `--timing` control it; a
+  corrupt cache is recreated, and the demo never touches the private cache.
+  Real DB: cold 14.2 s, no-change 5.6 s, one-edit 5.6 s with one miss; 4,142
+  fragments, 17.8 MiB.
+- Today's planned session now starts the volume/time/load/zone projections
+  when today has no run, and the current-week planned bars include it, so the
+  CLI and dashboard agree.
+
+### Tooling
+
+- `dashboard.sh --cache-dir/--no-cache/--rebuild`; `--timing` reports
+  fragment hits, misses and cache size.
+
 ## 0.4.1 — 2026-12-11
 
 Schema: **31**. Compatibility: requires schema ≥ 1, migrates to 31.

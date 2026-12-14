@@ -1,6 +1,6 @@
 # Status and next steps
 
-Updated 2026-12-11.
+Updated 2026-12-14.
 
 ## Done
 
@@ -9,6 +9,14 @@ live in [ARCHITECTURE.md](ARCHITECTURE.md), metric cards in
 [METRICS.md](METRICS.md), and each package's own list in
 `packages/*/NEXT_UP.md`.
 
+- **Dashboard pass 0.5.0 (2026-12-14).** Every activity page with the
+  fragment cache (cold 14.2 s, no-change 5.6 s, one-edit 5.6 s with one miss;
+  4,142 fragments, 17.8 MiB), clickable chart points, the all-activities
+  archive and the today's-plan fix. The manual overlay was re-exported (137
+  manual fields, 555 workout sets, 42 equipment links, 39 exclusions, 1,365
+  review answers); `verify_canonical` reports 4,144 activities, 68,385
+  fields, 0 drift / dangling / unmapped. No schema or data-task change, so
+  the rebuild proof is unchanged. Tagged **0.5.0**.
 - **Reports dashboard pass (2026-12-11).** Dark mode, the overview glance,
   phone-width layout, table previews, the compare/build/analysis rework and
   the build-page zone/EWMA charts. The manual overlay was re-exported (137
